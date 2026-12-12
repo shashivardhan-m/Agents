@@ -1,0 +1,293 @@
+"""Asynchronous client for Agent Reliability Platform."""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+import random
+import uuid
+from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import asynccontextmanager
+from contextvars import ContextVar
+from datetime import datetime, timezone
+from typing import Any
+
+import httpx
+import orjson
+
+from agent_reliability._retry import classify_failure, compute_backoff_delay
+from agent_reliability._telemetry import (
+    OverflowPolicy,
+    TelemetryBuffer,
+    TelemetryStats,
+    parse_batch_outcomes,
+)
+from agent_reliability.span import Span
+from agent_reliability.trace import Trace
+
+logger = logging.getLogger(__name__)
+
+
+class AsyncClient:
+    """Asynchronous client for submitting traces to ARP.
+
+    Context isolation:
+        Uses `contextvars.ContextVar` with immutable span stacks and token-based
+        restoration so concurrent `asyncio.Task`s sharing one `AsyncClient`
+        instance remain strictly isolated.
+
+    Delivery guarantees:
+        Provides best-effort at-least-once delivery for buffered traces within
+        `buffer_size` and `max_retries`. Transient transport errors, timeouts,
+        HTTP 429, and retryable 5xx responses (500, 502, 503, 504) are retried
+        with bounded exponential backoff + jitter (respecting `Retry-After`).
+        Permanent 4xx rejections and 501 are NOT retried and are counted in
+        `rejected_traces`. Buffer saturation obeys `overflow_policy` and
+        increments `dropped_traces`. Exactly-once delivery is NOT claimed; the
+        backend deduplicates retried `trace_id`s.
+    """
+
+    def __init__(
+        self,
+        api_key: str,
+        base_url: str = "http://localhost:8000",
+        timeout: float = 30.0,
+        max_retries: int = 3,
+        buffer_size: int = 100,
+        capture_content: bool = False,
+        overflow_policy: OverflowPolicy | str = OverflowPolicy.DROP_OLDEST,
+        base_retry_delay: float = 0.5,
+        max_retry_delay: float = 30.0,
+        jitter_ratio: float = 0.25,
+        on_telemetry_event: Callable[[dict[str, Any]], None] | None = None,
+        transport: httpx.AsyncBaseTransport | None = None,
+        _sleep: Callable[[float], Awaitable[None]] | None = None,
+        _rng: random.Random | None = None,
+    ):
+        if not api_key:
+            raise ValueError("api_key is required")
+        if max_retries < 0:
+            raise ValueError("max_retries must be >= 0")
+
+        self._api_key = api_key
+        self._base_url = base_url.rstrip("/")
+        self._timeout = timeout
+        self._max_retries = max_retries
+        self._buffer_size = buffer_size
+        self._capture_content = capture_content
+        self._base_retry_delay = base_retry_delay
+        self._max_retry_delay = max_retry_delay
+        self._jitter_ratio = jitter_ratio
+        self._sleep = _sleep or asyncio.sleep
+        self._rng = _rng
+
+        self._telemetry = TelemetryBuffer(
+            max_size=buffer_size,
+            overflow_policy=overflow_policy,
+            on_event=on_telemetry_event,
+        )
+        self._buffer = self._telemetry.deque
+        self._flush_lock = asyncio.Lock()
+
+        # Single retry layer only: disable transport-level retries.
+        self._http_client = httpx.AsyncClient(
+            timeout=httpx.Timeout(timeout),
+            headers={
+                "Content-Type": "application/json",
+                "X-API-Key": api_key,
+            },
+            transport=transport if transport is not None else httpx.AsyncHTTPTransport(retries=0),
+        )
+
+        # ContextVar state per AsyncClient instance with immutable defaults.
+        self._trace_ctx_var: ContextVar[Trace | None] = ContextVar(
+            f"arp_async_trace_{id(self)}", default=None
+        )
+        self._span_stack_var: ContextVar[tuple[Span, ...]] = ContextVar(
+            f"arp_async_span_stack_{id(self)}", default=()
+        )
+
+    @property
+    def api_key_prefix(self) -> str:
+        """Get the API key prefix (first 8 chars)."""
+        return self._api_key[:8]
+
+    @property
+    def stats(self) -> TelemetryStats:
+        """Return a thread-safe snapshot of telemetry delivery metrics."""
+        return self._telemetry.snapshot()
+
+    def get_stats(self) -> TelemetryStats:
+        """Return a thread-safe snapshot of telemetry delivery metrics."""
+        return self._telemetry.snapshot()
+
+    def trace(
+        self,
+        name: str,
+        *,
+        environment: str = "development",
+        metadata: dict[str, Any] | None = None,
+        provenance: str = "user_submitted",
+    ) -> Trace:
+        """Create a new async-capable Trace context manager."""
+        return Trace(
+            client=self,
+            trace_id=str(uuid.uuid4()),
+            name=name,
+            environment=environment,
+            start_time=datetime.now(timezone.utc),
+            metadata=metadata,
+            provenance=provenance,
+        )
+
+    @asynccontextmanager
+    async def trace_ctx(
+        self,
+        name: str,
+        *,
+        environment: str = "development",
+        metadata: dict[str, Any] | None = None,
+        provenance: str = "user_submitted",
+    ) -> AsyncIterator[Trace]:
+        """Create an async trace context manager."""
+        async with self.trace(
+            name, environment=environment, metadata=metadata, provenance=provenance
+        ) as trace:
+            yield trace
+
+    def span(
+        self,
+        name: str,
+        span_type: str = "custom",
+        parent_span_id: str | None = None,
+    ) -> Span:
+        """Create a new span context manager within the active ContextVar trace."""
+        active_trace = self._trace_ctx_var.get()
+        if active_trace is None:
+            raise RuntimeError("span() must be called within a trace context")
+
+        resolved_parent = parent_span_id or self._get_current_parent_span_id()
+        return Span(
+            client=self,
+            trace_id=active_trace.trace_id,
+            span_id=str(uuid.uuid4()),
+            name=name,
+            span_type=span_type,
+            parent_span_id=resolved_parent,
+            start_time=datetime.now(timezone.utc),
+        )
+
+    def _get_current_parent_span_id(self) -> str | None:
+        """Get the current span ID from the ContextVar stack."""
+        stack = self._span_stack_var.get()
+        if stack:
+            return stack[-1].span_id
+        return None
+
+    async def _submit_trace(self, trace: Trace) -> None:
+        """Enqueue a completed trace and auto-flush when buffer reaches capacity."""
+        trace_data = trace.to_dict(self._capture_content)
+        current_len = self._telemetry.enqueue(trace_data)
+
+        if current_len >= self._buffer_size:
+            await self.flush()
+
+    async def flush(self) -> None:
+        """Flush buffered traces to the server with classified retry handling."""
+        async with self._flush_lock:
+            traces = self._telemetry.drain()
+            if not traces:
+                return
+
+            payload = orjson.dumps({"traces": traces})
+
+            for attempt in range(self._max_retries + 1):
+                try:
+                    response = await self._http_client.post(
+                        f"{self._base_url}/api/v1/traces/batch",
+                        content=payload,
+                    )
+                    response.raise_for_status()
+                    (
+                        has_outcomes,
+                        delivered_count,
+                        duplicate_count,
+                        rejected_items,
+                        retryable_items,
+                    ) = parse_batch_outcomes(response, traces)
+                    if not has_outcomes:
+                        self._telemetry.record_delivered(len(traces))
+                        logger.debug("Flushed %d traces", len(traces))
+                        return
+
+                    if delivered_count > 0:
+                        self._telemetry.record_delivered(
+                            delivered_count, duplicates=duplicate_count
+                        )
+                    if rejected_items:
+                        self._telemetry.record_rejected(rejected_items, "batch_item_rejected")
+
+                    if not retryable_items:
+                        return
+
+                    if attempt >= self._max_retries:
+                        self._telemetry.record_failed_batch(
+                            len(retryable_items), "batch_item_retryable_exhausted"
+                        )
+                        self._telemetry.requeue_front(retryable_items)
+                        return
+
+                    traces = retryable_items
+                    payload = orjson.dumps({"traces": traces})
+                    delay = compute_backoff_delay(
+                        attempt,
+                        base_delay=self._base_retry_delay,
+                        max_delay=self._max_retry_delay,
+                        jitter_ratio=self._jitter_ratio,
+                        rng=self._rng,
+                    )
+                    self._telemetry.record_retry(
+                        len(traces), attempt + 1, "batch_item_retryable", delay
+                    )
+                    await self._sleep(delay)
+                    continue
+                except Exception as exc:
+                    retryable, reason, retry_after = classify_failure(exc)
+                    if not retryable:
+                        self._telemetry.record_rejected(traces, reason)
+                        return
+
+                    if attempt >= self._max_retries:
+                        self._telemetry.record_failed_batch(len(traces), reason)
+                        logger.warning(
+                            "Failed to flush %d trace(s) after %d attempt(s) (%s); re-queueing",
+                            len(traces),
+                            self._max_retries + 1,
+                            reason,
+                        )
+                        self._telemetry.requeue_front(traces)
+                        return
+
+                    delay = compute_backoff_delay(
+                        attempt,
+                        base_delay=self._base_retry_delay,
+                        max_delay=self._max_retry_delay,
+                        jitter_ratio=self._jitter_ratio,
+                        retry_after=retry_after,
+                        rng=self._rng,
+                    )
+                    self._telemetry.record_retry(len(traces), attempt + 1, reason, delay)
+                    await self._sleep(delay)
+
+    async def close(self) -> None:
+        """Close the client and flush remaining buffered traces."""
+        try:
+            await self.flush()
+        finally:
+            await self._http_client.aclose()
+
+    async def __aenter__(self) -> AsyncClient:
+        return self
+
+    async def __aexit__(self, exc_type, exc_val, exc_tb) -> None:
+        await self.close()

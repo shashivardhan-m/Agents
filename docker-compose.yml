@@ -1,0 +1,281 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: arp_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-arp_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-arp_password}
+      POSTGRES_DB: ${POSTGRES_DB:-arp_db}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-arp_user} -d $${POSTGRES_DB:-arp_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - arp_network
+
+  redis:
+    image: redis:7-alpine
+    container_name: arp_redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - arp_network
+
+  migrate:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/api/Dockerfile
+    container_name: arp_migrate
+    restart: "no"
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-arp_user}:${POSTGRES_PASSWORD:-arp_password}@postgres:5432/${POSTGRES_DB:-arp_db}
+      POSTGRES_USER: ${POSTGRES_USER:-arp_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-arp_password}
+      POSTGRES_DB: ${POSTGRES_DB:-arp_db}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      SECRET_KEY: ${SECRET_KEY:-development-secret-key-change-in-production-min-32-chars}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./apps/api:/app
+      - /app/.venv
+    networks:
+      - arp_network
+    command: ["python", "-m", "app.core.migrate"]
+
+  api:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/api/Dockerfile
+    container_name: arp_api
+    restart: unless-stopped
+    stop_grace_period: 15s
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      DEBUG: ${DEBUG:-false}
+      REQUIRE_SCHEMA_HEAD_ON_STARTUP: "true"
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-arp_user}:${POSTGRES_PASSWORD:-arp_password}@postgres:5432/${POSTGRES_DB:-arp_db}
+      POSTGRES_USER: ${POSTGRES_USER:-arp_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-arp_password}
+      POSTGRES_DB: ${POSTGRES_DB:-arp_db}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      SECRET_KEY: ${SECRET_KEY:-development-secret-key-change-in-production-min-32-chars}
+      API_KEY_LENGTH: ${API_KEY_LENGTH:-32}
+      METRICS_TOKEN: ${METRICS_TOKEN:-}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    ports:
+      - "${API_PORT:-8000}:8000"
+    volumes:
+      - ./apps/api:/app
+      - /app/.venv
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/system/health').read()"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    networks:
+      - arp_network
+    command: >
+      sh -c "cd /app && uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1 --no-proxy-headers"
+
+  dispatcher:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/worker/Dockerfile
+    container_name: arp_dispatcher
+    restart: unless-stopped
+    stop_grace_period: 15s
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-arp_user}:${POSTGRES_PASSWORD:-arp_password}@postgres:5432/${POSTGRES_DB:-arp_db}
+      POSTGRES_USER: ${POSTGRES_USER:-arp_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-arp_password}
+      POSTGRES_DB: ${POSTGRES_DB:-arp_db}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      SECRET_KEY: ${SECRET_KEY:-development-secret-key-change-in-production-min-32-chars}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./apps/api:/app
+      - /app/.venv
+    healthcheck:
+      test: ["CMD", "python", "-c", "from app.core.redis_client import get_sync_redis; assert get_sync_redis().get('arp:dispatcher:heartbeat') is not None"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    networks:
+      - arp_network
+    command: ["python", "-m", "app.workers.dispatcher"]
+
+  worker:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/worker/Dockerfile
+    container_name: arp_worker
+    restart: unless-stopped
+    stop_grace_period: 30s
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-arp_user}:${POSTGRES_PASSWORD:-arp_password}@postgres:5432/${POSTGRES_DB:-arp_db}
+      POSTGRES_USER: ${POSTGRES_USER:-arp_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-arp_password}
+      POSTGRES_DB: ${POSTGRES_DB:-arp_db}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      SECRET_KEY: ${SECRET_KEY:-development-secret-key-change-in-production-min-32-chars}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./apps/api:/app
+      - /app/.venv
+    healthcheck:
+      test: ["CMD", "python", "-c", "from app.core.redis_client import get_sync_redis; assert get_sync_redis().ping()"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    networks:
+      - arp_network
+    command: >
+      sh -c "cd /app && python -c 'from app.core.migrate import wait_for_schema_head; wait_for_schema_head()' && celery -A app.core.celery_app worker --loglevel=info --concurrency=2 --max-tasks-per-child=500"
+
+  beat:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/worker/Dockerfile
+    container_name: arp_beat
+    restart: unless-stopped
+    stop_grace_period: 15s
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-arp_user}:${POSTGRES_PASSWORD:-arp_password}@postgres:5432/${POSTGRES_DB:-arp_db}
+      POSTGRES_USER: ${POSTGRES_USER:-arp_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-arp_password}
+      POSTGRES_DB: ${POSTGRES_DB:-arp_db}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      SECRET_KEY: ${SECRET_KEY:-development-secret-key-change-in-production-min-32-chars}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./apps/api:/app
+      - /app/.venv
+    networks:
+      - arp_network
+    command: >
+      sh -c "cd /app && python -c 'from app.core.migrate import wait_for_schema_head; wait_for_schema_head()' && celery -A app.core.celery_app beat --loglevel=info --schedule=/tmp/celerybeat-schedule"
+
+  web:
+    build:
+      context: ./apps/web
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000/api/v1}
+    container_name: arp_web
+    restart: unless-stopped
+    stop_grace_period: 15s
+    environment:
+      INTERNAL_API_URL: http://api:8000
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000/api/v1}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      TRUST_PROXY: ${TRUST_PROXY:-false}
+    ports:
+      - "${WEB_PORT:-3000}:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then((r)=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    networks:
+      - arp_network
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    container_name: arp_prometheus
+    profiles: ["monitoring"]
+    restart: unless-stopped
+    volumes:
+      - ./infrastructure/monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    ports:
+      - "127.0.0.1:9090:9090"
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - arp_network
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    container_name: arp_grafana
+    profiles: ["monitoring"]
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-arp_ops}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-local-dev-change-me}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./infrastructure/monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infrastructure/monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    ports:
+      - "127.0.0.1:3001:3000"
+    depends_on:
+      - prometheus
+    networks:
+      - arp_network
+
+volumes:
+  postgres_data:
+  redis_data:
+  prometheus_data:
+  grafana_data:
+
+networks:
+  arp_network:
+    driver: bridge

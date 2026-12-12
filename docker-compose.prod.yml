@@ -1,0 +1,72 @@
+# Production Docker Compose override — enforce strict secrets, private DB/Redis, and HTTPS proxy assumptions.
+# Usage: docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.production up -d --build
+
+services:
+  postgres:
+    ports: !reset []
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set strong POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB}
+
+  redis:
+    ports: !reset []
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD:?Set strong REDIS_PASSWORD}"]
+
+  migrate:
+    environment:
+      APP_ENV: production
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:?}:${POSTGRES_PASSWORD:?}@postgres:5432/${POSTGRES_DB:?}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      SECRET_KEY: ${SECRET_KEY:?Set strong 32+ char SECRET_KEY}
+
+  api:
+    environment:
+      APP_ENV: production
+      DEBUG: "false"
+      COOKIE_SECURE: "true"
+      REQUIRE_SCHEMA_HEAD_ON_STARTUP: "true"
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:?Set explicit HTTPS ALLOWED_ORIGINS}
+      TRUSTED_PROXY_IPS: ${TRUSTED_PROXY_IPS:-10.0.0.0/8,172.16.0.0/12}
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:?}:${POSTGRES_PASSWORD:?}@postgres:5432/${POSTGRES_DB:?}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?}
+      SECRET_KEY: ${SECRET_KEY:?Set strong 32+ char SECRET_KEY}
+      METRICS_TOKEN: ${METRICS_TOKEN:?Set METRICS_TOKEN}
+    command: >
+      sh -c "cd /app && uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 2 --proxy-headers --forwarded-allow-ips=\"${TRUSTED_PROXY_IPS:-10.0.0.0/8,172.16.0.0/12}\""
+
+  dispatcher:
+    environment:
+      APP_ENV: production
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:?}:${POSTGRES_PASSWORD:?}@postgres:5432/${POSTGRES_DB:?}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?}
+      SECRET_KEY: ${SECRET_KEY:?}
+
+  worker:
+    environment:
+      APP_ENV: production
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:?}:${POSTGRES_PASSWORD:?}@postgres:5432/${POSTGRES_DB:?}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?}
+      SECRET_KEY: ${SECRET_KEY:?}
+
+  beat:
+    environment:
+      APP_ENV: production
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:?}:${POSTGRES_PASSWORD:?}@postgres:5432/${POSTGRES_DB:?}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?}
+      SECRET_KEY: ${SECRET_KEY:?}
+
+  web:
+    environment:
+      COOKIE_SECURE: "true"
+      TRUST_PROXY: "true"
+      INTERNAL_API_URL: http://api:8000
+
+  grafana:
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:?Set GRAFANA_ADMIN_USER}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Set strong GRAFANA_ADMIN_PASSWORD}

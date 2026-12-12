@@ -1,0 +1,342 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  linting:
+    name: Backend & SDK Linting
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install linters and dependencies
+        run: |
+          pip install --upgrade pip
+          pip install -e "./apps/api[dev]"
+          pip install -e "./packages/python-sdk[dev]"
+
+      - name: Run Ruff (API)
+        run: ruff check apps/api/app
+
+      - name: Run Ruff (SDK)
+        run: ruff check packages/python-sdk/agent_reliability
+
+      - name: Run Ruff format check (API & SDK)
+        run: ruff format --check apps/api/app packages/python-sdk/agent_reliability
+
+      - name: Run MyPy (SDK)
+        run: mypy packages/python-sdk/agent_reliability
+
+  backend-tests:
+    name: Backend Unit, Migration, Outbox, Security & Integration Tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: arp_user
+          POSTGRES_PASSWORD: arp_password
+          POSTGRES_DB: arp_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U arp_user -d arp_db"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install backend and SDK dependencies
+        run: |
+          pip install --upgrade pip
+          pip install -e "./apps/api[dev,test]"
+          pip install -e "./packages/python-sdk[dev]"
+
+      - name: Run locked database migration coordinator and schema check
+        env:
+          DATABASE_URL: postgresql+asyncpg://arp_user:arp_password@127.0.0.1:5432/arp_db
+          SECRET_KEY: ci-test-secret-key-min-32-chars-long
+        run: |
+          cd apps/api
+          python -m app.core.migrate
+          alembic check
+
+      - name: Run backend unit tests
+        env:
+          DATABASE_URL: postgresql+asyncpg://arp_user:arp_password@127.0.0.1:5432/arp_db
+          REDIS_HOST: 127.0.0.1
+          SECRET_KEY: ci-test-secret-key-min-32-chars-long
+        run: |
+          cd apps/api
+          pytest tests/unit/ -v
+
+      - name: Run PostgreSQL & Redis integration, reliability, and security tests
+        env:
+          DATABASE_URL: postgresql+asyncpg://arp_user:arp_password@127.0.0.1:5432/arp_db
+          REDIS_HOST: 127.0.0.1
+          SECRET_KEY: ci-test-secret-key-min-32-chars-long
+        run: pytest tests/integration tests/security -v
+
+  sdk-tests:
+    name: Python SDK Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install SDK dependencies
+        run: |
+          pip install --upgrade pip
+          pip install -e "./packages/python-sdk[dev,async]"
+
+      - name: Run SDK tests
+        run: |
+          cd packages/python-sdk
+          pytest tests/ -v
+
+      - name: Build and verify Python SDK wheel and sdist
+        run: |
+          pip install --upgrade build twine
+          python -m build packages/python-sdk --outdir /tmp/sdk-dist
+          twine check /tmp/sdk-dist/*
+          python -m venv /tmp/sdk-verify-venv
+          /tmp/sdk-verify-venv/bin/pip install --upgrade pip
+          /tmp/sdk-verify-venv/bin/pip install /tmp/sdk-dist/agent_reliability_sdk-*.whl pytest pytest-asyncio
+          /tmp/sdk-verify-venv/bin/pytest packages/python-sdk/tests -v
+
+  frontend-tests:
+    name: Frontend Lint, Typecheck, Unit Tests & Production Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: ESLint
+        run: npm run lint
+
+      - name: TypeScript typecheck
+        run: npm run typecheck
+
+      - name: Vitest unit & BFF security tests
+        run: npm test
+
+      - name: Production build
+        env:
+          NEXT_PUBLIC_API_URL: http://127.0.0.1:8000/api/v1
+        run: npm run build
+
+  e2e-tests:
+    name: Playwright Full-Stack Browser E2E (with Dispatcher & Worker)
+    runs-on: ubuntu-latest
+    needs: [backend-tests, sdk-tests, frontend-tests]
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: arp_user
+          POSTGRES_PASSWORD: arp_password
+          POSTGRES_DB: arp_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U arp_user -d arp_db"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
+      - name: Install Python dependencies
+        run: |
+          pip install --upgrade pip
+          pip install -e "./apps/api[test]"
+          pip install -e "./packages/python-sdk"
+
+      - name: Install frontend dependencies & Playwright Chromium
+        working-directory: apps/web
+        run: |
+          npm ci
+          npx playwright install chromium --with-deps
+
+      - name: Run database migrations
+        env:
+          DATABASE_URL: postgresql+asyncpg://arp_user:arp_password@127.0.0.1:5432/arp_db
+          SECRET_KEY: ci-test-secret-key-min-32-chars-long
+        run: |
+          cd apps/api
+          python -m app.core.migrate
+
+      - name: Build Next.js frontend
+        working-directory: apps/web
+        env:
+          NEXT_PUBLIC_API_URL: http://127.0.0.1:8000/api/v1
+        run: npm run build
+
+      - name: Run Playwright browser end-to-end tests
+        env:
+          DATABASE_URL: postgresql+asyncpg://arp_user:arp_password@127.0.0.1:5432/arp_db
+          REDIS_HOST: 127.0.0.1
+          SECRET_KEY: ci-test-secret-key-min-32-chars-long
+          INTERNAL_API_URL: http://127.0.0.1:8000
+          COOKIE_SECURE: "false"
+          E2E_BASE_URL: http://127.0.0.1:3000
+          E2E_API_URL: http://127.0.0.1:8000
+          E2E_PYTHON_BIN: python
+        run: |
+          cd apps/api
+          uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1 --no-proxy-headers > /tmp/api.log 2>&1 &
+          API_PID=$!
+          python -m app.workers.dispatcher > /tmp/dispatcher.log 2>&1 &
+          DISP_PID=$!
+          celery -A app.core.celery_app worker --loglevel=info --concurrency=2 > /tmp/worker.log 2>&1 &
+          WORKER_PID=$!
+          cd ../web
+          npm run start -- -H 127.0.0.1 -p 3000 > /tmp/web.log 2>&1 &
+          WEB_PID=$!
+          trap "kill $API_PID $DISP_PID $WORKER_PID $WEB_PID || true" EXIT
+
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8000/api/v1/system/ready && curl -fsS http://127.0.0.1:3000/api/health; then
+              break
+            fi
+            sleep 2
+          done
+
+          npm run test:e2e
+
+  security-scan:
+    name: Dependency, Secret & Container Security Scans
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
+      - name: Audit Python dependencies (pip-audit)
+        run: |
+          pip install --upgrade pip pip-audit
+          pip install -e "./apps/api[test]" -e "./packages/python-sdk"
+          pip-audit --local
+
+      - name: Audit Node dependencies (npm audit)
+        working-directory: apps/web
+        run: |
+          npm ci
+          npm audit --audit-level=high
+
+      - name: Run Gitleaks secret scanner
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Run Trivy filesystem vulnerability scanner
+        uses: aquasecurity/trivy-action@master
+        with:
+          scan-type: fs
+          scan-ref: "."
+          format: sarif
+          output: trivy-results.sarif
+          severity: CRITICAL,HIGH
+
+  build:
+    name: Docker Build & Image Scan Validation
+    runs-on: ubuntu-latest
+    needs: [linting, backend-tests, sdk-tests, frontend-tests]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build API image
+        run: docker build -t agent-reliability-api:${{ github.sha }} -f infrastructure/docker/api/Dockerfile .
+
+      - name: Build Worker image
+        run: docker build -t agent-reliability-worker:${{ github.sha }} -f infrastructure/docker/worker/Dockerfile .
+
+      - name: Build Web image
+        run: docker build -t agent-reliability-web:${{ github.sha }} -f apps/web/Dockerfile apps/web
+
+      - name: Scan built API container image with Trivy
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: agent-reliability-api:${{ github.sha }}
+          format: table
+          ignore-unfixed: true
+          exit-code: "1"
+          severity: CRITICAL,HIGH

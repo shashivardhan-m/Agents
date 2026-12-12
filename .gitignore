@@ -1,0 +1,65 @@
+# Languages
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+dist/
+build/
+.eggs/
+*.egg
+
+# Environment
+.env
+.env.*
+!.env.example
+*.pyc
+*.pyo
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Logs
+*.log
+logs/
+
+# Local env
+.local/
+.data/
+
+# Virtual environments
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# OS
+.DS_Store
+__MACOSX/
+Thumbs.db
+
+# Frontend
+.next/
+.out/
+.npm/
+node_modules/
+playwright-report/
+test-results/
+# Keep package-lock.json / lockfiles tracked for reproducible builds
+
+# Coverage
+.coverage
+htmlcov/
+coverage.xml
+
+# Docker
+docker-compose.override.yml
+
+# Database
+*.sqlite3

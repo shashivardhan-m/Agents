@@ -1,0 +1,1000 @@
+{"premise": "A chef is cooking lunch.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "The child is eating a peach.", "hypothesis": "The child is eating a banana.", "label": 2}
+{"premise": "It is snowing heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "A man is reading a newspaper.", "hypothesis": "Someone is holding a newspaper.", "label": 0}
+{"premise": "A person is reading a magazine.", "hypothesis": "Someone is holding a magazine.", "label": 0}
+{"premise": "A mother is cooking dinner.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "A cat is chasing a rabbit.", "hypothesis": "A rabbit is running from a cat.", "label": 0}
+{"premise": "A person is reading a book.", "hypothesis": "Someone is holding a book.", "label": 0}
+{"premise": "A father is cooking a meal.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "The person studied for the quiz.", "hypothesis": "The person did not study.", "label": 2}
+{"premise": "The child studied for the exam.", "hypothesis": "The child did not study.", "label": 2}
+{"premise": "The truck is parked in the yard.", "hypothesis": "The vehicle is inside the yard.", "label": 0}
+{"premise": "A girl is reading a book.", "hypothesis": "Someone is holding a book.", "label": 0}
+{"premise": "tigers are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "person are playing in the yard.", "hypothesis": "children are outside playing.", "label": 0}
+{"premise": "A bear is chasing a squirrel.", "hypothesis": "A squirrel is running from a bear.", "label": 0}
+{"premise": "boy are playing in the park.", "hypothesis": "youngsters are outside playing.", "label": 0}
+{"premise": "A chef is cooking lunch.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "It is snowing heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "The man studied for the exam.", "hypothesis": "The man did not study.", "label": 2}
+{"premise": "The van is parked in the playground.", "hypothesis": "The vehicle is inside the playground.", "label": 0}
+{"premise": "The girl is eating a pear.", "hypothesis": "The girl is eating a pear.", "label": 2}
+{"premise": "The van is parked in the field.", "hypothesis": "The vehicle is inside the field.", "label": 0}
+{"premise": "The woman studied for the test.", "hypothesis": "The woman did not study.", "label": 2}
+{"premise": "A bird is chasing a squirrel.", "hypothesis": "A squirrel is running from a bird.", "label": 0}
+{"premise": "person are playing in the field.", "hypothesis": "youngsters are outside playing.", "label": 0}
+{"premise": "A child is reading a book.", "hypothesis": "Someone is holding a book.", "label": 0}
+{"premise": "tigers are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "A lion is chasing a cat.", "hypothesis": "A cat is running from a lion.", "label": 0}
+{"premise": "girl are playing in the field.", "hypothesis": "children are outside playing.", "label": 0}
+{"premise": "It is raining heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "A cook is cooking breakfast.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "A baker is cooking dinner.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "lions are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "The woman is eating a pear.", "hypothesis": "The woman is eating a orange.", "label": 2}
+{"premise": "A lion is chasing a rabbit.", "hypothesis": "A rabbit is running from a lion.", "label": 0}
+{"premise": "The bicycle is parked in the playground.", "hypothesis": "The vehicle is inside the playground.", "label": 0}
+{"premise": "child are playing in the playground.", "hypothesis": "kids are outside playing.", "label": 0}
+{"premise": "A father is cooking dinner.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "tigers are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "child are playing in the field.", "hypothesis": "kids are outside playing.", "label": 0}
+{"premise": "horses are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "The child is eating a apple.", "hypothesis": "The child is eating a banana.", "label": 2}
+{"premise": "A bear is chasing a bird.", "hypothesis": "A bird is running from a bear.", "label": 0}
+{"premise": "A person is riding a dog.", "hypothesis": "Someone is on a dog.", "label": 0}
+{"premise": "A cook is cooking lunch.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "A father is cooking dinner.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "The girl studied for the presentation.", "hypothesis": "The girl did not study.", "label": 2}
+{"premise": "A bear is chasing a squirrel.", "hypothesis": "A squirrel is running from a bear.", "label": 0}
+{"premise": "rabbits are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "boy are playing in the garden.", "hypothesis": "youngsters are outside playing.", "label": 0}
+{"premise": "A rabbit is chasing a mouse.", "hypothesis": "A mouse is running from a rabbit.", "label": 0}
+{"premise": "It is raining heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "A man is reading a novel.", "hypothesis": "Someone is holding a novel.", "label": 0}
+{"premise": "The van is parked in the park.", "hypothesis": "The vehicle is inside the park.", "label": 0}
+{"premise": "A person is riding a bear.", "hypothesis": "Someone is on a bear.", "label": 0}
+{"premise": "woman are playing in the playground.", "hypothesis": "children are outside playing.", "label": 0}
+{"premise": "A person is riding a dog.", "hypothesis": "Someone is on a dog.", "label": 0}
+{"premise": "A person is riding a rabbit.", "hypothesis": "Someone is on a rabbit.", "label": 0}
+{"premise": "It is raining heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "The girl studied for the test.", "hypothesis": "The girl did not study.", "label": 2}
+{"premise": "rabbits are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "boy are playing in the playground.", "hypothesis": "youngsters are outside playing.", "label": 0}
+{"premise": "It is snowing heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "It is snowing heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "dogs are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "The truck is parked in the garden.", "hypothesis": "The vehicle is inside the garden.", "label": 0}
+{"premise": "A person is riding a bear.", "hypothesis": "Someone is on a bear.", "label": 0}
+{"premise": "A lion is chasing a cat.", "hypothesis": "A cat is running from a lion.", "label": 0}
+{"premise": "A chef is cooking a meal.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "A baker is cooking a meal.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "The boy studied for the test.", "hypothesis": "The boy did not study.", "label": 2}
+{"premise": "The man studied for the test.", "hypothesis": "The man did not study.", "label": 2}
+{"premise": "The car is parked in the playground.", "hypothesis": "The vehicle is inside the playground.", "label": 0}
+{"premise": "woman are playing in the field.", "hypothesis": "children are outside playing.", "label": 0}
+{"premise": "A person is riding a rabbit.", "hypothesis": "Someone is on a rabbit.", "label": 0}
+{"premise": "child are playing in the playground.", "hypothesis": "kids are outside playing.", "label": 0}
+{"premise": "A horse is chasing a cat.", "hypothesis": "A cat is running from a horse.", "label": 0}
+{"premise": "It is raining heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "A tiger is chasing a bird.", "hypothesis": "A bird is running from a tiger.", "label": 0}
+{"premise": "The person studied for the quiz.", "hypothesis": "The person did not study.", "label": 2}
+{"premise": "A horse is chasing a rabbit.", "hypothesis": "A rabbit is running from a horse.", "label": 0}
+{"premise": "It is storming heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "A girl is reading a book.", "hypothesis": "Someone is holding a book.", "label": 0}
+{"premise": "A lion is chasing a bird.", "hypothesis": "A bird is running from a lion.", "label": 0}
+{"premise": "The woman studied for the exam.", "hypothesis": "The woman did not study.", "label": 2}
+{"premise": "woman are playing in the park.", "hypothesis": "youngsters are outside playing.", "label": 0}
+{"premise": "A child is reading a article.", "hypothesis": "Someone is holding a article.", "label": 0}
+{"premise": "A dog is chasing a cat.", "hypothesis": "A cat is running from a dog.", "label": 0}
+{"premise": "The woman studied for the presentation.", "hypothesis": "The woman did not study.", "label": 2}
+{"premise": "The man is eating a pear.", "hypothesis": "The man is eating a pear.", "label": 2}
+{"premise": "A lion is chasing a squirrel.", "hypothesis": "A squirrel is running from a lion.", "label": 0}
+{"premise": "A tiger is chasing a mouse.", "hypothesis": "A mouse is running from a tiger.", "label": 0}
+{"premise": "It is storming heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "A person is riding a bear.", "hypothesis": "Someone is on a bear.", "label": 0}
+{"premise": "The truck is parked in the field.", "hypothesis": "The vehicle is inside the field.", "label": 0}
+{"premise": "A person is riding a horse.", "hypothesis": "Someone is on a horse.", "label": 0}
+{"premise": "The truck is parked in the field.", "hypothesis": "The vehicle is inside the field.", "label": 0}
+{"premise": "The woman studied for the quiz.", "hypothesis": "The woman did not study.", "label": 2}
+{"premise": "The van is parked in the yard.", "hypothesis": "The vehicle is inside the yard.", "label": 0}
+{"premise": "The person studied for the exam.", "hypothesis": "The person did not study.", "label": 2}
+{"premise": "A child is reading a book.", "hypothesis": "Someone is holding a book.", "label": 0}
+{"premise": "The girl studied for the exam.", "hypothesis": "The girl did not study.", "label": 2}
+{"premise": "The child studied for the exam.", "hypothesis": "The child did not study.", "label": 2}
+{"premise": "It is raining heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "The woman is eating a apple.", "hypothesis": "The woman is eating a banana.", "label": 2}
+{"premise": "The van is parked in the park.", "hypothesis": "The vehicle is inside the park.", "label": 0}
+{"premise": "The truck is parked in the playground.", "hypothesis": "The vehicle is inside the playground.", "label": 0}
+{"premise": "person are playing in the field.", "hypothesis": "kids are outside playing.", "label": 0}
+{"premise": "A cat is chasing a squirrel.", "hypothesis": "A squirrel is running from a cat.", "label": 0}
+{"premise": "The child is eating a banana.", "hypothesis": "The child is eating a orange.", "label": 2}
+{"premise": "A cat is chasing a rabbit.", "hypothesis": "A rabbit is running from a cat.", "label": 0}
+{"premise": "The bicycle is parked in the field.", "hypothesis": "The vehicle is inside the field.", "label": 0}
+{"premise": "A person is reading a newspaper.", "hypothesis": "Someone is holding a newspaper.", "label": 0}
+{"premise": "man are playing in the playground.", "hypothesis": "children are outside playing.", "label": 0}
+{"premise": "The boy studied for the exam.", "hypothesis": "The boy did not study.", "label": 2}
+{"premise": "girl are playing in the yard.", "hypothesis": "youngsters are outside playing.", "label": 0}
+{"premise": "The girl studied for the exam.", "hypothesis": "The girl did not study.", "label": 2}
+{"premise": "A person is reading a magazine.", "hypothesis": "Someone is holding a magazine.", "label": 0}
+{"premise": "A boy is reading a book.", "hypothesis": "Someone is holding a book.", "label": 0}
+{"premise": "The van is parked in the yard.", "hypothesis": "The vehicle is inside the yard.", "label": 0}
+{"premise": "rabbits are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "horses are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "The woman is eating a pear.", "hypothesis": "The woman is eating a apple.", "label": 2}
+{"premise": "The man studied for the quiz.", "hypothesis": "The man did not study.", "label": 2}
+{"premise": "The bicycle is parked in the yard.", "hypothesis": "The vehicle is inside the yard.", "label": 0}
+{"premise": "A man is reading a novel.", "hypothesis": "Someone is holding a novel.", "label": 0}
+{"premise": "person are playing in the park.", "hypothesis": "children are outside playing.", "label": 0}
+{"premise": "boy are playing in the field.", "hypothesis": "children are outside playing.", "label": 0}
+{"premise": "The boy is eating a orange.", "hypothesis": "The boy is eating a peach.", "label": 2}
+{"premise": "A person is reading a magazine.", "hypothesis": "Someone is holding a magazine.", "label": 0}
+{"premise": "A person is riding a horse.", "hypothesis": "Someone is on a horse.", "label": 0}
+{"premise": "A person is riding a cat.", "hypothesis": "Someone is on a cat.", "label": 0}
+{"premise": "A mother is cooking breakfast.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "A rabbit is chasing a rabbit.", "hypothesis": "A rabbit is running from a rabbit.", "label": 0}
+{"premise": "The boy is eating a pear.", "hypothesis": "The boy is eating a banana.", "label": 2}
+{"premise": "The van is parked in the field.", "hypothesis": "The vehicle is inside the field.", "label": 0}
+{"premise": "A woman is reading a book.", "hypothesis": "Someone is holding a book.", "label": 0}
+{"premise": "A dog is chasing a cat.", "hypothesis": "A cat is running from a dog.", "label": 0}
+{"premise": "The man is eating a banana.", "hypothesis": "The man is eating a grape.", "label": 2}
+{"premise": "A dog is chasing a squirrel.", "hypothesis": "A squirrel is running from a dog.", "label": 0}
+{"premise": "man are playing in the playground.", "hypothesis": "children are outside playing.", "label": 0}
+{"premise": "The car is parked in the playground.", "hypothesis": "The vehicle is inside the playground.", "label": 0}
+{"premise": "A mother is cooking dinner.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "girl are playing in the field.", "hypothesis": "kids are outside playing.", "label": 0}
+{"premise": "dogs are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "child are playing in the field.", "hypothesis": "children are outside playing.", "label": 0}
+{"premise": "A boy is reading a newspaper.", "hypothesis": "Someone is holding a newspaper.", "label": 0}
+{"premise": "The boy is eating a apple.", "hypothesis": "The boy is eating a grape.", "label": 2}
+{"premise": "The truck is parked in the garden.", "hypothesis": "The vehicle is inside the garden.", "label": 0}
+{"premise": "A baker is cooking breakfast.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "A girl is reading a book.", "hypothesis": "Someone is holding a book.", "label": 0}
+{"premise": "person are playing in the playground.", "hypothesis": "kids are outside playing.", "label": 0}
+{"premise": "birds are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "A cook is cooking dinner.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "It is storming heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "It is raining heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "A horse is chasing a squirrel.", "hypothesis": "A squirrel is running from a horse.", "label": 0}
+{"premise": "A chef is cooking a meal.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "The van is parked in the playground.", "hypothesis": "The vehicle is inside the playground.", "label": 0}
+{"premise": "The person studied for the exam.", "hypothesis": "The person did not study.", "label": 2}
+{"premise": "A mother is cooking lunch.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "A person is riding a bird.", "hypothesis": "Someone is on a bird.", "label": 0}
+{"premise": "person are playing in the park.", "hypothesis": "youngsters are outside playing.", "label": 0}
+{"premise": "The child studied for the quiz.", "hypothesis": "The child did not study.", "label": 2}
+{"premise": "It is raining heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "boy are playing in the playground.", "hypothesis": "children are outside playing.", "label": 0}
+{"premise": "woman are playing in the garden.", "hypothesis": "youngsters are outside playing.", "label": 0}
+{"premise": "The child is eating a pear.", "hypothesis": "The child is eating a grape.", "label": 2}
+{"premise": "boy are playing in the park.", "hypothesis": "youngsters are outside playing.", "label": 0}
+{"premise": "The man studied for the presentation.", "hypothesis": "The man did not study.", "label": 2}
+{"premise": "The car is parked in the garden.", "hypothesis": "The vehicle is inside the garden.", "label": 0}
+{"premise": "The woman studied for the exam.", "hypothesis": "The woman did not study.", "label": 2}
+{"premise": "A rabbit is chasing a squirrel.", "hypothesis": "A squirrel is running from a rabbit.", "label": 0}
+{"premise": "A chef is cooking a meal.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "It is raining heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "It is storming heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "A horse is chasing a mouse.", "hypothesis": "A mouse is running from a horse.", "label": 0}
+{"premise": "A dog is chasing a rabbit.", "hypothesis": "A rabbit is running from a dog.", "label": 0}
+{"premise": "It is raining heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "A person is riding a dog.", "hypothesis": "Someone is on a dog.", "label": 0}
+{"premise": "A person is reading a magazine.", "hypothesis": "Someone is holding a magazine.", "label": 0}
+{"premise": "cats are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "lions are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "girl are playing in the field.", "hypothesis": "youngsters are outside playing.", "label": 0}
+{"premise": "The man studied for the quiz.", "hypothesis": "The man did not study.", "label": 2}
+{"premise": "A man is reading a magazine.", "hypothesis": "Someone is holding a magazine.", "label": 0}
+{"premise": "A person is riding a cat.", "hypothesis": "Someone is on a cat.", "label": 0}
+{"premise": "A person is riding a rabbit.", "hypothesis": "Someone is on a rabbit.", "label": 0}
+{"premise": "The van is parked in the garden.", "hypothesis": "The vehicle is inside the garden.", "label": 0}
+{"premise": "The child is eating a banana.", "hypothesis": "The child is eating a orange.", "label": 2}
+{"premise": "The bicycle is parked in the park.", "hypothesis": "The vehicle is inside the park.", "label": 0}
+{"premise": "The motorcycle is parked in the garden.", "hypothesis": "The vehicle is inside the garden.", "label": 0}
+{"premise": "The child is eating a grape.", "hypothesis": "The child is eating a orange.", "label": 2}
+{"premise": "boy are playing in the garden.", "hypothesis": "kids are outside playing.", "label": 0}
+{"premise": "rabbits are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "A horse is chasing a bird.", "hypothesis": "A bird is running from a horse.", "label": 0}
+{"premise": "A woman is reading a magazine.", "hypothesis": "Someone is holding a magazine.", "label": 0}
+{"premise": "The person studied for the quiz.", "hypothesis": "The person did not study.", "label": 2}
+{"premise": "The woman studied for the test.", "hypothesis": "The woman did not study.", "label": 2}
+{"premise": "A father is cooking a meal.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "The child is eating a peach.", "hypothesis": "The child is eating a apple.", "label": 2}
+{"premise": "A baker is cooking dinner.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "A boy is reading a book.", "hypothesis": "Someone is holding a book.", "label": 0}
+{"premise": "A chef is cooking a meal.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "It is raining heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "The child studied for the exam.", "hypothesis": "The child did not study.", "label": 2}
+{"premise": "child are playing in the garden.", "hypothesis": "children are outside playing.", "label": 0}
+{"premise": "horses are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "cats are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "A person is riding a bird.", "hypothesis": "Someone is on a bird.", "label": 0}
+{"premise": "The motorcycle is parked in the field.", "hypothesis": "The vehicle is inside the field.", "label": 0}
+{"premise": "It is raining heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "The person studied for the presentation.", "hypothesis": "The person did not study.", "label": 2}
+{"premise": "The girl studied for the quiz.", "hypothesis": "The girl did not study.", "label": 2}
+{"premise": "The person studied for the quiz.", "hypothesis": "The person did not study.", "label": 2}
+{"premise": "girl are playing in the park.", "hypothesis": "youngsters are outside playing.", "label": 0}
+{"premise": "The truck is parked in the park.", "hypothesis": "The vehicle is inside the park.", "label": 0}
+{"premise": "The child studied for the quiz.", "hypothesis": "The child did not study.", "label": 2}
+{"premise": "The bicycle is parked in the field.", "hypothesis": "The vehicle is inside the field.", "label": 0}
+{"premise": "A person is riding a dog.", "hypothesis": "Someone is on a dog.", "label": 0}
+{"premise": "The girl studied for the presentation.", "hypothesis": "The girl did not study.", "label": 2}
+{"premise": "A person is riding a rabbit.", "hypothesis": "Someone is on a rabbit.", "label": 0}
+{"premise": "A lion is chasing a mouse.", "hypothesis": "A mouse is running from a lion.", "label": 0}
+{"premise": "man are playing in the park.", "hypothesis": "youngsters are outside playing.", "label": 0}
+{"premise": "A baker is cooking lunch.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "The woman studied for the presentation.", "hypothesis": "The woman did not study.", "label": 2}
+{"premise": "The person is eating a peach.", "hypothesis": "The person is eating a grape.", "label": 2}
+{"premise": "A rabbit is chasing a squirrel.", "hypothesis": "A squirrel is running from a rabbit.", "label": 0}
+{"premise": "person are playing in the playground.", "hypothesis": "children are outside playing.", "label": 0}
+{"premise": "A cook is cooking dinner.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "A person is riding a bird.", "hypothesis": "Someone is on a bird.", "label": 0}
+{"premise": "It is raining heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "The girl is eating a apple.", "hypothesis": "The girl is eating a orange.", "label": 2}
+{"premise": "A person is riding a horse.", "hypothesis": "Someone is on a horse.", "label": 0}
+{"premise": "A woman is reading a newspaper.", "hypothesis": "Someone is holding a newspaper.", "label": 0}
+{"premise": "A child is reading a article.", "hypothesis": "Someone is holding a article.", "label": 0}
+{"premise": "It is raining heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "A child is reading a magazine.", "hypothesis": "Someone is holding a magazine.", "label": 0}
+{"premise": "A person is riding a bird.", "hypothesis": "Someone is on a bird.", "label": 0}
+{"premise": "A person is riding a bird.", "hypothesis": "Someone is on a bird.", "label": 0}
+{"premise": "child are playing in the playground.", "hypothesis": "kids are outside playing.", "label": 0}
+{"premise": "A dog is chasing a cat.", "hypothesis": "A cat is running from a dog.", "label": 0}
+{"premise": "A girl is reading a magazine.", "hypothesis": "Someone is holding a magazine.", "label": 0}
+{"premise": "It is storming heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "A chef is cooking dinner.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "lions are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "A person is riding a lion.", "hypothesis": "Someone is on a lion.", "label": 0}
+{"premise": "girl are playing in the field.", "hypothesis": "youngsters are outside playing.", "label": 0}
+{"premise": "The man is eating a banana.", "hypothesis": "The man is eating a apple.", "label": 2}
+{"premise": "A person is riding a cat.", "hypothesis": "Someone is on a cat.", "label": 0}
+{"premise": "A dog is chasing a cat.", "hypothesis": "A cat is running from a dog.", "label": 0}
+{"premise": "A person is riding a bird.", "hypothesis": "Someone is on a bird.", "label": 0}
+{"premise": "woman are playing in the field.", "hypothesis": "kids are outside playing.", "label": 0}
+{"premise": "A person is riding a lion.", "hypothesis": "Someone is on a lion.", "label": 0}
+{"premise": "A man is reading a newspaper.", "hypothesis": "Someone is holding a newspaper.", "label": 0}
+{"premise": "The girl is eating a grape.", "hypothesis": "The girl is eating a peach.", "label": 2}
+{"premise": "A person is riding a bird.", "hypothesis": "Someone is on a bird.", "label": 0}
+{"premise": "A person is riding a bird.", "hypothesis": "Someone is on a bird.", "label": 0}
+{"premise": "A cat is chasing a mouse.", "hypothesis": "A mouse is running from a cat.", "label": 0}
+{"premise": "A dog is chasing a squirrel.", "hypothesis": "A squirrel is running from a dog.", "label": 0}
+{"premise": "The motorcycle is parked in the garden.", "hypothesis": "The vehicle is inside the garden.", "label": 0}
+{"premise": "A person is riding a bear.", "hypothesis": "Someone is on a bear.", "label": 0}
+{"premise": "birds are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "rabbits are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "A father is cooking a meal.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "The child is eating a orange.", "hypothesis": "The child is eating a pear.", "label": 2}
+{"premise": "The van is parked in the park.", "hypothesis": "The vehicle is inside the park.", "label": 0}
+{"premise": "A dog is chasing a bird.", "hypothesis": "A bird is running from a dog.", "label": 0}
+{"premise": "A boy is reading a book.", "hypothesis": "Someone is holding a book.", "label": 0}
+{"premise": "The girl studied for the test.", "hypothesis": "The girl did not study.", "label": 2}
+{"premise": "woman are playing in the garden.", "hypothesis": "kids are outside playing.", "label": 0}
+{"premise": "A person is riding a lion.", "hypothesis": "Someone is on a lion.", "label": 0}
+{"premise": "A child is reading a magazine.", "hypothesis": "Someone is holding a magazine.", "label": 0}
+{"premise": "A chef is cooking dinner.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "A person is riding a dog.", "hypothesis": "Someone is on a dog.", "label": 0}
+{"premise": "A person is riding a bear.", "hypothesis": "Someone is on a bear.", "label": 0}
+{"premise": "A child is reading a article.", "hypothesis": "Someone is holding a article.", "label": 0}
+{"premise": "The woman studied for the quiz.", "hypothesis": "The woman did not study.", "label": 2}
+{"premise": "A person is riding a lion.", "hypothesis": "Someone is on a lion.", "label": 0}
+{"premise": "A girl is reading a book.", "hypothesis": "Someone is holding a book.", "label": 0}
+{"premise": "man are playing in the park.", "hypothesis": "kids are outside playing.", "label": 0}
+{"premise": "A person is riding a bear.", "hypothesis": "Someone is on a bear.", "label": 0}
+{"premise": "A baker is cooking lunch.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "The girl studied for the test.", "hypothesis": "The girl did not study.", "label": 2}
+{"premise": "The person studied for the presentation.", "hypothesis": "The person did not study.", "label": 2}
+{"premise": "bears are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "child are playing in the garden.", "hypothesis": "kids are outside playing.", "label": 0}
+{"premise": "The car is parked in the garden.", "hypothesis": "The vehicle is inside the garden.", "label": 0}
+{"premise": "It is raining heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "The child studied for the presentation.", "hypothesis": "The child did not study.", "label": 2}
+{"premise": "man are playing in the yard.", "hypothesis": "children are outside playing.", "label": 0}
+{"premise": "The child studied for the quiz.", "hypothesis": "The child did not study.", "label": 2}
+{"premise": "A man is reading a book.", "hypothesis": "Someone is holding a book.", "label": 0}
+{"premise": "A horse is chasing a rabbit.", "hypothesis": "A rabbit is running from a horse.", "label": 0}
+{"premise": "A rabbit is chasing a bird.", "hypothesis": "A bird is running from a rabbit.", "label": 0}
+{"premise": "The woman studied for the test.", "hypothesis": "The woman did not study.", "label": 2}
+{"premise": "A girl is reading a article.", "hypothesis": "Someone is holding a article.", "label": 0}
+{"premise": "rabbits are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "bears are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "A person is riding a dog.", "hypothesis": "Someone is on a dog.", "label": 0}
+{"premise": "child are playing in the park.", "hypothesis": "kids are outside playing.", "label": 0}
+{"premise": "A person is reading a book.", "hypothesis": "Someone is holding a book.", "label": 0}
+{"premise": "It is raining heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "The woman studied for the quiz.", "hypothesis": "The woman did not study.", "label": 2}
+{"premise": "A person is riding a horse.", "hypothesis": "Someone is on a horse.", "label": 0}
+{"premise": "The girl is eating a orange.", "hypothesis": "The girl is eating a grape.", "label": 2}
+{"premise": "A mother is cooking dinner.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "A father is cooking lunch.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "The truck is parked in the playground.", "hypothesis": "The vehicle is inside the playground.", "label": 0}
+{"premise": "A person is riding a lion.", "hypothesis": "Someone is on a lion.", "label": 0}
+{"premise": "A person is riding a cat.", "hypothesis": "Someone is on a cat.", "label": 0}
+{"premise": "The car is parked in the field.", "hypothesis": "The vehicle is inside the field.", "label": 0}
+{"premise": "The child is eating a orange.", "hypothesis": "The child is eating a grape.", "label": 2}
+{"premise": "A person is riding a cat.", "hypothesis": "Someone is on a cat.", "label": 0}
+{"premise": "A person is riding a dog.", "hypothesis": "Someone is on a dog.", "label": 0}
+{"premise": "A lion is chasing a bird.", "hypothesis": "A bird is running from a lion.", "label": 0}
+{"premise": "tigers are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "A person is riding a cat.", "hypothesis": "Someone is on a cat.", "label": 0}
+{"premise": "A tiger is chasing a mouse.", "hypothesis": "A mouse is running from a tiger.", "label": 0}
+{"premise": "A dog is chasing a squirrel.", "hypothesis": "A squirrel is running from a dog.", "label": 0}
+{"premise": "It is raining heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "A mother is cooking breakfast.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "The girl is eating a apple.", "hypothesis": "The girl is eating a pear.", "label": 2}
+{"premise": "cats are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "The person studied for the presentation.", "hypothesis": "The person did not study.", "label": 2}
+{"premise": "A person is riding a cat.", "hypothesis": "Someone is on a cat.", "label": 0}
+{"premise": "A father is cooking lunch.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "bears are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "It is raining heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "A person is riding a cat.", "hypothesis": "Someone is on a cat.", "label": 0}
+{"premise": "It is raining heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "A father is cooking a meal.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "man are playing in the garden.", "hypothesis": "children are outside playing.", "label": 0}
+{"premise": "The girl is eating a banana.", "hypothesis": "The girl is eating a banana.", "label": 2}
+{"premise": "The truck is parked in the park.", "hypothesis": "The vehicle is inside the park.", "label": 0}
+{"premise": "A person is reading a article.", "hypothesis": "Someone is holding a article.", "label": 0}
+{"premise": "The bicycle is parked in the playground.", "hypothesis": "The vehicle is inside the playground.", "label": 0}
+{"premise": "A person is riding a rabbit.", "hypothesis": "Someone is on a rabbit.", "label": 0}
+{"premise": "woman are playing in the field.", "hypothesis": "children are outside playing.", "label": 0}
+{"premise": "The car is parked in the yard.", "hypothesis": "The vehicle is inside the yard.", "label": 0}
+{"premise": "man are playing in the garden.", "hypothesis": "kids are outside playing.", "label": 0}
+{"premise": "A father is cooking a meal.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "It is storming heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "The car is parked in the field.", "hypothesis": "The vehicle is inside the field.", "label": 0}
+{"premise": "A lion is chasing a rabbit.", "hypothesis": "A rabbit is running from a lion.", "label": 0}
+{"premise": "A cook is cooking breakfast.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "The girl studied for the presentation.", "hypothesis": "The girl did not study.", "label": 2}
+{"premise": "The motorcycle is parked in the yard.", "hypothesis": "The vehicle is inside the yard.", "label": 0}
+{"premise": "A mother is cooking breakfast.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "birds are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "It is storming heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "A boy is reading a book.", "hypothesis": "Someone is holding a book.", "label": 0}
+{"premise": "The boy is eating a grape.", "hypothesis": "The boy is eating a apple.", "label": 2}
+{"premise": "The boy studied for the exam.", "hypothesis": "The boy did not study.", "label": 2}
+{"premise": "A cat is chasing a cat.", "hypothesis": "A cat is running from a cat.", "label": 0}
+{"premise": "child are playing in the playground.", "hypothesis": "kids are outside playing.", "label": 0}
+{"premise": "It is snowing heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "A cook is cooking dinner.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "A child is reading a novel.", "hypothesis": "Someone is holding a novel.", "label": 0}
+{"premise": "It is snowing heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "The person studied for the presentation.", "hypothesis": "The person did not study.", "label": 2}
+{"premise": "The car is parked in the garden.", "hypothesis": "The vehicle is inside the garden.", "label": 0}
+{"premise": "A person is riding a tiger.", "hypothesis": "Someone is on a tiger.", "label": 0}
+{"premise": "The person is eating a peach.", "hypothesis": "The person is eating a orange.", "label": 2}
+{"premise": "The car is parked in the yard.", "hypothesis": "The vehicle is inside the yard.", "label": 0}
+{"premise": "bears are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "A baker is cooking dinner.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "The person is eating a apple.", "hypothesis": "The person is eating a apple.", "label": 2}
+{"premise": "woman are playing in the playground.", "hypothesis": "children are outside playing.", "label": 0}
+{"premise": "A tiger is chasing a rabbit.", "hypothesis": "A rabbit is running from a tiger.", "label": 0}
+{"premise": "The truck is parked in the playground.", "hypothesis": "The vehicle is inside the playground.", "label": 0}
+{"premise": "A person is riding a tiger.", "hypothesis": "Someone is on a tiger.", "label": 0}
+{"premise": "A bear is chasing a mouse.", "hypothesis": "A mouse is running from a bear.", "label": 0}
+{"premise": "bears are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "A person is riding a bird.", "hypothesis": "Someone is on a bird.", "label": 0}
+{"premise": "A bird is chasing a squirrel.", "hypothesis": "A squirrel is running from a bird.", "label": 0}
+{"premise": "The person studied for the exam.", "hypothesis": "The person did not study.", "label": 2}
+{"premise": "It is raining heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "cats are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "The motorcycle is parked in the playground.", "hypothesis": "The vehicle is inside the playground.", "label": 0}
+{"premise": "A person is riding a dog.", "hypothesis": "Someone is on a dog.", "label": 0}
+{"premise": "The woman studied for the quiz.", "hypothesis": "The woman did not study.", "label": 2}
+{"premise": "horses are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "A tiger is chasing a squirrel.", "hypothesis": "A squirrel is running from a tiger.", "label": 0}
+{"premise": "A rabbit is chasing a squirrel.", "hypothesis": "A squirrel is running from a rabbit.", "label": 0}
+{"premise": "A person is riding a horse.", "hypothesis": "Someone is on a horse.", "label": 0}
+{"premise": "The child studied for the exam.", "hypothesis": "The child did not study.", "label": 2}
+{"premise": "The girl studied for the presentation.", "hypothesis": "The girl did not study.", "label": 2}
+{"premise": "It is snowing heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "bears are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "A horse is chasing a bird.", "hypothesis": "A bird is running from a horse.", "label": 0}
+{"premise": "tigers are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "The van is parked in the garden.", "hypothesis": "The vehicle is inside the garden.", "label": 0}
+{"premise": "A bear is chasing a rabbit.", "hypothesis": "A rabbit is running from a bear.", "label": 0}
+{"premise": "boy are playing in the yard.", "hypothesis": "kids are outside playing.", "label": 0}
+{"premise": "A baker is cooking dinner.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "The girl studied for the quiz.", "hypothesis": "The girl did not study.", "label": 2}
+{"premise": "rabbits are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "A boy is reading a magazine.", "hypothesis": "Someone is holding a magazine.", "label": 0}
+{"premise": "The woman is eating a grape.", "hypothesis": "The woman is eating a orange.", "label": 2}
+{"premise": "The woman studied for the quiz.", "hypothesis": "The woman did not study.", "label": 2}
+{"premise": "The child studied for the presentation.", "hypothesis": "The child did not study.", "label": 2}
+{"premise": "The person studied for the quiz.", "hypothesis": "The person did not study.", "label": 2}
+{"premise": "A mother is cooking a meal.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "The child studied for the quiz.", "hypothesis": "The child did not study.", "label": 2}
+{"premise": "horses are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "A person is riding a cat.", "hypothesis": "Someone is on a cat.", "label": 0}
+{"premise": "The child studied for the test.", "hypothesis": "The child did not study.", "label": 2}
+{"premise": "The boy studied for the exam.", "hypothesis": "The boy did not study.", "label": 2}
+{"premise": "It is snowing heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "The bicycle is parked in the field.", "hypothesis": "The vehicle is inside the field.", "label": 0}
+{"premise": "The girl studied for the exam.", "hypothesis": "The girl did not study.", "label": 2}
+{"premise": "dogs are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "The truck is parked in the playground.", "hypothesis": "The vehicle is inside the playground.", "label": 0}
+{"premise": "The girl studied for the test.", "hypothesis": "The girl did not study.", "label": 2}
+{"premise": "A boy is reading a magazine.", "hypothesis": "Someone is holding a magazine.", "label": 0}
+{"premise": "The woman is eating a peach.", "hypothesis": "The woman is eating a apple.", "label": 2}
+{"premise": "A cat is chasing a mouse.", "hypothesis": "A mouse is running from a cat.", "label": 0}
+{"premise": "A person is riding a cat.", "hypothesis": "Someone is on a cat.", "label": 0}
+{"premise": "The man studied for the exam.", "hypothesis": "The man did not study.", "label": 2}
+{"premise": "birds are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "A child is reading a magazine.", "hypothesis": "Someone is holding a magazine.", "label": 0}
+{"premise": "The person studied for the quiz.", "hypothesis": "The person did not study.", "label": 2}
+{"premise": "The person is eating a apple.", "hypothesis": "The person is eating a grape.", "label": 2}
+{"premise": "person are playing in the yard.", "hypothesis": "youngsters are outside playing.", "label": 0}
+{"premise": "It is raining heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "The van is parked in the garden.", "hypothesis": "The vehicle is inside the garden.", "label": 0}
+{"premise": "A person is riding a cat.", "hypothesis": "Someone is on a cat.", "label": 0}
+{"premise": "The person studied for the quiz.", "hypothesis": "The person did not study.", "label": 2}
+{"premise": "lions are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "The car is parked in the park.", "hypothesis": "The vehicle is inside the park.", "label": 0}
+{"premise": "A person is riding a bear.", "hypothesis": "Someone is on a bear.", "label": 0}
+{"premise": "A girl is reading a book.", "hypothesis": "Someone is holding a book.", "label": 0}
+{"premise": "The person is eating a apple.", "hypothesis": "The person is eating a banana.", "label": 2}
+{"premise": "A girl is reading a article.", "hypothesis": "Someone is holding a article.", "label": 0}
+{"premise": "The girl is eating a apple.", "hypothesis": "The girl is eating a peach.", "label": 2}
+{"premise": "The boy is eating a pear.", "hypothesis": "The boy is eating a pear.", "label": 2}
+{"premise": "The child is eating a banana.", "hypothesis": "The child is eating a grape.", "label": 2}
+{"premise": "A person is riding a lion.", "hypothesis": "Someone is on a lion.", "label": 0}
+{"premise": "cats are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "A person is riding a cat.", "hypothesis": "Someone is on a cat.", "label": 0}
+{"premise": "A person is riding a cat.", "hypothesis": "Someone is on a cat.", "label": 0}
+{"premise": "horses are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "A tiger is chasing a cat.", "hypothesis": "A cat is running from a tiger.", "label": 0}
+{"premise": "A woman is reading a book.", "hypothesis": "Someone is holding a book.", "label": 0}
+{"premise": "A tiger is chasing a bird.", "hypothesis": "A bird is running from a tiger.", "label": 0}
+{"premise": "The truck is parked in the garden.", "hypothesis": "The vehicle is inside the garden.", "label": 0}
+{"premise": "A girl is reading a magazine.", "hypothesis": "Someone is holding a magazine.", "label": 0}
+{"premise": "It is snowing heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "rabbits are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "cats are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "The boy is eating a pear.", "hypothesis": "The boy is eating a orange.", "label": 2}
+{"premise": "The man studied for the quiz.", "hypothesis": "The man did not study.", "label": 2}
+{"premise": "The person is eating a pear.", "hypothesis": "The person is eating a apple.", "label": 2}
+{"premise": "A person is reading a magazine.", "hypothesis": "Someone is holding a magazine.", "label": 0}
+{"premise": "A person is riding a tiger.", "hypothesis": "Someone is on a tiger.", "label": 0}
+{"premise": "child are playing in the park.", "hypothesis": "children are outside playing.", "label": 0}
+{"premise": "A person is riding a lion.", "hypothesis": "Someone is on a lion.", "label": 0}
+{"premise": "man are playing in the field.", "hypothesis": "kids are outside playing.", "label": 0}
+{"premise": "person are playing in the garden.", "hypothesis": "youngsters are outside playing.", "label": 0}
+{"premise": "A person is riding a horse.", "hypothesis": "Someone is on a horse.", "label": 0}
+{"premise": "It is storming heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "A baker is cooking lunch.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "A cook is cooking a meal.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "A person is riding a bird.", "hypothesis": "Someone is on a bird.", "label": 0}
+{"premise": "The van is parked in the playground.", "hypothesis": "The vehicle is inside the playground.", "label": 0}
+{"premise": "A boy is reading a newspaper.", "hypothesis": "Someone is holding a newspaper.", "label": 0}
+{"premise": "The woman studied for the test.", "hypothesis": "The woman did not study.", "label": 2}
+{"premise": "It is raining heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "dogs are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "A person is riding a bird.", "hypothesis": "Someone is on a bird.", "label": 0}
+{"premise": "It is raining heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "The person studied for the presentation.", "hypothesis": "The person did not study.", "label": 2}
+{"premise": "It is storming heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "child are playing in the playground.", "hypothesis": "children are outside playing.", "label": 0}
+{"premise": "It is raining heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "A person is riding a bear.", "hypothesis": "Someone is on a bear.", "label": 0}
+{"premise": "The woman is eating a apple.", "hypothesis": "The woman is eating a apple.", "label": 2}
+{"premise": "A person is riding a lion.", "hypothesis": "Someone is on a lion.", "label": 0}
+{"premise": "birds are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "A child is reading a book.", "hypothesis": "Someone is holding a book.", "label": 0}
+{"premise": "A cat is chasing a mouse.", "hypothesis": "A mouse is running from a cat.", "label": 0}
+{"premise": "The man studied for the quiz.", "hypothesis": "The man did not study.", "label": 2}
+{"premise": "A father is cooking a meal.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "A cat is chasing a cat.", "hypothesis": "A cat is running from a cat.", "label": 0}
+{"premise": "person are playing in the park.", "hypothesis": "children are outside playing.", "label": 0}
+{"premise": "A person is riding a bird.", "hypothesis": "Someone is on a bird.", "label": 0}
+{"premise": "The woman studied for the presentation.", "hypothesis": "The woman did not study.", "label": 2}
+{"premise": "cats are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "It is raining heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "The man is eating a grape.", "hypothesis": "The man is eating a apple.", "label": 2}
+{"premise": "A horse is chasing a squirrel.", "hypothesis": "A squirrel is running from a horse.", "label": 0}
+{"premise": "person are playing in the playground.", "hypothesis": "kids are outside playing.", "label": 0}
+{"premise": "A person is riding a tiger.", "hypothesis": "Someone is on a tiger.", "label": 0}
+{"premise": "A mother is cooking dinner.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "A dog is chasing a squirrel.", "hypothesis": "A squirrel is running from a dog.", "label": 0}
+{"premise": "The truck is parked in the garden.", "hypothesis": "The vehicle is inside the garden.", "label": 0}
+{"premise": "bears are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "person are playing in the park.", "hypothesis": "kids are outside playing.", "label": 0}
+{"premise": "The man studied for the quiz.", "hypothesis": "The man did not study.", "label": 2}
+{"premise": "A bear is chasing a bird.", "hypothesis": "A bird is running from a bear.", "label": 0}
+{"premise": "The girl is eating a orange.", "hypothesis": "The girl is eating a peach.", "label": 2}
+{"premise": "It is raining heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "The girl is eating a pear.", "hypothesis": "The girl is eating a pear.", "label": 2}
+{"premise": "A cook is cooking dinner.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "The person is eating a apple.", "hypothesis": "The person is eating a peach.", "label": 2}
+{"premise": "A woman is reading a newspaper.", "hypothesis": "Someone is holding a newspaper.", "label": 0}
+{"premise": "The man studied for the quiz.", "hypothesis": "The man did not study.", "label": 2}
+{"premise": "child are playing in the field.", "hypothesis": "children are outside playing.", "label": 0}
+{"premise": "The man studied for the quiz.", "hypothesis": "The man did not study.", "label": 2}
+{"premise": "A tiger is chasing a squirrel.", "hypothesis": "A squirrel is running from a tiger.", "label": 0}
+{"premise": "A child is reading a novel.", "hypothesis": "Someone is holding a novel.", "label": 0}
+{"premise": "A baker is cooking a meal.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "A person is riding a horse.", "hypothesis": "Someone is on a horse.", "label": 0}
+{"premise": "A person is reading a magazine.", "hypothesis": "Someone is holding a magazine.", "label": 0}
+{"premise": "A father is cooking lunch.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "A woman is reading a newspaper.", "hypothesis": "Someone is holding a newspaper.", "label": 0}
+{"premise": "It is raining heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "A person is riding a bird.", "hypothesis": "Someone is on a bird.", "label": 0}
+{"premise": "It is snowing heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "The girl studied for the presentation.", "hypothesis": "The girl did not study.", "label": 2}
+{"premise": "A father is cooking a meal.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "A horse is chasing a squirrel.", "hypothesis": "A squirrel is running from a horse.", "label": 0}
+{"premise": "horses are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "A man is reading a newspaper.", "hypothesis": "Someone is holding a newspaper.", "label": 0}
+{"premise": "woman are playing in the park.", "hypothesis": "children are outside playing.", "label": 0}
+{"premise": "A person is riding a dog.", "hypothesis": "Someone is on a dog.", "label": 0}
+{"premise": "The person studied for the presentation.", "hypothesis": "The person did not study.", "label": 2}
+{"premise": "woman are playing in the yard.", "hypothesis": "children are outside playing.", "label": 0}
+{"premise": "The boy is eating a apple.", "hypothesis": "The boy is eating a pear.", "label": 2}
+{"premise": "A baker is cooking dinner.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "The child studied for the test.", "hypothesis": "The child did not study.", "label": 2}
+{"premise": "A woman is reading a book.", "hypothesis": "Someone is holding a book.", "label": 0}
+{"premise": "child are playing in the field.", "hypothesis": "youngsters are outside playing.", "label": 0}
+{"premise": "The bicycle is parked in the playground.", "hypothesis": "The vehicle is inside the playground.", "label": 0}
+{"premise": "A rabbit is chasing a mouse.", "hypothesis": "A mouse is running from a rabbit.", "label": 0}
+{"premise": "A person is riding a lion.", "hypothesis": "Someone is on a lion.", "label": 0}
+{"premise": "A baker is cooking breakfast.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "A baker is cooking a meal.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "child are playing in the garden.", "hypothesis": "youngsters are outside playing.", "label": 0}
+{"premise": "A child is reading a article.", "hypothesis": "Someone is holding a article.", "label": 0}
+{"premise": "It is raining heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "The child is eating a banana.", "hypothesis": "The child is eating a banana.", "label": 2}
+{"premise": "The boy is eating a banana.", "hypothesis": "The boy is eating a peach.", "label": 2}
+{"premise": "A baker is cooking dinner.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "A bear is chasing a cat.", "hypothesis": "A cat is running from a bear.", "label": 0}
+{"premise": "A person is riding a lion.", "hypothesis": "Someone is on a lion.", "label": 0}
+{"premise": "The motorcycle is parked in the field.", "hypothesis": "The vehicle is inside the field.", "label": 0}
+{"premise": "The truck is parked in the garden.", "hypothesis": "The vehicle is inside the garden.", "label": 0}
+{"premise": "The man studied for the quiz.", "hypothesis": "The man did not study.", "label": 2}
+{"premise": "A child is reading a article.", "hypothesis": "Someone is holding a article.", "label": 0}
+{"premise": "It is storming heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "A girl is reading a novel.", "hypothesis": "Someone is holding a novel.", "label": 0}
+{"premise": "It is snowing heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "The person studied for the quiz.", "hypothesis": "The person did not study.", "label": 2}
+{"premise": "A girl is reading a magazine.", "hypothesis": "Someone is holding a magazine.", "label": 0}
+{"premise": "The van is parked in the garden.", "hypothesis": "The vehicle is inside the garden.", "label": 0}
+{"premise": "lions are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "It is storming heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "rabbits are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "The van is parked in the yard.", "hypothesis": "The vehicle is inside the yard.", "label": 0}
+{"premise": "woman are playing in the yard.", "hypothesis": "kids are outside playing.", "label": 0}
+{"premise": "A person is riding a rabbit.", "hypothesis": "Someone is on a rabbit.", "label": 0}
+{"premise": "A chef is cooking lunch.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "A boy is reading a newspaper.", "hypothesis": "Someone is holding a newspaper.", "label": 0}
+{"premise": "A father is cooking lunch.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "The person is eating a peach.", "hypothesis": "The person is eating a peach.", "label": 2}
+{"premise": "bears are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "A bird is chasing a mouse.", "hypothesis": "A mouse is running from a bird.", "label": 0}
+{"premise": "person are playing in the garden.", "hypothesis": "children are outside playing.", "label": 0}
+{"premise": "A person is riding a horse.", "hypothesis": "Someone is on a horse.", "label": 0}
+{"premise": "The truck is parked in the park.", "hypothesis": "The vehicle is inside the park.", "label": 0}
+{"premise": "A child is reading a novel.", "hypothesis": "Someone is holding a novel.", "label": 0}
+{"premise": "It is raining heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "The motorcycle is parked in the playground.", "hypothesis": "The vehicle is inside the playground.", "label": 0}
+{"premise": "It is raining heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "A bear is chasing a bird.", "hypothesis": "A bird is running from a bear.", "label": 0}
+{"premise": "A person is riding a dog.", "hypothesis": "Someone is on a dog.", "label": 0}
+{"premise": "man are playing in the field.", "hypothesis": "kids are outside playing.", "label": 0}
+{"premise": "A bird is chasing a bird.", "hypothesis": "A bird is running from a bird.", "label": 0}
+{"premise": "The person is eating a grape.", "hypothesis": "The person is eating a banana.", "label": 2}
+{"premise": "The van is parked in the field.", "hypothesis": "The vehicle is inside the field.", "label": 0}
+{"premise": "The man studied for the test.", "hypothesis": "The man did not study.", "label": 2}
+{"premise": "The boy studied for the exam.", "hypothesis": "The boy did not study.", "label": 2}
+{"premise": "The bicycle is parked in the park.", "hypothesis": "The vehicle is inside the park.", "label": 0}
+{"premise": "A lion is chasing a rabbit.", "hypothesis": "A rabbit is running from a lion.", "label": 0}
+{"premise": "The car is parked in the playground.", "hypothesis": "The vehicle is inside the playground.", "label": 0}
+{"premise": "The motorcycle is parked in the field.", "hypothesis": "The vehicle is inside the field.", "label": 0}
+{"premise": "The car is parked in the park.", "hypothesis": "The vehicle is inside the park.", "label": 0}
+{"premise": "The girl studied for the exam.", "hypothesis": "The girl did not study.", "label": 2}
+{"premise": "A baker is cooking dinner.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "A person is riding a tiger.", "hypothesis": "Someone is on a tiger.", "label": 0}
+{"premise": "The motorcycle is parked in the playground.", "hypothesis": "The vehicle is inside the playground.", "label": 0}
+{"premise": "The truck is parked in the field.", "hypothesis": "The vehicle is inside the field.", "label": 0}
+{"premise": "woman are playing in the playground.", "hypothesis": "children are outside playing.", "label": 0}
+{"premise": "A rabbit is chasing a cat.", "hypothesis": "A cat is running from a rabbit.", "label": 0}
+{"premise": "The child studied for the exam.", "hypothesis": "The child did not study.", "label": 2}
+{"premise": "The person studied for the quiz.", "hypothesis": "The person did not study.", "label": 2}
+{"premise": "The person studied for the presentation.", "hypothesis": "The person did not study.", "label": 2}
+{"premise": "A person is reading a newspaper.", "hypothesis": "Someone is holding a newspaper.", "label": 0}
+{"premise": "The girl studied for the quiz.", "hypothesis": "The girl did not study.", "label": 2}
+{"premise": "A lion is chasing a squirrel.", "hypothesis": "A squirrel is running from a lion.", "label": 0}
+{"premise": "The boy is eating a orange.", "hypothesis": "The boy is eating a pear.", "label": 2}
+{"premise": "It is storming heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "A man is reading a novel.", "hypothesis": "Someone is holding a novel.", "label": 0}
+{"premise": "woman are playing in the garden.", "hypothesis": "kids are outside playing.", "label": 0}
+{"premise": "A father is cooking a meal.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "The van is parked in the field.", "hypothesis": "The vehicle is inside the field.", "label": 0}
+{"premise": "A person is riding a tiger.", "hypothesis": "Someone is on a tiger.", "label": 0}
+{"premise": "It is storming heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "The child studied for the quiz.", "hypothesis": "The child did not study.", "label": 2}
+{"premise": "A chef is cooking a meal.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "It is raining heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "A father is cooking a meal.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "A person is riding a rabbit.", "hypothesis": "Someone is on a rabbit.", "label": 0}
+{"premise": "A man is reading a newspaper.", "hypothesis": "Someone is holding a newspaper.", "label": 0}
+{"premise": "horses are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "The person is eating a apple.", "hypothesis": "The person is eating a banana.", "label": 2}
+{"premise": "The bicycle is parked in the park.", "hypothesis": "The vehicle is inside the park.", "label": 0}
+{"premise": "A father is cooking a meal.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "boy are playing in the field.", "hypothesis": "children are outside playing.", "label": 0}
+{"premise": "horses are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "A person is riding a tiger.", "hypothesis": "Someone is on a tiger.", "label": 0}
+{"premise": "tigers are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "It is snowing heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "boy are playing in the playground.", "hypothesis": "children are outside playing.", "label": 0}
+{"premise": "A person is riding a cat.", "hypothesis": "Someone is on a cat.", "label": 0}
+{"premise": "birds are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "boy are playing in the garden.", "hypothesis": "kids are outside playing.", "label": 0}
+{"premise": "The man studied for the quiz.", "hypothesis": "The man did not study.", "label": 2}
+{"premise": "rabbits are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "The woman studied for the test.", "hypothesis": "The woman did not study.", "label": 2}
+{"premise": "person are playing in the playground.", "hypothesis": "children are outside playing.", "label": 0}
+{"premise": "A girl is reading a article.", "hypothesis": "Someone is holding a article.", "label": 0}
+{"premise": "A person is riding a lion.", "hypothesis": "Someone is on a lion.", "label": 0}
+{"premise": "A man is reading a novel.", "hypothesis": "Someone is holding a novel.", "label": 0}
+{"premise": "A chef is cooking a meal.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "The girl studied for the presentation.", "hypothesis": "The girl did not study.", "label": 2}
+{"premise": "person are playing in the playground.", "hypothesis": "youngsters are outside playing.", "label": 0}
+{"premise": "A person is riding a rabbit.", "hypothesis": "Someone is on a rabbit.", "label": 0}
+{"premise": "tigers are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "The girl studied for the exam.", "hypothesis": "The girl did not study.", "label": 2}
+{"premise": "The woman studied for the test.", "hypothesis": "The woman did not study.", "label": 2}
+{"premise": "A bear is chasing a mouse.", "hypothesis": "A mouse is running from a bear.", "label": 0}
+{"premise": "The person studied for the test.", "hypothesis": "The person did not study.", "label": 2}
+{"premise": "The boy is eating a apple.", "hypothesis": "The boy is eating a peach.", "label": 2}
+{"premise": "A person is reading a newspaper.", "hypothesis": "Someone is holding a newspaper.", "label": 0}
+{"premise": "A person is reading a book.", "hypothesis": "Someone is holding a book.", "label": 0}
+{"premise": "The person studied for the exam.", "hypothesis": "The person did not study.", "label": 2}
+{"premise": "The truck is parked in the park.", "hypothesis": "The vehicle is inside the park.", "label": 0}
+{"premise": "It is snowing heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "A woman is reading a newspaper.", "hypothesis": "Someone is holding a newspaper.", "label": 0}
+{"premise": "The truck is parked in the park.", "hypothesis": "The vehicle is inside the park.", "label": 0}
+{"premise": "The boy is eating a banana.", "hypothesis": "The boy is eating a banana.", "label": 2}
+{"premise": "The truck is parked in the garden.", "hypothesis": "The vehicle is inside the garden.", "label": 0}
+{"premise": "boy are playing in the playground.", "hypothesis": "kids are outside playing.", "label": 0}
+{"premise": "tigers are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "person are playing in the field.", "hypothesis": "children are outside playing.", "label": 0}
+{"premise": "The boy is eating a banana.", "hypothesis": "The boy is eating a apple.", "label": 2}
+{"premise": "A boy is reading a newspaper.", "hypothesis": "Someone is holding a newspaper.", "label": 0}
+{"premise": "A person is riding a horse.", "hypothesis": "Someone is on a horse.", "label": 0}
+{"premise": "It is snowing heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "It is snowing heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "A cook is cooking a meal.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "A father is cooking breakfast.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "A tiger is chasing a bird.", "hypothesis": "A bird is running from a tiger.", "label": 0}
+{"premise": "horses are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "The woman studied for the presentation.", "hypothesis": "The woman did not study.", "label": 2}
+{"premise": "A woman is reading a article.", "hypothesis": "Someone is holding a article.", "label": 0}
+{"premise": "A person is riding a bird.", "hypothesis": "Someone is on a bird.", "label": 0}
+{"premise": "boy are playing in the garden.", "hypothesis": "children are outside playing.", "label": 0}
+{"premise": "A mother is cooking lunch.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "A cat is chasing a squirrel.", "hypothesis": "A squirrel is running from a cat.", "label": 0}
+{"premise": "dogs are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "A dog is chasing a rabbit.", "hypothesis": "A rabbit is running from a dog.", "label": 0}
+{"premise": "A person is riding a tiger.", "hypothesis": "Someone is on a tiger.", "label": 0}
+{"premise": "The bicycle is parked in the field.", "hypothesis": "The vehicle is inside the field.", "label": 0}
+{"premise": "person are playing in the garden.", "hypothesis": "children are outside playing.", "label": 0}
+{"premise": "rabbits are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "It is raining heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "A woman is reading a book.", "hypothesis": "Someone is holding a book.", "label": 0}
+{"premise": "The motorcycle is parked in the park.", "hypothesis": "The vehicle is inside the park.", "label": 0}
+{"premise": "A chef is cooking lunch.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "A cat is chasing a rabbit.", "hypothesis": "A rabbit is running from a cat.", "label": 0}
+{"premise": "The car is parked in the playground.", "hypothesis": "The vehicle is inside the playground.", "label": 0}
+{"premise": "It is raining heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "The van is parked in the park.", "hypothesis": "The vehicle is inside the park.", "label": 0}
+{"premise": "The boy is eating a orange.", "hypothesis": "The boy is eating a grape.", "label": 2}
+{"premise": "girl are playing in the yard.", "hypothesis": "kids are outside playing.", "label": 0}
+{"premise": "boy are playing in the playground.", "hypothesis": "youngsters are outside playing.", "label": 0}
+{"premise": "The bicycle is parked in the garden.", "hypothesis": "The vehicle is inside the garden.", "label": 0}
+{"premise": "It is storming heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "A bird is chasing a rabbit.", "hypothesis": "A rabbit is running from a bird.", "label": 0}
+{"premise": "A bird is chasing a cat.", "hypothesis": "A cat is running from a bird.", "label": 0}
+{"premise": "It is raining heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "A rabbit is chasing a rabbit.", "hypothesis": "A rabbit is running from a rabbit.", "label": 0}
+{"premise": "The child studied for the presentation.", "hypothesis": "The child did not study.", "label": 2}
+{"premise": "A bear is chasing a mouse.", "hypothesis": "A mouse is running from a bear.", "label": 0}
+{"premise": "The car is parked in the playground.", "hypothesis": "The vehicle is inside the playground.", "label": 0}
+{"premise": "A cook is cooking a meal.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "A mother is cooking dinner.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "rabbits are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "A person is riding a lion.", "hypothesis": "Someone is on a lion.", "label": 0}
+{"premise": "It is raining heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "It is storming heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "The truck is parked in the park.", "hypothesis": "The vehicle is inside the park.", "label": 0}
+{"premise": "The woman studied for the test.", "hypothesis": "The woman did not study.", "label": 2}
+{"premise": "A person is riding a horse.", "hypothesis": "Someone is on a horse.", "label": 0}
+{"premise": "person are playing in the yard.", "hypothesis": "children are outside playing.", "label": 0}
+{"premise": "The child studied for the quiz.", "hypothesis": "The child did not study.", "label": 2}
+{"premise": "A bird is chasing a rabbit.", "hypothesis": "A rabbit is running from a bird.", "label": 0}
+{"premise": "A dog is chasing a mouse.", "hypothesis": "A mouse is running from a dog.", "label": 0}
+{"premise": "bears are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "It is snowing heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "A rabbit is chasing a cat.", "hypothesis": "A cat is running from a rabbit.", "label": 0}
+{"premise": "The woman studied for the quiz.", "hypothesis": "The woman did not study.", "label": 2}
+{"premise": "The child studied for the exam.", "hypothesis": "The child did not study.", "label": 2}
+{"premise": "The car is parked in the field.", "hypothesis": "The vehicle is inside the field.", "label": 0}
+{"premise": "child are playing in the park.", "hypothesis": "youngsters are outside playing.", "label": 0}
+{"premise": "The van is parked in the garden.", "hypothesis": "The vehicle is inside the garden.", "label": 0}
+{"premise": "The woman studied for the test.", "hypothesis": "The woman did not study.", "label": 2}
+{"premise": "A chef is cooking breakfast.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "A mother is cooking dinner.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "The boy studied for the quiz.", "hypothesis": "The boy did not study.", "label": 2}
+{"premise": "cats are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "A cat is chasing a rabbit.", "hypothesis": "A rabbit is running from a cat.", "label": 0}
+{"premise": "The woman studied for the quiz.", "hypothesis": "The woman did not study.", "label": 2}
+{"premise": "boy are playing in the yard.", "hypothesis": "children are outside playing.", "label": 0}
+{"premise": "The car is parked in the field.", "hypothesis": "The vehicle is inside the field.", "label": 0}
+{"premise": "The bicycle is parked in the garden.", "hypothesis": "The vehicle is inside the garden.", "label": 0}
+{"premise": "It is raining heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "The child is eating a orange.", "hypothesis": "The child is eating a apple.", "label": 2}
+{"premise": "It is raining heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "A person is riding a horse.", "hypothesis": "Someone is on a horse.", "label": 0}
+{"premise": "A person is riding a bird.", "hypothesis": "Someone is on a bird.", "label": 0}
+{"premise": "A child is reading a magazine.", "hypothesis": "Someone is holding a magazine.", "label": 0}
+{"premise": "It is snowing heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "A person is riding a bear.", "hypothesis": "Someone is on a bear.", "label": 0}
+{"premise": "The person is eating a apple.", "hypothesis": "The person is eating a orange.", "label": 2}
+{"premise": "A person is riding a rabbit.", "hypothesis": "Someone is on a rabbit.", "label": 0}
+{"premise": "The van is parked in the garden.", "hypothesis": "The vehicle is inside the garden.", "label": 0}
+{"premise": "The child is eating a apple.", "hypothesis": "The child is eating a apple.", "label": 2}
+{"premise": "A person is riding a tiger.", "hypothesis": "Someone is on a tiger.", "label": 0}
+{"premise": "The boy studied for the presentation.", "hypothesis": "The boy did not study.", "label": 2}
+{"premise": "A person is reading a magazine.", "hypothesis": "Someone is holding a magazine.", "label": 0}
+{"premise": "woman are playing in the garden.", "hypothesis": "kids are outside playing.", "label": 0}
+{"premise": "lions are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "It is storming heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "A girl is reading a book.", "hypothesis": "Someone is holding a book.", "label": 0}
+{"premise": "It is storming heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "The girl studied for the presentation.", "hypothesis": "The girl did not study.", "label": 2}
+{"premise": "A bird is chasing a rabbit.", "hypothesis": "A rabbit is running from a bird.", "label": 0}
+{"premise": "The bicycle is parked in the yard.", "hypothesis": "The vehicle is inside the yard.", "label": 0}
+{"premise": "It is storming heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "man are playing in the yard.", "hypothesis": "youngsters are outside playing.", "label": 0}
+{"premise": "man are playing in the yard.", "hypothesis": "children are outside playing.", "label": 0}
+{"premise": "The man is eating a apple.", "hypothesis": "The man is eating a peach.", "label": 2}
+{"premise": "A mother is cooking lunch.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "A mother is cooking dinner.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "It is raining heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "A woman is reading a magazine.", "hypothesis": "Someone is holding a magazine.", "label": 0}
+{"premise": "A cat is chasing a rabbit.", "hypothesis": "A rabbit is running from a cat.", "label": 0}
+{"premise": "A cook is cooking a meal.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "A horse is chasing a cat.", "hypothesis": "A cat is running from a horse.", "label": 0}
+{"premise": "person are playing in the garden.", "hypothesis": "youngsters are outside playing.", "label": 0}
+{"premise": "The man studied for the test.", "hypothesis": "The man did not study.", "label": 2}
+{"premise": "A person is reading a article.", "hypothesis": "Someone is holding a article.", "label": 0}
+{"premise": "A tiger is chasing a mouse.", "hypothesis": "A mouse is running from a tiger.", "label": 0}
+{"premise": "The bicycle is parked in the field.", "hypothesis": "The vehicle is inside the field.", "label": 0}
+{"premise": "The man studied for the exam.", "hypothesis": "The man did not study.", "label": 2}
+{"premise": "A dog is chasing a rabbit.", "hypothesis": "A rabbit is running from a dog.", "label": 0}
+{"premise": "bears are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "A horse is chasing a rabbit.", "hypothesis": "A rabbit is running from a horse.", "label": 0}
+{"premise": "The van is parked in the park.", "hypothesis": "The vehicle is inside the park.", "label": 0}
+{"premise": "The child is eating a peach.", "hypothesis": "The child is eating a peach.", "label": 2}
+{"premise": "A person is riding a dog.", "hypothesis": "Someone is on a dog.", "label": 0}
+{"premise": "boy are playing in the field.", "hypothesis": "youngsters are outside playing.", "label": 0}
+{"premise": "A bird is chasing a mouse.", "hypothesis": "A mouse is running from a bird.", "label": 0}
+{"premise": "child are playing in the yard.", "hypothesis": "youngsters are outside playing.", "label": 0}
+{"premise": "A person is riding a rabbit.", "hypothesis": "Someone is on a rabbit.", "label": 0}
+{"premise": "lions are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "cats are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "A person is riding a bird.", "hypothesis": "Someone is on a bird.", "label": 0}
+{"premise": "A dog is chasing a bird.", "hypothesis": "A bird is running from a dog.", "label": 0}
+{"premise": "A person is riding a horse.", "hypothesis": "Someone is on a horse.", "label": 0}
+{"premise": "boy are playing in the garden.", "hypothesis": "youngsters are outside playing.", "label": 0}
+{"premise": "A woman is reading a article.", "hypothesis": "Someone is holding a article.", "label": 0}
+{"premise": "A girl is reading a book.", "hypothesis": "Someone is holding a book.", "label": 0}
+{"premise": "A boy is reading a novel.", "hypothesis": "Someone is holding a novel.", "label": 0}
+{"premise": "A baker is cooking breakfast.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "A bird is chasing a bird.", "hypothesis": "A bird is running from a bird.", "label": 0}
+{"premise": "It is snowing heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "The man is eating a apple.", "hypothesis": "The man is eating a peach.", "label": 2}
+{"premise": "A person is riding a horse.", "hypothesis": "Someone is on a horse.", "label": 0}
+{"premise": "The truck is parked in the playground.", "hypothesis": "The vehicle is inside the playground.", "label": 0}
+{"premise": "A person is riding a bird.", "hypothesis": "Someone is on a bird.", "label": 0}
+{"premise": "A person is riding a bear.", "hypothesis": "Someone is on a bear.", "label": 0}
+{"premise": "The man studied for the exam.", "hypothesis": "The man did not study.", "label": 2}
+{"premise": "It is raining heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "A father is cooking breakfast.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "A cook is cooking lunch.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "A bear is chasing a cat.", "hypothesis": "A cat is running from a bear.", "label": 0}
+{"premise": "A woman is reading a newspaper.", "hypothesis": "Someone is holding a newspaper.", "label": 0}
+{"premise": "A man is reading a newspaper.", "hypothesis": "Someone is holding a newspaper.", "label": 0}
+{"premise": "tigers are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "The van is parked in the garden.", "hypothesis": "The vehicle is inside the garden.", "label": 0}
+{"premise": "girl are playing in the yard.", "hypothesis": "kids are outside playing.", "label": 0}
+{"premise": "The person is eating a grape.", "hypothesis": "The person is eating a grape.", "label": 2}
+{"premise": "The boy studied for the test.", "hypothesis": "The boy did not study.", "label": 2}
+{"premise": "A person is riding a bird.", "hypothesis": "Someone is on a bird.", "label": 0}
+{"premise": "child are playing in the yard.", "hypothesis": "children are outside playing.", "label": 0}
+{"premise": "It is raining heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "It is storming heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "The child studied for the test.", "hypothesis": "The child did not study.", "label": 2}
+{"premise": "A cat is chasing a cat.", "hypothesis": "A cat is running from a cat.", "label": 0}
+{"premise": "A lion is chasing a cat.", "hypothesis": "A cat is running from a lion.", "label": 0}
+{"premise": "woman are playing in the field.", "hypothesis": "youngsters are outside playing.", "label": 0}
+{"premise": "lions are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "cats are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "A person is riding a rabbit.", "hypothesis": "Someone is on a rabbit.", "label": 0}
+{"premise": "A girl is reading a article.", "hypothesis": "Someone is holding a article.", "label": 0}
+{"premise": "dogs are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "The boy is eating a apple.", "hypothesis": "The boy is eating a peach.", "label": 2}
+{"premise": "A person is riding a rabbit.", "hypothesis": "Someone is on a rabbit.", "label": 0}
+{"premise": "A dog is chasing a cat.", "hypothesis": "A cat is running from a dog.", "label": 0}
+{"premise": "The person is eating a apple.", "hypothesis": "The person is eating a grape.", "label": 2}
+{"premise": "cats are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "woman are playing in the park.", "hypothesis": "youngsters are outside playing.", "label": 0}
+{"premise": "cats are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "The child studied for the exam.", "hypothesis": "The child did not study.", "label": 2}
+{"premise": "The motorcycle is parked in the garden.", "hypothesis": "The vehicle is inside the garden.", "label": 0}
+{"premise": "The person is eating a apple.", "hypothesis": "The person is eating a banana.", "label": 2}
+{"premise": "A rabbit is chasing a cat.", "hypothesis": "A cat is running from a rabbit.", "label": 0}
+{"premise": "A dog is chasing a mouse.", "hypothesis": "A mouse is running from a dog.", "label": 0}
+{"premise": "child are playing in the park.", "hypothesis": "kids are outside playing.", "label": 0}
+{"premise": "It is raining heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "child are playing in the park.", "hypothesis": "children are outside playing.", "label": 0}
+{"premise": "The van is parked in the park.", "hypothesis": "The vehicle is inside the park.", "label": 0}
+{"premise": "A chef is cooking breakfast.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "A woman is reading a magazine.", "hypothesis": "Someone is holding a magazine.", "label": 0}
+{"premise": "A boy is reading a newspaper.", "hypothesis": "Someone is holding a newspaper.", "label": 0}
+{"premise": "A woman is reading a novel.", "hypothesis": "Someone is holding a novel.", "label": 0}
+{"premise": "dogs are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "A child is reading a novel.", "hypothesis": "Someone is holding a novel.", "label": 0}
+{"premise": "A horse is chasing a bird.", "hypothesis": "A bird is running from a horse.", "label": 0}
+{"premise": "A person is riding a lion.", "hypothesis": "Someone is on a lion.", "label": 0}
+{"premise": "man are playing in the park.", "hypothesis": "youngsters are outside playing.", "label": 0}
+{"premise": "The woman is eating a banana.", "hypothesis": "The woman is eating a orange.", "label": 2}
+{"premise": "boy are playing in the field.", "hypothesis": "kids are outside playing.", "label": 0}
+{"premise": "The child is eating a pear.", "hypothesis": "The child is eating a grape.", "label": 2}
+{"premise": "A girl is reading a novel.", "hypothesis": "Someone is holding a novel.", "label": 0}
+{"premise": "A lion is chasing a squirrel.", "hypothesis": "A squirrel is running from a lion.", "label": 0}
+{"premise": "It is snowing heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "It is storming heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "The girl is eating a pear.", "hypothesis": "The girl is eating a orange.", "label": 2}
+{"premise": "A baker is cooking lunch.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "The man studied for the quiz.", "hypothesis": "The man did not study.", "label": 2}
+{"premise": "A tiger is chasing a squirrel.", "hypothesis": "A squirrel is running from a tiger.", "label": 0}
+{"premise": "The car is parked in the park.", "hypothesis": "The vehicle is inside the park.", "label": 0}
+{"premise": "A person is riding a dog.", "hypothesis": "Someone is on a dog.", "label": 0}
+{"premise": "The truck is parked in the playground.", "hypothesis": "The vehicle is inside the playground.", "label": 0}
+{"premise": "The child is eating a peach.", "hypothesis": "The child is eating a grape.", "label": 2}
+{"premise": "The child studied for the test.", "hypothesis": "The child did not study.", "label": 2}
+{"premise": "The boy studied for the presentation.", "hypothesis": "The boy did not study.", "label": 2}
+{"premise": "The woman is eating a grape.", "hypothesis": "The woman is eating a grape.", "label": 2}
+{"premise": "The car is parked in the park.", "hypothesis": "The vehicle is inside the park.", "label": 0}
+{"premise": "It is storming heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "A bear is chasing a cat.", "hypothesis": "A cat is running from a bear.", "label": 0}
+{"premise": "The bicycle is parked in the garden.", "hypothesis": "The vehicle is inside the garden.", "label": 0}
+{"premise": "A girl is reading a article.", "hypothesis": "Someone is holding a article.", "label": 0}
+{"premise": "lions are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "A person is riding a lion.", "hypothesis": "Someone is on a lion.", "label": 0}
+{"premise": "A boy is reading a magazine.", "hypothesis": "Someone is holding a magazine.", "label": 0}
+{"premise": "A child is reading a book.", "hypothesis": "Someone is holding a book.", "label": 0}
+{"premise": "The girl studied for the quiz.", "hypothesis": "The girl did not study.", "label": 2}
+{"premise": "A man is reading a article.", "hypothesis": "Someone is holding a article.", "label": 0}
+{"premise": "A woman is reading a newspaper.", "hypothesis": "Someone is holding a newspaper.", "label": 0}
+{"premise": "The child studied for the test.", "hypothesis": "The child did not study.", "label": 2}
+{"premise": "The girl studied for the presentation.", "hypothesis": "The girl did not study.", "label": 2}
+{"premise": "child are playing in the garden.", "hypothesis": "youngsters are outside playing.", "label": 0}
+{"premise": "The motorcycle is parked in the playground.", "hypothesis": "The vehicle is inside the playground.", "label": 0}
+{"premise": "It is snowing heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "The child studied for the presentation.", "hypothesis": "The child did not study.", "label": 2}
+{"premise": "A rabbit is chasing a bird.", "hypothesis": "A bird is running from a rabbit.", "label": 0}
+{"premise": "A person is riding a tiger.", "hypothesis": "Someone is on a tiger.", "label": 0}
+{"premise": "tigers are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "The boy is eating a apple.", "hypothesis": "The boy is eating a grape.", "label": 2}
+{"premise": "birds are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "The car is parked in the field.", "hypothesis": "The vehicle is inside the field.", "label": 0}
+{"premise": "The girl studied for the quiz.", "hypothesis": "The girl did not study.", "label": 2}
+{"premise": "It is storming heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "It is storming heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "The boy is eating a peach.", "hypothesis": "The boy is eating a peach.", "label": 2}
+{"premise": "It is raining heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "woman are playing in the playground.", "hypothesis": "kids are outside playing.", "label": 0}
+{"premise": "A chef is cooking a meal.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "A person is riding a bird.", "hypothesis": "Someone is on a bird.", "label": 0}
+{"premise": "lions are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "A bear is chasing a bird.", "hypothesis": "A bird is running from a bear.", "label": 0}
+{"premise": "A person is riding a lion.", "hypothesis": "Someone is on a lion.", "label": 0}
+{"premise": "A person is riding a dog.", "hypothesis": "Someone is on a dog.", "label": 0}
+{"premise": "The boy is eating a orange.", "hypothesis": "The boy is eating a banana.", "label": 2}
+{"premise": "A chef is cooking breakfast.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "A baker is cooking dinner.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "It is snowing heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "man are playing in the playground.", "hypothesis": "children are outside playing.", "label": 0}
+{"premise": "The woman is eating a grape.", "hypothesis": "The woman is eating a peach.", "label": 2}
+{"premise": "boy are playing in the playground.", "hypothesis": "children are outside playing.", "label": 0}
+{"premise": "A lion is chasing a mouse.", "hypothesis": "A mouse is running from a lion.", "label": 0}
+{"premise": "A person is riding a dog.", "hypothesis": "Someone is on a dog.", "label": 0}
+{"premise": "man are playing in the playground.", "hypothesis": "kids are outside playing.", "label": 0}
+{"premise": "The girl studied for the quiz.", "hypothesis": "The girl did not study.", "label": 2}
+{"premise": "dogs are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "A person is riding a lion.", "hypothesis": "Someone is on a lion.", "label": 0}
+{"premise": "The boy is eating a grape.", "hypothesis": "The boy is eating a pear.", "label": 2}
+{"premise": "A horse is chasing a cat.", "hypothesis": "A cat is running from a horse.", "label": 0}
+{"premise": "A tiger is chasing a rabbit.", "hypothesis": "A rabbit is running from a tiger.", "label": 0}
+{"premise": "The van is parked in the yard.", "hypothesis": "The vehicle is inside the yard.", "label": 0}
+{"premise": "woman are playing in the playground.", "hypothesis": "kids are outside playing.", "label": 0}
+{"premise": "The motorcycle is parked in the field.", "hypothesis": "The vehicle is inside the field.", "label": 0}
+{"premise": "The person studied for the quiz.", "hypothesis": "The person did not study.", "label": 2}
+{"premise": "The person studied for the test.", "hypothesis": "The person did not study.", "label": 2}
+{"premise": "It is snowing heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "The bicycle is parked in the park.", "hypothesis": "The vehicle is inside the park.", "label": 0}
+{"premise": "girl are playing in the field.", "hypothesis": "kids are outside playing.", "label": 0}
+{"premise": "The woman is eating a grape.", "hypothesis": "The woman is eating a pear.", "label": 2}
+{"premise": "A child is reading a article.", "hypothesis": "Someone is holding a article.", "label": 0}
+{"premise": "A lion is chasing a bird.", "hypothesis": "A bird is running from a lion.", "label": 0}
+{"premise": "horses are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "horses are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "A bird is chasing a squirrel.", "hypothesis": "A squirrel is running from a bird.", "label": 0}
+{"premise": "A person is riding a dog.", "hypothesis": "Someone is on a dog.", "label": 0}
+{"premise": "The child is eating a banana.", "hypothesis": "The child is eating a orange.", "label": 2}
+{"premise": "girl are playing in the playground.", "hypothesis": "kids are outside playing.", "label": 0}
+{"premise": "A person is riding a rabbit.", "hypothesis": "Someone is on a rabbit.", "label": 0}
+{"premise": "A person is riding a tiger.", "hypothesis": "Someone is on a tiger.", "label": 0}
+{"premise": "A tiger is chasing a squirrel.", "hypothesis": "A squirrel is running from a tiger.", "label": 0}
+{"premise": "The bicycle is parked in the garden.", "hypothesis": "The vehicle is inside the garden.", "label": 0}
+{"premise": "A person is riding a bird.", "hypothesis": "Someone is on a bird.", "label": 0}
+{"premise": "A child is reading a newspaper.", "hypothesis": "Someone is holding a newspaper.", "label": 0}
+{"premise": "It is snowing heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "A father is cooking a meal.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "The man studied for the quiz.", "hypothesis": "The man did not study.", "label": 2}
+{"premise": "A person is riding a bird.", "hypothesis": "Someone is on a bird.", "label": 0}
+{"premise": "The boy is eating a grape.", "hypothesis": "The boy is eating a apple.", "label": 2}
+{"premise": "It is storming heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "birds are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "The bicycle is parked in the playground.", "hypothesis": "The vehicle is inside the playground.", "label": 0}
+{"premise": "The woman is eating a banana.", "hypothesis": "The woman is eating a grape.", "label": 2}
+{"premise": "It is raining heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "The girl is eating a apple.", "hypothesis": "The girl is eating a orange.", "label": 2}
+{"premise": "A chef is cooking dinner.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "A lion is chasing a rabbit.", "hypothesis": "A rabbit is running from a lion.", "label": 0}
+{"premise": "girl are playing in the garden.", "hypothesis": "youngsters are outside playing.", "label": 0}
+{"premise": "dogs are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "A child is reading a newspaper.", "hypothesis": "Someone is holding a newspaper.", "label": 0}
+{"premise": "The girl is eating a banana.", "hypothesis": "The girl is eating a grape.", "label": 2}
+{"premise": "boy are playing in the garden.", "hypothesis": "youngsters are outside playing.", "label": 0}
+{"premise": "A person is riding a tiger.", "hypothesis": "Someone is on a tiger.", "label": 0}
+{"premise": "A cat is chasing a bird.", "hypothesis": "A bird is running from a cat.", "label": 0}
+{"premise": "A cook is cooking breakfast.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "boy are playing in the field.", "hypothesis": "kids are outside playing.", "label": 0}
+{"premise": "The person studied for the quiz.", "hypothesis": "The person did not study.", "label": 2}
+{"premise": "The woman studied for the test.", "hypothesis": "The woman did not study.", "label": 2}
+{"premise": "The person is eating a pear.", "hypothesis": "The person is eating a banana.", "label": 2}
+{"premise": "The motorcycle is parked in the park.", "hypothesis": "The vehicle is inside the park.", "label": 0}
+{"premise": "The motorcycle is parked in the playground.", "hypothesis": "The vehicle is inside the playground.", "label": 0}
+{"premise": "A person is riding a bear.", "hypothesis": "Someone is on a bear.", "label": 0}
+{"premise": "dogs are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "A bear is chasing a cat.", "hypothesis": "A cat is running from a bear.", "label": 0}
+{"premise": "person are playing in the field.", "hypothesis": "kids are outside playing.", "label": 0}
+{"premise": "The person studied for the exam.", "hypothesis": "The person did not study.", "label": 2}
+{"premise": "horses are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "A person is riding a lion.", "hypothesis": "Someone is on a lion.", "label": 0}
+{"premise": "The man is eating a grape.", "hypothesis": "The man is eating a peach.", "label": 2}
+{"premise": "A girl is reading a magazine.", "hypothesis": "Someone is holding a magazine.", "label": 0}
+{"premise": "man are playing in the park.", "hypothesis": "children are outside playing.", "label": 0}
+{"premise": "It is storming heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "woman are playing in the garden.", "hypothesis": "youngsters are outside playing.", "label": 0}
+{"premise": "It is snowing heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "A father is cooking a meal.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "A mother is cooking a meal.", "hypothesis": "Someone is preparing food.", "label": 0}
+{"premise": "woman are playing in the playground.", "hypothesis": "children are outside playing.", "label": 0}
+{"premise": "It is raining heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "A man is reading a article.", "hypothesis": "Someone is holding a article.", "label": 0}
+{"premise": "The truck is parked in the yard.", "hypothesis": "The vehicle is inside the yard.", "label": 0}
+{"premise": "dogs are flying in the sky.", "hypothesis": "Fish are swimming in the ocean.", "label": 1}
+{"premise": "person are playing in the garden.", "hypothesis": "children are outside playing.", "label": 0}
+{"premise": "A person is riding a bear.", "hypothesis": "Someone is on a bear.", "label": 0}
+{"premise": "The child is eating a grape.", "hypothesis": "The child is eating a orange.", "label": 2}
+{"premise": "The man studied for the test.", "hypothesis": "The man did not study.", "label": 2}
+{"premise": "A lion is chasing a rabbit.", "hypothesis": "A rabbit is running from a lion.", "label": 0}
+{"premise": "A person is riding a tiger.", "hypothesis": "Someone is on a tiger.", "label": 0}
+{"premise": "A cat is chasing a cat.", "hypothesis": "A cat is running from a cat.", "label": 0}
+{"premise": "A girl is reading a magazine.", "hypothesis": "Someone is holding a magazine.", "label": 0}
+{"premise": "The car is parked in the garden.", "hypothesis": "The vehicle is inside the garden.", "label": 0}
+{"premise": "It is raining heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}
+{"premise": "A person is riding a horse.", "hypothesis": "Someone is on a horse.", "label": 0}
+{"premise": "It is storming heavily outside.", "hypothesis": "The sun is shining brightly.", "label": 2}

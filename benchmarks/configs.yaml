@@ -1,0 +1,144 @@
+# Benchmark Configuration Examples
+
+## SNLI NLI Benchmark
+```yaml
+dataset: "snli"
+split: "test"
+evaluators:
+  - "nli"
+  - "grounding"
+nli_backend: "neural"
+max_samples: 1000
+output_file: "reports/snli_neural_nli.json"
+seed: 42
+```
+
+## MultiNLI NLI Benchmark
+```yaml
+dataset: "multinli"
+split: "validation_matched"
+evaluators:
+  - "nli"
+  - "grounding"
+nli_backend: "neural"
+max_samples: 1000
+output_file: "reports/multinli_neural_nli.json"
+seed: 42
+```
+
+## FEVER Fact Verification Benchmark
+```yaml
+dataset: "fever"
+split: "dev"
+evaluators:
+  - "grounding"
+  - "faithfulness"
+  - "nli"
+nli_backend: "neural"
+max_samples: 1000
+output_file: "reports/fever_neural_nli.json"
+seed: 42
+```
+
+## HaluEval Hallucination Benchmark
+```yaml
+dataset: "halueval"
+split: "test"
+evaluators:
+  - "grounding"
+  - "faithfulness"
+  - "nli"
+  - "answer_correctness"
+nli_backend: "neural"
+max_samples: 500
+output_file: "reports/halueval_grounding.json"
+seed: 42
+```
+
+## RAGTruth Grounding Benchmark
+```yaml
+dataset: "ragtruth"
+split: "test"
+evaluators:
+  - "grounding"
+  - "faithfulness"
+  - "nli"
+  - "citation_correctness"
+  - "citation_completeness"
+nli_backend: "neural"
+max_samples: 500
+output_file: "reports/ragtruth_grounding.json"
+seed: 42
+```
+
+## BEIR NQ Retrieval Benchmark
+```yaml
+dataset: "beir_nq"
+split: "test"
+evaluators:
+  - "retrieval_metrics"
+  - "context_precision"
+  - "context_recall"
+  - "answer_relevance"
+nli_backend: "lexical"
+max_samples: 1000
+output_file: "reports/beir_nq_retrieval.json"
+seed: 42
+```
+
+## ToolBench Tool-Use Benchmark
+```yaml
+dataset: "toolbench"
+split: "test"
+evaluators:
+  - "tool_call"
+  - "tool_selection"
+  - "tool_arguments"
+  - "tool_sequence"
+  - "tool_execution"
+  - "task_completion"
+nli_backend: "lexical"
+max_samples: 500
+output_file: "reports/toolbench_tool_use.json"
+seed: 42
+```
+
+## Running Benchmarks
+
+```bash
+# Run from project root
+cd benchmarks
+python -m runner snli --nli-backend neural --max-samples 1000
+
+# Or with config file
+python -m runner --config configs/snli_neural.yaml
+
+# Compare two runs
+python -m runner --compare reports/snli_lexical.json reports/snli_neural.json
+```
+
+## Expected Metrics
+
+### NLI Benchmarks (SNLI, MultiNLI, FEVER)
+- Accuracy, Macro/per-class Precision, Recall, F1
+- Confusion matrix
+- False positive/negative rates
+- Inference latency, throughput, memory
+
+### Hallucination Benchmarks (HaluEval, RAGTruth)
+- Supported/Contradicted/Unsupported claim rates
+- Grounding rate
+- Faithfulness score
+- Citation correctness/completeness
+
+### Retrieval Benchmarks (BEIR)
+- Recall@K, Precision@K, MRR, nDCG@K, Hit Rate@K
+- Context precision/recall
+- Answer relevance
+
+### Tool-Use Benchmarks (ToolBench)
+- Tool selection F1
+- Argument validation accuracy
+- Sequence correctness
+- Execution success rate
+- Task completion rate
