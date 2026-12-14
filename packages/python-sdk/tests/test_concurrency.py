@@ -7,7 +7,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 
 import httpx
-import orjson
+import json
 import pytest
 
 from agent_reliability import AsyncClient, Client
@@ -15,7 +15,7 @@ from agent_reliability import AsyncClient, Client
 
 def _capture_sync_transport(captured: list[dict]) -> httpx.MockTransport:
     def handler(request: httpx.Request) -> httpx.Response:
-        body = orjson.loads(request.content)
+        body = json.loads(request.content)
         captured.extend(body["traces"])
         return httpx.Response(204)
 
@@ -24,7 +24,7 @@ def _capture_sync_transport(captured: list[dict]) -> httpx.MockTransport:
 
 def _capture_async_transport(captured: list[dict]) -> httpx.MockTransport:
     def handler(request: httpx.Request) -> httpx.Response:
-        body = orjson.loads(request.content)
+        body = json.loads(request.content)
         captured.extend(body["traces"])
         return httpx.Response(204)
 

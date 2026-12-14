@@ -5,7 +5,7 @@ from __future__ import annotations
 from concurrent.futures import ThreadPoolExecutor
 
 import httpx
-import orjson
+import json
 import pytest
 
 from agent_reliability import BufferFullError, Client, OverflowPolicy
@@ -91,7 +91,7 @@ def test_failed_batch_requeue_preserves_order_and_accounts_all_traces():
     def handler(request: httpx.Request) -> httpx.Response:
         if fail:
             return httpx.Response(503)
-        payload = orjson.loads(request.content)
+        payload = json.loads(request.content)
         delivered_names.extend(t["name"] for t in payload["traces"])
         return httpx.Response(204)
 
@@ -129,7 +129,7 @@ def test_concurrent_buffer_accounting_never_loses_track():
     delivered: list[str] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
-        payload = orjson.loads(request.content)
+        payload = json.loads(request.content)
         delivered.extend(t["trace_id"] for t in payload["traces"])
         return httpx.Response(204)
 

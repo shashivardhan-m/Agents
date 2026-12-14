@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import httpx
-import orjson
+import json
 import pytest
 
 from agent_reliability import AsyncClient, Client
@@ -15,7 +15,7 @@ def test_sync_batch_partial_outcomes_preserve_valid_and_retry_only_retryable():
     sleeps: list[float] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
-        body = orjson.loads(request.content)
+        body = json.loads(request.content)
         trace_ids = [t["trace_id"] for t in body["traces"]]
         seen_batches.append(trace_ids)
 
@@ -89,7 +89,7 @@ async def test_async_batch_partial_outcomes_preserve_valid_and_retry_only_retrya
         sleeps.append(seconds)
 
     def handler(request: httpx.Request) -> httpx.Response:
-        body = orjson.loads(request.content)
+        body = json.loads(request.content)
         trace_ids = [t["trace_id"] for t in body["traces"]]
         seen_batches.append(trace_ids)
 

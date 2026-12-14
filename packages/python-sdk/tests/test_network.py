@@ -3,7 +3,7 @@
 import pytest
 from unittest.mock import MagicMock, patch, mock_open
 import httpx
-import orjson
+import json
 from datetime import datetime
 from uuid import uuid4
 

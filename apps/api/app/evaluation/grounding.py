@@ -41,6 +41,11 @@ def _classify_claim_support(
 ) -> tuple[str, float, str, list[str]]:
     """Classify a claim's support status with 5-class classification.
 
+    Conflict detection runs first: if (distinct) supporting and contradicting
+    evidence both exist, the claim is ``conflicting_evidence`` regardless of
+    which single result ``best_result`` picked. Per-evidence NLI results are
+    computed once (cached by evidence text) and reused.
+
     Returns:
         (status, score, rationale, evidence_texts)
     """
@@ -57,12 +62,47 @@ def _classify_claim_support(
     neutral = best_result.scores.get("neutral", 0.0)
     overlap_f1 = best_result.overlap_f1
 
+    # --- Conflicting-evidence check FIRST (before supported/contradicted) ---
+    eng = nli_engine
+    cache: dict[str, Any] = {}
+
+    def _for_evidence(ev: str):
+        if ev not in cache:
+            cache[ev] = best_nli_for_claim(claim, [ev], engine=eng)
+        return cache[ev]
+
+    supporting: list[str] = []
+    contradicting: list[str] = []
+    for ev in sentence_evidence:
+        if not ev.strip():
+            continue
+        res = _for_evidence(ev)
+        if res is None:
+            continue
+        if res.label == "entailment" and res.entailment >= support_threshold:
+            supporting.append(ev)
+        if res.label == "contradiction" and res.contradiction >= 0.35:
+            contradicting.append(ev)
+
+    if supporting and contradicting:
+        # Preserve both sides; dedupe while keeping order.
+        evidence_texts = list(dict.fromkeys([*supporting, *contradicting]))
+        return (
+            SUPPORT_STATUS_CONFLICTING,
+            round(entailment, 6),
+            f"Conflicting evidence: {len(supporting)} chunk(s) entail and "
+            f"{len(contradicting)} chunk(s) contradict the claim "
+            f"(best entailment={entailment:.2f}, contradiction={contradiction:.2f}).",
+            evidence_texts,
+        )
+
     # Strong contradiction
     if best_result.label == "contradiction" and contradiction >= 0.35 and overlap_f1 >= 0.25:
         return (
             SUPPORT_STATUS_CONTRADICTED,
             round(1.0 - contradiction, 6),
-            f"Evidence contradicts the claim (contradiction={contradiction:.2f}, overlap_f1={overlap_f1:.2f}); features={best_result.features}.",
+            f"Evidence contradicts the claim (contradiction={contradiction:.2f}, "
+            f"overlap_f1={overlap_f1:.2f}); features={best_result.features}.",
             [best_result.premise] if best_result.premise else [],
         )
 
@@ -81,24 +121,6 @@ def _classify_claim_support(
             SUPPORT_STATUS_SUPPORTED,
             entailment,
             f"Claim is entailed by evidence (entailment={entailment:.2f}).",
-            [best_result.premise] if best_result.premise else [],
-        )
-
-    # Check for conflicting evidence across chunks
-    has_entailment = any(
-        best_nli_for_claim(claim, [ev], engine=nli_engine).label == "entailment" and best_nli_for_claim(claim, [ev], engine=nli_engine).entailment >= support_threshold
-        for ev in sentence_evidence if ev.strip()
-    )
-    has_contradiction = any(
-        best_nli_for_claim(claim, [ev], engine=nli_engine).label == "contradiction" and best_nli_for_claim(claim, [ev], engine=nli_engine).contradiction >= 0.35
-        for ev in sentence_evidence if ev.strip()
-    )
-
-    if has_entailment and has_contradiction:
-        return (
-            SUPPORT_STATUS_CONFLICTING,
-            round(entailment, 6),
-            f"Conflicting evidence: some chunks entail, others contradict (entailment={entailment:.2f}, contradiction={contradiction:.2f}).",
             [best_result.premise] if best_result.premise else [],
         )
 

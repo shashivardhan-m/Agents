@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import random
 import uuid
@@ -13,7 +14,6 @@ from datetime import datetime, timezone
 from typing import Any
 
 import httpx
-import orjson
 
 from agent_reliability._retry import classify_failure, compute_backoff_delay
 from agent_reliability._telemetry import (
@@ -199,7 +199,7 @@ class AsyncClient:
             if not traces:
                 return
 
-            payload = orjson.dumps({"traces": traces})
+            payload = json.dumps({"traces": traces}, default=str).encode()
 
             for attempt in range(self._max_retries + 1):
                 try:
@@ -238,7 +238,7 @@ class AsyncClient:
                         return
 
                     traces = retryable_items
-                    payload = orjson.dumps({"traces": traces})
+                    payload = json.dumps({"traces": traces}, default=str).encode()
                     delay = compute_backoff_delay(
                         attempt,
                         base_delay=self._base_retry_delay,

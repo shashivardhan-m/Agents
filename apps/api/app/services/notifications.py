@@ -138,7 +138,7 @@ class SlackConfig:
     timeout: int = 10
 
 
-@dataclass
+@dataclass(kw_only=True)
 class EmailConfig:
     smtp_host: str
     smtp_port: int = 587

@@ -23,7 +23,9 @@ classifiers = [
 ]
 dependencies = [
     "httpx>=0.25.0",
-    "orjson>=3.9.0",
+    # orjson removed: 3.13.0 is the latest PyPI release and is affected by
+    # PYSEC-2026-4403/4404/4405/4406 with no patched version available.
+    # The SDK now uses stdlib json (see FINAL_SECURITY_AUDIT.md).
     "typing-extensions>=4.0.0",
 ]
 

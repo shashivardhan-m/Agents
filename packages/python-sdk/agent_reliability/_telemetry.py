@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Any
 
-import orjson
+import json
 
 logger = logging.getLogger(__name__)
 
@@ -257,7 +257,7 @@ def parse_batch_outcomes(
         return False, len(traces), 0, [], []
 
     try:
-        payload = orjson.loads(content)
+        payload = json.loads(content)
     except Exception:
         return False, len(traces), 0, [], []
 

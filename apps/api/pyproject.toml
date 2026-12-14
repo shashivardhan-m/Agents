@@ -35,6 +35,7 @@ dependencies = [
     "pyotp>=2.9.0",
     "python-multipart>=0.0.9",
     "cryptography>=42.0.0",
+    "jsonschema>=4.21.0",
     # CLI dependencies
     "click>=8.1.0",
     "rich>=13.7.0",
