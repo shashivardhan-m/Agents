@@ -25,7 +25,7 @@ def _get_client(config: CLIConfig) -> httpx.Client:
         headers["X-Organization-ID"] = config.org_id
     if config.project_id:
         headers["X-Project-ID"] = config.project_id
-    
+
     return httpx.Client(
         base_url=config.api_url,
         headers=headers,
@@ -85,7 +85,7 @@ def regression_compare(
 ) -> None:
     """Compare two evaluation runs for regression."""
     config: CLIConfig = ctx.obj["config"]
-    
+
     thresholds = None
     if thresholds_file:
         path = Path(thresholds_file)
@@ -96,7 +96,7 @@ def regression_compare(
             elif path.suffix == ".json":
                 import json
                 thresholds = json.load(f)
-    
+
     payload = {
         "baseline_eval_run_id": baseline_eval_run_id,
         "candidate_eval_run_id": candidate_eval_run_id,
@@ -104,7 +104,7 @@ def regression_compare(
         "candidate_experiment_run_id": candidate_experiment_run_id,
         "thresholds": thresholds,
     }
-    
+
     with _get_client(config) as client:
         try:
             response = client.post("/api/v1/regression/compare", json=payload)
@@ -126,7 +126,7 @@ def regression_compare(
 def regression_list(ctx: click.Context, limit: int, offset: int) -> None:
     """List regression comparisons."""
     config: CLIConfig = ctx.obj["config"]
-    
+
     with _get_client(config) as client:
         try:
             response = client.get("/api/v1/regression/comparisons", params={"limit": limit, "offset": offset})
@@ -147,7 +147,7 @@ def regression_list(ctx: click.Context, limit: int, offset: int) -> None:
 def regression_get(ctx: click.Context, comparison_id: str) -> None:
     """Get regression comparison details."""
     config: CLIConfig = ctx.obj["config"]
-    
+
     with _get_client(config) as client:
         try:
             response = client.get(f"/api/v1/regression/comparisons/{comparison_id}")

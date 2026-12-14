@@ -26,7 +26,7 @@ def _get_client(config: CLIConfig) -> httpx.Client:
         headers["X-Organization-ID"] = config.org_id
     if config.project_id:
         headers["X-Project-ID"] = config.project_id
-    
+
     return httpx.Client(
         base_url=config.api_url,
         headers=headers,
@@ -90,7 +90,7 @@ def experiment_create(
 ) -> None:
     """Create a new experiment."""
     config: CLIConfig = ctx.obj["config"]
-    
+
     exp_config = {}
     if config_file:
         path = Path(config_file)
@@ -101,7 +101,7 @@ def experiment_create(
             elif path.suffix == ".json":
                 import json
                 exp_config = json.load(f)
-    
+
     payload = {
         "name": name,
         "description": description,
@@ -111,7 +111,7 @@ def experiment_create(
         "baseline_experiment_run_id": baseline_run_id,
         "config": exp_config,
     }
-    
+
     with _get_client(config) as client:
         try:
             response = client.post("/api/v1/experiments", json=payload)
@@ -133,7 +133,7 @@ def experiment_create(
 def experiment_list(ctx: click.Context, limit: int, offset: int) -> None:
     """List experiments."""
     config: CLIConfig = ctx.obj["config"]
-    
+
     with _get_client(config) as client:
         try:
             response = client.get("/api/v1/experiments", params={"limit": limit, "offset": offset})
@@ -154,7 +154,7 @@ def experiment_list(ctx: click.Context, limit: int, offset: int) -> None:
 def experiment_get(ctx: click.Context, experiment_id: str) -> None:
     """Get experiment details."""
     config: CLIConfig = ctx.obj["config"]
-    
+
     with _get_client(config) as client:
         try:
             response = client.get(f"/api/v1/experiments/{experiment_id}")
@@ -171,7 +171,7 @@ def experiment_get(ctx: click.Context, experiment_id: str) -> None:
 
 @experiment_group.command(name="run")
 @click.argument("experiment_id")
-@click.option("--variant-config", "-v", multiple=True, type=click.Path(exists=True), 
+@click.option("--variant-config", "-v", multiple=True, type=click.Path(exists=True),
               help="Variant config file (YAML/JSON). Can be specified multiple times.")
 @click.option("--variant-name", multiple=True, help="Variant names (alternative to config files)")
 @click.option("--variant-model", multiple=True, help="Variant models")
@@ -201,10 +201,10 @@ def experiment_run(
 ) -> None:
     """Run an experiment with multiple variants."""
     config: CLIConfig = ctx.obj["config"]
-    
+
     # Build variant configs
     variants = []
-    
+
     if variant_config:
         # Load from config files
         for vc in variant_config:
@@ -229,7 +229,7 @@ def experiment_run(
     else:
         console.print("[red]Error: Must provide --variant-config or --variant-name[/red]")
         sys.exit(1)
-    
+
     # Load thresholds if provided
     thresholds = None
     if thresholds_file:
@@ -241,7 +241,7 @@ def experiment_run(
             elif path.suffix == ".json":
                 import json
                 thresholds = json.load(f)
-    
+
     payload = {
         "variant_configs": variants,
         "execution_mode": "inline" if wait else "queued",
@@ -249,10 +249,10 @@ def experiment_run(
         "thresholds": thresholds,
         "confidence_level": confidence,
     }
-    
+
     if dataset_version_id:
         payload["dataset_version_id"] = dataset_version_id
-    
+
     with _get_client(config) as client:
         try:
             with Progress(
@@ -261,21 +261,21 @@ def experiment_run(
                 console=console,
             ) as progress:
                 task = progress.add_task("Starting experiment...", total=None)
-                
+
                 response = client.post(
                     f"/api/v1/experiments/{experiment_id}/run",
                     json=payload,
                 )
                 response.raise_for_status()
                 result = response.json()
-                
+
                 progress.update(task, description=f"Experiment started: {result.get('experiment_id')}")
-                
+
                 if wait and result.get("variant_runs"):
                     # Poll for completion
                     variant_runs = result["variant_runs"]
                     pending = [r for r in variant_runs if r.get("status") in ("queued", "running")]
-                    
+
                     import time
                     while pending:
                         time.sleep(poll_interval)
@@ -284,12 +284,12 @@ def experiment_run(
                             resp = client.get(f"/api/v1/experiments/runs/{vr['experiment_run_id']}")
                             resp.raise_for_status()
                             vr.update(resp.json())
-                        
+
                         pending = [r for r in variant_runs if r.get("status") in ("queued", "running")]
                         progress.update(task, description=f"Running... {len(variant_runs) - len(pending)}/{len(variant_runs)} completed")
-                    
+
                     progress.update(task, description="All variants completed")
-                    
+
                     # Get comparison if available
                     if baseline_variant or (variants and len(variants) > 1):
                         base = baseline_variant or variants[0].get("variant_name", "baseline")
@@ -299,9 +299,9 @@ def experiment_run(
                         )
                         if comp_resp.status_code == 200:
                             result["comparison"] = comp_resp.json()
-                
+
                 _output_results(config, result, "Experiment Result")
-                
+
         except httpx.HTTPStatusError as e:
             console.print(f"[red]Error: {e.response.status_code} - {e.response.text}[/red]")
             sys.exit(1)
@@ -316,7 +316,7 @@ def experiment_run(
 def experiment_runs(ctx: click.Context, experiment_id: str) -> None:
     """List experiment runs."""
     config: CLIConfig = ctx.obj["config"]
-    
+
     with _get_client(config) as client:
         try:
             response = client.get(f"/api/v1/experiments/{experiment_id}/runs")
@@ -346,11 +346,11 @@ def experiment_compare(
 ) -> None:
     """Compare experiment variants."""
     config: CLIConfig = ctx.obj["config"]
-    
+
     params = {"confidence_level": confidence}
     if baseline_variant:
         params["baseline_variant"] = baseline_variant
-    
+
     thresholds = None
     if thresholds_file:
         path = Path(thresholds_file)
@@ -362,7 +362,7 @@ def experiment_compare(
                 import json
                 thresholds = json.load(f)
         params["thresholds"] = json.dumps(thresholds)
-    
+
     with _get_client(config) as client:
         try:
             response = client.get(

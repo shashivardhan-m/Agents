@@ -7,7 +7,6 @@ import statistics
 from dataclasses import dataclass, field
 from typing import Any
 
-
 # Claim support status constants
 SUPPORT_STATUS_SUPPORTED = "supported"
 SUPPORT_STATUS_CONTRADICTED = "contradicted"
@@ -316,21 +315,21 @@ def compare_paired(
     # Group by dataset_item_id
     base_by_item: dict[str, EvalOutcome] = {}
     cand_by_item: dict[str, EvalOutcome] = {}
-    
+
     for o in baseline_outcomes:
         if o.evaluator_type == evaluator_type:
             # Use a combination of dataset_item_id or trace_id as key
             key = o.evidence.get("dataset_item_id") or o.evidence.get("trace_id") or f"idx_{len(base_by_item)}"
             base_by_item[key] = o
-            
+
     for o in candidate_outcomes:
         if o.evaluator_type == evaluator_type:
             key = o.evidence.get("dataset_item_id") or o.evidence.get("trace_id") or f"idx_{len(cand_by_item)}"
             cand_by_item[key] = o
-    
+
     # Find common items
     common_keys = set(base_by_item.keys()) & set(cand_by_item.keys())
-    
+
     if not common_keys:
         return {
             "evaluator_type": evaluator_type,
@@ -344,28 +343,28 @@ def compare_paired(
             "no_change": 0,
             "details": [],
         }
-    
+
     paired_results = []
     score_deltas = []
     passed_deltas = []
-    
+
     for key in common_keys:
         base = base_by_item[key]
         cand = cand_by_item[key]
-        
+
         b_score = base.score
         c_score = cand.score
-        
+
         score_delta = None
         if b_score is not None and c_score is not None:
             score_delta = c_score - b_score
             score_deltas.append(score_delta)
-        
+
         passed_delta = None
         if base.passed is not None and cand.passed is not None:
             passed_delta = cand.passed and not base.passed  # True if candidate passed and baseline failed
             passed_deltas.append(passed_delta)
-        
+
         paired_results.append(PairedComparison(
             dataset_item_id=key,
             input_text=base.evidence.get("input_text"),
@@ -379,11 +378,11 @@ def compare_paired(
             passed_delta=passed_delta,
             evaluator_type=evaluator_type,
         ))
-    
+
     # Compute statistics
     mean_delta = _mean(score_deltas) if score_deltas else None
     delta_ci = _paired_ci(score_deltas, confidence) if len(score_deltas) >= 2 else (None, None)
-    
+
     # Simple t-test for significance
     significant = False
     p_value = None
@@ -408,11 +407,11 @@ def compare_paired(
         except Exception:
             significant = False
             p_value = None
-    
+
     improvements = sum(1 for d in score_deltas if d > 0)
     regressions = sum(1 for d in score_deltas if d < 0)
     no_change = sum(1 for d in score_deltas if d == 0)
-    
+
     return {
         "evaluator_type": evaluator_type,
         "paired_count": len(paired_results),
@@ -456,19 +455,19 @@ def compare_experiment_variants(
     baseline = next((v for v in variants if v.variant_name == baseline_variant), None)
     if baseline is None or baseline.aggregate_metrics is None:
         return {"error": "Baseline variant not found or has no metrics"}
-    
+
     results = {}
-    
+
     for variant in variants:
         if variant.variant_name == baseline_variant:
             continue
         if variant.aggregate_metrics is None:
             results[variant.variant_name] = {"error": "Variant has no metrics"}
             continue
-        
+
         # Aggregate comparison
         agg_result = compare_aggregates(baseline.aggregate_metrics, variant.aggregate_metrics, thresholds)
-        
+
         # Paired comparison (requires per-item results)
         paired_results = {}
         if baseline.per_item_results and variant.per_item_results:
@@ -477,12 +476,14 @@ def compare_experiment_variants(
             for item in baseline.per_item_results:
                 for ev in item.get("evaluator_results", []):
                     eval_types.add(ev.get("evaluator_type"))
-            
+
             for etype in eval_types:
                 # Extract outcomes for this evaluator
                 base_outcomes = []
                 cand_outcomes = []
-                for b_item, c_item in zip(baseline.per_item_results, variant.per_item_results):
+                for b_item, c_item in zip(
+                    baseline.per_item_results, variant.per_item_results, strict=True
+                ):
                     for b_ev in b_item.get("evaluator_results", []):
                         if b_ev.get("evaluator_type") == etype:
                             base_outcomes.append(EvalOutcome(
@@ -507,7 +508,7 @@ def compare_experiment_variants(
                             ))
                 if base_outcomes and cand_outcomes:
                     paired_results[etype] = compare_paired(base_outcomes, cand_outcomes, etype, confidence)
-        
+
         results[variant.variant_name] = {
             "aggregate_comparison": agg_result,
             "paired_comparisons": paired_results,
@@ -516,7 +517,7 @@ def compare_experiment_variants(
                 "prompt_version_id": variant.prompt_version_id,
             },
         }
-    
+
     return {
         "baseline_variant": baseline_variant,
         "comparisons": results,

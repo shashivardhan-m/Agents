@@ -171,14 +171,14 @@ class HealthCheckResult:
 
 class HealthChecker:
     """Comprehensive health checks for the application."""
-    
+
     def __init__(self, db_session_factory):
         self.db_session_factory = db_session_factory
         self.custom_checks: dict[str, callable] = {}
-    
+
     def register_check(self, name: str, check_fn: callable) -> None:
         self.custom_checks[name] = check_fn
-    
+
     async def check_database(self) -> HealthCheckResult:
         start = time.perf_counter()
         try:
@@ -199,11 +199,12 @@ class HealthChecker:
                 message=f"Database connection failed: {e}",
                 duration_ms=duration,
             )
-    
+
     async def check_redis(self) -> HealthCheckResult:
         start = time.perf_counter()
         try:
             import redis.asyncio as redis
+
             from app.core.config import settings
             client = redis.from_url(settings.REDIS_URL, socket_timeout=2, socket_connect_timeout=2)
             await client.ping()
@@ -223,7 +224,7 @@ class HealthChecker:
                 message=f"Redis connection failed: {e}",
                 duration_ms=duration,
             )
-    
+
     async def check_celery(self) -> HealthCheckResult:
         start = time.perf_counter()
         try:
@@ -256,7 +257,7 @@ class HealthChecker:
                 message=f"Celery check failed: {e}",
                 duration_ms=duration,
             )
-    
+
     async def check_disk_space(self) -> HealthCheckResult:
         start = time.perf_counter()
         try:
@@ -264,7 +265,7 @@ class HealthChecker:
             total, used, free = shutil.disk_usage("/")
             free_pct = (free / total) * 100
             duration = (time.perf_counter() - start) * 1000
-            
+
             if free_pct < 5:
                 status = "unhealthy"
                 message = f"Critical disk space: {free_pct:.1f}% free"
@@ -274,7 +275,7 @@ class HealthChecker:
             else:
                 status = "healthy"
                 message = f"Disk space OK: {free_pct:.1f}% free"
-            
+
             return HealthCheckResult(
                 name="disk_space",
                 status=status,
@@ -290,14 +291,14 @@ class HealthChecker:
                 message=f"Disk check failed: {e}",
                 duration_ms=duration,
             )
-    
+
     async def check_memory(self) -> HealthCheckResult:
         start = time.perf_counter()
         try:
             import psutil
             mem = psutil.virtual_memory()
             duration = (time.perf_counter() - start) * 1000
-            
+
             if mem.percent > 90:
                 status = "unhealthy"
                 message = f"Critical memory usage: {mem.percent:.1f}%"
@@ -307,7 +308,7 @@ class HealthChecker:
             else:
                 status = "healthy"
                 message = f"Memory usage OK: {mem.percent:.1f}%"
-            
+
             return HealthCheckResult(
                 name="memory",
                 status=status,
@@ -323,7 +324,7 @@ class HealthChecker:
                 message=f"Memory check failed: {e}",
                 duration_ms=duration,
             )
-    
+
     async def run_all_checks(self) -> dict[str, Any]:
         """Run all health checks and return aggregated results."""
         checks = [
@@ -333,16 +334,16 @@ class HealthChecker:
             self.check_disk_space(),
             self.check_memory(),
         ]
-        
+
         # Add custom checks
-        for name, check_fn in self.custom_checks.items():
+        for check_fn in self.custom_checks.values():
             checks.append(check_fn())
-        
+
         results = await asyncio.gather(*checks, return_exceptions=True)
-        
+
         health_results = []
         overall_status = "healthy"
-        
+
         for result in results:
             if isinstance(result, Exception):
                 health_results.append(HealthCheckResult(
@@ -357,7 +358,7 @@ class HealthChecker:
                     overall_status = "unhealthy"
                 elif result.status == "degraded" and overall_status == "healthy":
                     overall_status = "degraded"
-        
+
         return {
             "status": overall_status,
             "timestamp": datetime.now(UTC).isoformat(),
@@ -376,11 +377,11 @@ class HealthChecker:
 
 class StructuredLogger:
     """Structured logging with correlation IDs."""
-    
+
     def __init__(self, logger_name: str):
         import structlog
         self.logger = structlog.get_logger(logger_name)
-    
+
     def _base_fields(self) -> dict[str, Any]:
         fields = {}
         cid = get_correlation_id()
@@ -390,19 +391,19 @@ class StructuredLogger:
         if rid:
             fields["request_id"] = rid
         return fields
-    
+
     def info(self, message: str, **kwargs) -> None:
         self.logger.info(message, **self._base_fields(), **kwargs)
-    
+
     def warning(self, message: str, **kwargs) -> None:
         self.logger.warning(message, **self._base_fields(), **kwargs)
-    
+
     def error(self, message: str, **kwargs) -> None:
         self.logger.error(message, **self._base_fields(), **kwargs)
-    
+
     def debug(self, message: str, **kwargs) -> None:
         self.logger.debug(message, **self._base_fields(), **kwargs)
-    
+
     def exception(self, message: str, **kwargs) -> None:
         self.logger.exception(message, **self._base_fields(), **kwargs)
 
@@ -416,10 +417,10 @@ async def trace_context(
     start = time.perf_counter()
     cid = get_correlation_id() or generate_correlation_id()
     token = correlation_id_var.set(cid)
-    
+
     logger = StructuredLogger("trace")
     logger.info(f"Starting {operation_name}", operation=operation_name, attributes=attributes)
-    
+
     try:
         yield
     except Exception as e:
@@ -436,11 +437,11 @@ async def trace_context(
 # Performance profiling
 class Profiler:
     """Simple performance profiler."""
-    
+
     def __init__(self):
         self.spans: list[dict[str, Any]] = []
         self._current_span: dict[str, Any] | None = None
-    
+
     @contextlib.contextmanager
     def span(self, name: str, attributes: dict[str, Any] | None = None):
         start = time.perf_counter()
@@ -464,10 +465,10 @@ class Profiler:
             span["end_time"] = datetime.now(UTC).isoformat()
             span["status"] = span.get("status", "ok")
             self._current_span = prev_span
-    
+
     def get_spans(self) -> list[dict[str, Any]]:
         return self.spans
-    
+
     def clear(self) -> None:
         self.spans.clear()
         self._current_span = None

@@ -10,11 +10,11 @@ from app.evaluation.core import EvalInput, EvalOutcome
 from app.evaluation.grounding import evaluate_faithfulness, evaluate_grounding, evaluate_nli
 from app.evaluation.llm_judge import register_llm_judge_evaluators
 from app.evaluation.rag import (
+    evaluate_abstention_quality,
     evaluate_answer_correctness,
     evaluate_answer_correctness_semantic,
     evaluate_answer_relevance,
     evaluate_answer_relevance_semantic,
-    evaluate_abstention_quality,
     evaluate_citation_completeness,
     evaluate_citation_correctness,
     evaluate_context_precision,
@@ -24,19 +24,9 @@ from app.evaluation.rag import (
     evaluate_retrieval_metrics,
 )
 from app.evaluation.task import (
-    evaluate_agent_steps,
     evaluate_exact_match,
-    evaluate_execution_budget,
-    evaluate_loop_detection,
-    evaluate_multi_step_task,
-    evaluate_retry_efficiency,
-    evaluate_structured_output,
     evaluate_task_completion,
-    evaluate_tool_arguments,
     evaluate_tool_call,
-    evaluate_tool_execution_success,
-    evaluate_tool_selection,
-    evaluate_tool_sequence,
     register_agent_evaluators,
 )
 

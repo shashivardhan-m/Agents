@@ -2,16 +2,15 @@
 
 from __future__ import annotations
 
-import json
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 
 from app.guardrails.engine import GuardrailEngine, GuardrailScanResult
 
 
-class ToolPermission(str, Enum):
+class ToolPermission(StrEnum):
     ALLOW = "allow"
     DENY = "deny"
     REQUIRE_APPROVAL = "require_approval"
@@ -48,47 +47,47 @@ class ToolCallDecision:
 
 class ToolPermissionEngine:
     """Runtime enforcement of tool permissions."""
-    
+
     def __init__(self, policies: list[ToolPolicy] | None = None):
         self.policies = {p.tool_name: p for p in (policies or [])}
         self.call_counts: dict[str, list[datetime]] = {}
-    
+
     def add_policy(self, policy: ToolPolicy) -> None:
         self.policies[policy.tool_name] = policy
-    
+
     def remove_policy(self, tool_name: str) -> None:
         self.policies.pop(tool_name, None)
-    
+
     def check_permission(self, request: ToolCallRequest) -> ToolCallDecision:
         policy = self.policies.get(request.tool_name)
-        
+
         if policy is None:
             # Default allow if no policy exists
             return ToolCallDecision(allowed=True, reason="No policy defined, default allow")
-        
+
         # Check rate limit
         if policy.rate_limit:
             now = datetime.now(UTC)
             minute_ago = now.timestamp() - 60
             calls = self.call_counts.get(request.tool_name, [])
             recent_calls = [c for c in calls if c.timestamp() > minute_ago]
-            
+
             if len(recent_calls) >= policy.rate_limit:
                 return ToolCallDecision(
                     allowed=False,
                     reason=f"Rate limit exceeded: {policy.rate_limit} calls/minute",
                 )
-            
+
             recent_calls.append(now)
             self.call_counts[request.tool_name] = recent_calls
-        
+
         # Check permission
         if policy.permission == ToolPermission.DENY:
             return ToolCallDecision(
                 allowed=False,
                 reason=f"Tool {request.tool_name} is denied by policy",
             )
-        
+
         if policy.permission == ToolPermission.REQUIRE_APPROVAL:
             # Check if specific params require approval
             requires_approval = False
@@ -96,17 +95,17 @@ class ToolPermissionEngine:
                 if param in request.parameters:
                     requires_approval = True
                     break
-            
+
             if requires_approval:
                 return ToolCallDecision(
                     allowed=False,
                     reason=f"Tool {request.tool_name} requires approval for params: {policy.requires_approval_for}",
                     approval_required=True,
                 )
-        
+
         # Check allowed/denied params
         modified_params = dict(request.parameters)
-        
+
         # Remove denied params
         for denied_key, denied_values in policy.denied_params.items():
             if denied_key in modified_params:
@@ -115,7 +114,7 @@ class ToolPermissionEngine:
                     del modified_params[denied_key]
                 elif param_value == denied_values:
                     del modified_params[denied_key]
-        
+
         # Validate allowed params (if specified, only allow those)
         if policy.allowed_params:
             filtered_params = {}
@@ -127,7 +126,7 @@ class ToolPermissionEngine:
                     elif value == allowed_values:
                         filtered_params[key] = value
             modified_params = filtered_params
-        
+
         return ToolCallDecision(
             allowed=True,
             reason="Permission granted",
@@ -137,7 +136,7 @@ class ToolPermissionEngine:
 
 class GuardrailRuntime:
     """Combined guardrail + tool permission runtime enforcement."""
-    
+
     def __init__(
         self,
         guardrail_engine: GuardrailEngine | None = None,
@@ -145,7 +144,7 @@ class GuardrailRuntime:
     ):
         self.guardrail_engine = guardrail_engine or GuardrailEngine()
         self.tool_engine = tool_engine or ToolPermissionEngine()
-    
+
     def scan_text(
         self,
         text: str,
@@ -153,11 +152,11 @@ class GuardrailRuntime:
     ) -> GuardrailScanResult:
         """Scan text for security issues."""
         return self.guardrail_engine.scan(text, rules or [])
-    
+
     def check_tool_call(self, request: ToolCallRequest) -> ToolCallDecision:
         """Check if a tool call is allowed."""
         return self.tool_engine.check_permission(request)
-    
+
     def enforce(
         self,
         text: str | None = None,
@@ -167,7 +166,7 @@ class GuardrailRuntime:
         """Run all enforcement checks."""
         guardrail_result = None
         tool_decision = None
-        
+
         if text:
             guardrail_result = self.scan_text(text, rules)
             if guardrail_result.blocked:
@@ -175,10 +174,10 @@ class GuardrailRuntime:
                     allowed=False,
                     reason="Blocked by guardrail",
                 )
-        
+
         if tool_call:
             tool_decision = self.check_tool_call(tool_call)
-        
+
         return guardrail_result, tool_decision
 
 

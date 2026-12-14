@@ -304,15 +304,13 @@ def get_nli_engine(backend: str = "lexical") -> NLIEngine:
 
 # Re-export neural components for convenience
 try:
-    from app.evaluation.neural_nli import (
-        NeuralNLIConfig,
-        NeuralNLIEngine,
-        ModelInfo,
-        get_neural_nli_engine as _get_neural_nli_engine,
-        clear_neural_nli_cache,
-        DEFAULT_MODEL_ID,
-        DEFAULT_REVISION,
-    )
+    from app.evaluation.neural_nli import DEFAULT_MODEL_ID as DEFAULT_MODEL_ID
+    from app.evaluation.neural_nli import DEFAULT_REVISION as DEFAULT_REVISION
+    from app.evaluation.neural_nli import ModelInfo as ModelInfo
+    from app.evaluation.neural_nli import NeuralNLIConfig as NeuralNLIConfig
+    from app.evaluation.neural_nli import NeuralNLIEngine as NeuralNLIEngine
+    from app.evaluation.neural_nli import clear_neural_nli_cache as clear_neural_nli_cache
+    from app.evaluation.neural_nli import get_neural_nli_engine as get_neural_nli_engine
     _NEURAL_AVAILABLE = True
 except ImportError:
     _NEURAL_AVAILABLE = False

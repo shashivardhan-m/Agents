@@ -16,8 +16,8 @@ from app.evaluation import (
     compare_experiment_variants,
 )
 from app.models import (
-    EvalRun,
     EvalResult,
+    EvalRun,
     Experiment,
     ExperimentRun,
     RegressionComparison,
@@ -210,13 +210,13 @@ class ExperimentService:
     async def _build_per_item_results(self, project_id: str, eval_run_id: str) -> list[dict[str, Any]]:
         """Build per-dataset-item results structure for paired comparison."""
         results = await self._get_eval_results_for_run(project_id, eval_run_id)
-        
+
         # Group by dataset_item_id
         by_item: dict[str, list[EvalResult]] = {}
         for r in results:
             key = r.dataset_item_id or f"trace_{r.trace_id}" or f"item_{r.id}"
             by_item.setdefault(key, []).append(r)
-        
+
         per_item = []
         for item_id, item_results in by_item.items():
             evaluator_results = []
@@ -346,17 +346,17 @@ class ExperimentService:
             Dict with experiment run IDs, aggregate comparisons, and paired comparisons
         """
         experiment = await self.get_experiment(project_id, experiment_id)
-        
+
         if not variant_configs:
             raise NotFoundError("No variant configurations provided")
-        
+
         if baseline_variant_name is None:
             baseline_variant_name = variant_configs[0].get("variant_name", "baseline")
-        
+
         # Create experiment runs for all variants
         experiment_runs = []
         eval_runs = []
-        
+
         for vcfg in variant_configs:
             exp_run, eval_run = await self.create_experiment_run(
                 experiment=experiment,
@@ -372,12 +372,12 @@ class ExperimentService:
             )
             experiment_runs.append(exp_run)
             eval_runs.append(eval_run)
-        
+
         # If inline mode, wait for all to complete and then compare
         if execution_mode == "inline":
             # Build variant results for comparison
             variants_results = []
-            for exp_run, eval_run in zip(experiment_runs, eval_runs):
+            for exp_run, eval_run in zip(experiment_runs, eval_runs, strict=True):
                 per_item = await self._build_per_item_results(project_id, eval_run.id)
                 variants_results.append(ExperimentVariantResult(
                     variant_name=exp_run.variant_name,
@@ -387,7 +387,7 @@ class ExperimentService:
                     aggregate_metrics=eval_run.aggregate_metrics,
                     per_item_results=per_item,
                 ))
-            
+
             # Compare all variants against baseline
             comparison_result = compare_experiment_variants(
                 variants_results,
@@ -395,7 +395,7 @@ class ExperimentService:
                 thresholds,
                 confidence_level,
             )
-            
+
             # Persist comparisons to experiment runs
             for variant_result in variants_results:
                 if variant_result.variant_name != baseline_variant_name:
@@ -412,7 +412,7 @@ class ExperimentService:
                         }
                         exp_run.completed_at = datetime.now(UTC)
                         await self.db.flush()
-            
+
             return {
                 "experiment_id": experiment_id,
                 "baseline_variant": baseline_variant_name,
@@ -429,7 +429,7 @@ class ExperimentService:
                 ],
                 "comparison": comparison_result,
             }
-        
+
         # Queued mode - return run IDs for polling
         return {
             "experiment_id": experiment_id,
@@ -456,12 +456,12 @@ class ExperimentService:
         """Get comparison results for all completed runs of an experiment."""
         experiment = await self.get_experiment(project_id, experiment_id)
         runs = await self.list_experiment_runs(project_id, experiment_id)
-        
+
         # Filter to completed runs with metrics
         completed_runs = [r for r in runs if r.status == "succeeded" and r.metrics]
         if len(completed_runs) < 2:
             return {"error": "Need at least 2 completed variant runs for comparison"}
-        
+
         # Build variant results
         variants_results = []
         for run in completed_runs:
@@ -475,10 +475,10 @@ class ExperimentService:
                     aggregate_metrics=run.metrics,
                     per_item_results=per_item,
                 ))
-        
+
         if not variants_results:
             return {"error": "No variants with eval results found"}
-        
+
         baseline_name = experiment.baseline_experiment_run_id
         if baseline_name:
             # Find the variant name for baseline
@@ -486,7 +486,7 @@ class ExperimentService:
             baseline_variant = baseline_run.variant_name if baseline_run else variants_results[0].variant_name
         else:
             baseline_variant = variants_results[0].variant_name
-        
+
         return compare_experiment_variants(
             variants_results,
             baseline_variant,

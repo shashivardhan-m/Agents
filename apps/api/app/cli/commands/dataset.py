@@ -26,7 +26,7 @@ def _get_client(config: CLIConfig) -> httpx.Client:
         headers["X-Organization-ID"] = config.org_id
     if config.project_id:
         headers["X-Project-ID"] = config.project_id
-    
+
     return httpx.Client(
         base_url=config.api_url,
         headers=headers,
@@ -77,9 +77,9 @@ def dataset_group() -> None:
 def dataset_create(ctx: click.Context, name: str, description: str | None, kind: str) -> None:
     """Create a new dataset."""
     config: CLIConfig = ctx.obj["config"]
-    
+
     payload = {"name": name, "description": description, "kind": kind}
-    
+
     with _get_client(config) as client:
         try:
             response = client.post("/api/v1/datasets", json=payload)
@@ -101,7 +101,7 @@ def dataset_create(ctx: click.Context, name: str, description: str | None, kind:
 def dataset_list(ctx: click.Context, limit: int, offset: int) -> None:
     """List datasets."""
     config: CLIConfig = ctx.obj["config"]
-    
+
     with _get_client(config) as client:
         try:
             response = client.get("/api/v1/datasets", params={"limit": limit, "offset": offset})
@@ -122,7 +122,7 @@ def dataset_list(ctx: click.Context, limit: int, offset: int) -> None:
 def dataset_get(ctx: click.Context, dataset_id: str) -> None:
     """Get dataset details."""
     config: CLIConfig = ctx.obj["config"]
-    
+
     with _get_client(config) as client:
         try:
             response = client.get(f"/api/v1/datasets/{dataset_id}")
@@ -143,7 +143,7 @@ def dataset_get(ctx: click.Context, dataset_id: str) -> None:
 def dataset_versions(ctx: click.Context, dataset_id: str) -> None:
     """List dataset versions."""
     config: CLIConfig = ctx.obj["config"]
-    
+
     with _get_client(config) as client:
         try:
             response = client.get(f"/api/v1/datasets/{dataset_id}/versions")
@@ -177,9 +177,9 @@ def dataset_import(
 ) -> None:
     """Import items into a dataset version."""
     config: CLIConfig = ctx.obj["config"]
-    
+
     path = Path(file_path)
-    
+
     # Auto-detect format
     if not file_format:
         if path.suffix == ".csv":
@@ -191,18 +191,18 @@ def dataset_import(
         else:
             console.print("[red]Error: Could not detect format. Use --format option.[/red]")
             sys.exit(1)
-    
+
     # Read file
     with open(path, "rb") as f:
         file_content = f.read()
-    
+
     files = {"file": (path.name, file_content)}
     data = {
         "format": file_format,
         "external_id_field": external_id_field,
         "max_items": max_items,
     }
-    
+
     with _get_client(config) as client:
         try:
             with Progress(
@@ -211,7 +211,7 @@ def dataset_import(
                 console=console,
             ) as progress:
                 task = progress.add_task("Importing dataset...", total=None)
-                
+
                 response = client.post(
                     f"/api/v1/datasets/{dataset_id}/import",
                     files=files,
@@ -219,17 +219,17 @@ def dataset_import(
                 )
                 response.raise_for_status()
                 result = response.json()
-                
+
                 version_id = result.get("version_id")
                 progress.update(task, description=f"Import completed: version {version_id}")
-                
+
                 if result.get("errors"):
                     console.print("[yellow]Import warnings:[/yellow]")
                     for err in result["errors"]:
                         console.print(f"  - {err}")
-                
+
                 _output_results(config, result, "Import Result")
-                
+
         except httpx.HTTPStatusError as e:
             console.print(f"[red]Error: {e.response.status_code} - {e.response.text}[/red]")
             sys.exit(1)
@@ -253,11 +253,11 @@ def dataset_export(
 ) -> None:
     """Export dataset version to file."""
     config: CLIConfig = ctx.obj["config"]
-    
+
     params = {"format": export_format}
     if limit:
         params["limit"] = limit
-    
+
     with _get_client(config) as client:
         try:
             response = client.get(
@@ -265,7 +265,7 @@ def dataset_export(
                 params=params,
             )
             response.raise_for_status()
-            
+
             if output:
                 out_path = Path(output)
                 out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -274,7 +274,7 @@ def dataset_export(
             else:
                 # Print to stdout
                 console.print(response.text)
-                
+
         except httpx.HTTPStatusError as e:
             console.print(f"[red]Error: {e.response.status_code} - {e.response.text}[/red]")
             sys.exit(1)
@@ -304,7 +304,7 @@ def dataset_items(
 ) -> None:
     """List dataset items."""
     config: CLIConfig = ctx.obj["config"]
-    
+
     params = {"limit": limit, "offset": offset}
     if query:
         params["query"] = query
@@ -314,7 +314,7 @@ def dataset_items(
         params["has_expected"] = "true"
     if has_actual:
         params["has_actual"] = "true"
-    
+
     with _get_client(config) as client:
         try:
             response = client.get(
@@ -338,7 +338,7 @@ def dataset_items(
 def dataset_verify(ctx: click.Context, version_id: str) -> None:
     """Verify dataset version content hash."""
     config: CLIConfig = ctx.obj["config"]
-    
+
     with _get_client(config) as client:
         try:
             response = client.post(f"/api/v1/datasets/versions/{version_id}/verify")
@@ -360,7 +360,7 @@ def dataset_verify(ctx: click.Context, version_id: str) -> None:
 def dataset_diff(ctx: click.Context, version_a_id: str, version_b_id: str) -> None:
     """Compare two dataset versions."""
     config: CLIConfig = ctx.obj["config"]
-    
+
     with _get_client(config) as client:
         try:
             response = client.get(
@@ -393,14 +393,14 @@ def dataset_from_trace(
 ) -> None:
     """Create dataset from trace."""
     config: CLIConfig = ctx.obj["config"]
-    
+
     payload = {
         "trace_id": trace_id,
         "dataset_name": dataset_name,
         "dataset_description": dataset_description,
         "include_spans": list(include_spans) if include_spans else None,
     }
-    
+
     with _get_client(config) as client:
         try:
             response = client.post("/api/v1/datasets/from-trace", json=payload)

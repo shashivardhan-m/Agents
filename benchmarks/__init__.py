@@ -9,6 +9,8 @@ from benchmarks.datasets import (
     list_datasets,
     to_eval_input,
     DATASETS_DIR,
+    dataset_checksum,
+    split_file_for,
 )
 from benchmarks.runner import (
     BenchmarkConfig,
@@ -17,6 +19,7 @@ from benchmarks.runner import (
     save_report,
     load_report,
     compare_reports,
+    select_sample_indices,
 )
 
 __all__ = [
@@ -34,4 +37,7 @@ __all__ = [
     "save_report",
     "load_report",
     "compare_reports",
+    "select_sample_indices",
+    "dataset_checksum",
+    "split_file_for",
 ]

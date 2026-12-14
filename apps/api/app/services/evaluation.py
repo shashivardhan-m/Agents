@@ -12,8 +12,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import NotFoundError
 from app.evaluation import aggregate_outcomes
-from app.evaluation.registry import registry
 from app.evaluation.core import EvalInput
+from app.evaluation.registry import registry
 from app.middleware import request_id_var
 from app.models import (
     BackgroundJob,

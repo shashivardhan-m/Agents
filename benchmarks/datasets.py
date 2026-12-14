@@ -194,6 +194,34 @@ def download_dataset(name: str, force: bool = False) -> Path:
     return dataset_dir
 
 
+def split_file_for(name: str, split: str = "test") -> Path:
+    """Locate the split file for a dataset without loading it.
+
+    Raises:
+        FileNotFoundError: If no split file exists under the dataset dir.
+    """
+    dataset_dir = DATASETS_DIR / name
+    split_files = list(dataset_dir.glob(f"*{split}*.jsonl")) + \
+                  list(dataset_dir.glob(f"*{split}*.json")) + \
+                  list(dataset_dir.glob(f"*{split}*.csv")) + \
+                  list(dataset_dir.glob(f"*{split}*.tsv"))
+    if not split_files:
+        for pattern in [f"{split}.jsonl", f"{split}.json", f"{name}_{split}.jsonl", f"{name}_{split}.json"]:
+            matches = list(dataset_dir.rglob(pattern))
+            if matches:
+                split_files = matches
+                break
+    if not split_files:
+        raise FileNotFoundError(f"No split file found for {name}/{split} in {dataset_dir}")
+    return split_files[0]
+
+
+def dataset_checksum(name: str, split: str = "test") -> str:
+    """Return the SHA-256 hex digest of the dataset split file on disk."""
+    filepath = split_file_for(name, split)
+    return hashlib.sha256(filepath.read_bytes()).hexdigest()
+
+
 def load_dataset(name: str, split: str = "test") -> list[dict[str, Any]]:
     """Load a benchmark dataset split as a list of dicts."""
     dataset_dir = download_dataset(name)
@@ -325,4 +353,6 @@ __all__ = [
     "list_datasets",
     "to_eval_input",
     "DATASETS_DIR",
+    "split_file_for",
+    "dataset_checksum",
 ]

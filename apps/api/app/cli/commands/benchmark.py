@@ -26,7 +26,7 @@ def _get_client(config: CLIConfig) -> httpx.Client:
         headers["X-Organization-ID"] = config.org_id
     if config.project_id:
         headers["X-Project-ID"] = config.project_id
-    
+
     return httpx.Client(
         base_url=config.api_url,
         headers=headers,
@@ -74,7 +74,7 @@ def benchmark_group() -> None:
 def benchmark_list(ctx: click.Context) -> None:
     """List available benchmarks."""
     config: CLIConfig = ctx.obj["config"]
-    
+
     with _get_client(config) as client:
         try:
             response = client.get("/api/v1/benchmarks")
@@ -110,7 +110,7 @@ def benchmark_run(
 ) -> None:
     """Run a benchmark."""
     config: CLIConfig = ctx.obj["config"]
-    
+
     benchmark_config = {}
     if config_file:
         path = Path(config_file)
@@ -121,7 +121,7 @@ def benchmark_run(
             elif path.suffix == ".json":
                 import json
                 benchmark_config = json.load(f)
-    
+
     payload = {
         "benchmark_name": benchmark_name,
         "config": benchmark_config,
@@ -130,7 +130,7 @@ def benchmark_run(
         "limit": limit,
         "execution_mode": "inline" if wait else "queued",
     }
-    
+
     with _get_client(config) as client:
         try:
             with Progress(
@@ -139,14 +139,14 @@ def benchmark_run(
                 console=console,
             ) as progress:
                 task = progress.add_task(f"Running benchmark {benchmark_name}...", total=None)
-                
+
                 response = client.post("/api/v1/benchmarks/run", json=payload)
                 response.raise_for_status()
                 result = response.json()
-                
+
                 run_id = result.get("run_id") or result.get("id")
                 progress.update(task, description=f"Benchmark started: {run_id}")
-                
+
                 if wait and result.get("status") == "queued":
                     import time
                     while True:
@@ -158,9 +158,9 @@ def benchmark_run(
                             progress.update(task, description=f"Completed: {result['status']}")
                             break
                         progress.update(task, description=f"Status: {result['status']}")
-                
+
                 _output_results(config, result, f"Benchmark Result: {benchmark_name}")
-                
+
                 if output_file:
                     out_path = Path(output_file)
                     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -171,7 +171,7 @@ def benchmark_run(
                         else:
                             json.dump(result, f, indent=2, default=str)
                     console.print(f"[green]Results saved to {output_file}[/green]")
-                
+
         except httpx.HTTPStatusError as e:
             console.print(f"[red]Error: {e.response.status_code} - {e.response.text}[/red]")
             sys.exit(1)
@@ -188,11 +188,11 @@ def benchmark_run(
 def benchmark_runs(ctx: click.Context, benchmark_name: str | None, limit: int, offset: int) -> None:
     """List benchmark runs."""
     config: CLIConfig = ctx.obj["config"]
-    
+
     params = {"limit": limit, "offset": offset}
     if benchmark_name:
         params["benchmark_name"] = benchmark_name
-    
+
     with _get_client(config) as client:
         try:
             response = client.get("/api/v1/benchmarks/runs", params=params)

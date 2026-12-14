@@ -6,7 +6,6 @@ import re
 import unicodedata
 from collections import Counter
 from dataclasses import dataclass, field
-from typing import Any
 
 STOPWORDS = frozenset(
     """
@@ -151,15 +150,15 @@ def decompose_compound_claim(sentence: str) -> list[str]:
     # Split on strong conjunctions that connect independent clauses
     # Pattern: ", and " or " and " or ", but " or " but " etc.
     # when followed by a subject (pronoun/noun) + verb
-    
+
     # First, split on semicolons and commas with conjunctions
     parts = re.split(r";\s*|\s*,\s*(?:and|but|however|although|while|whereas)\s+", sentence, flags=re.IGNORECASE)
-    
+
     # Further split remaining parts on " and " / " but " when they connect clauses
     # Heuristic: split on " and " or " but " if both sides have at least 3 tokens
     new_parts = []
     for part in parts:
-        # Split on " and " or " but " 
+        # Split on " and " or " but "
         subparts = re.split(r"\s+(?:and|but)\s+", part, flags=re.IGNORECASE)
         if len(subparts) > 1:
             # Check if each part is substantial enough
@@ -170,7 +169,7 @@ def decompose_compound_claim(sentence: str) -> list[str]:
                 new_parts.append(part.strip())
         else:
             new_parts.append(part.strip())
-    
+
     return [p for p in new_parts if p]
 
 

@@ -26,7 +26,7 @@ def _get_client(config: CLIConfig) -> httpx.Client:
         headers["X-Organization-ID"] = config.org_id
     if config.project_id:
         headers["X-Project-ID"] = config.project_id
-    
+
     return httpx.Client(
         base_url=config.api_url,
         headers=headers,
@@ -93,11 +93,11 @@ def evaluate_run(
 ) -> None:
     """Run an evaluation."""
     config: CLIConfig = ctx.obj["config"]
-    
+
     if not dataset_version_id and not trace_id and not inline_file:
         console.print("[red]Error: Must provide --dataset-version-id, --trace-id, or --inline-file[/red]")
         sys.exit(1)
-    
+
     # Load config file if provided
     eval_config = {}
     if config_file:
@@ -109,7 +109,7 @@ def evaluate_run(
             elif path.suffix == ".json":
                 import json
                 eval_config = json.load(f)
-    
+
     # Load inline inputs if provided
     inline_inputs = []
     if inline_file:
@@ -128,7 +128,7 @@ def evaluate_run(
                     inline_inputs = data
                 else:
                     inline_inputs = [data]
-    
+
     # Build request
     payload = {
         "dataset_version_id": dataset_version_id,
@@ -139,7 +139,7 @@ def evaluate_run(
         "inline_inputs": inline_inputs if inline_inputs else None,
         "execution_mode": "inline" if wait else "queued",
     }
-    
+
     with _get_client(config) as client:
         try:
             with Progress(
@@ -148,14 +148,14 @@ def evaluate_run(
                 console=console,
             ) as progress:
                 task = progress.add_task("Creating evaluation run...", total=None)
-                
+
                 response = client.post("/api/v1/eval/runs", json=payload)
                 response.raise_for_status()
                 run = response.json()
-                
+
                 run_id = run["id"]
                 progress.update(task, description=f"Run created: {run_id}")
-                
+
                 if wait and run.get("status") == "queued":
                     progress.update(task, description="Waiting for completion...")
                     import time
@@ -168,9 +168,9 @@ def evaluate_run(
                             progress.update(task, description=f"Completed: {run['status']}")
                             break
                         progress.update(task, description=f"Status: {run['status']}")
-                
+
                 _output_results(config, run, "Evaluation Run Result")
-                
+
         except httpx.HTTPStatusError as e:
             console.print(f"[red]Error: {e.response.status_code} - {e.response.text}[/red]")
             sys.exit(1)
@@ -187,11 +187,11 @@ def evaluate_run(
 def evaluate_list(ctx: click.Context, limit: int, offset: int, status: str | None) -> None:
     """List evaluation runs."""
     config: CLIConfig = ctx.obj["config"]
-    
+
     params = {"limit": limit, "offset": offset}
     if status:
         params["status"] = status
-    
+
     with _get_client(config) as client:
         try:
             response = client.get("/api/v1/eval/runs", params=params)
@@ -213,9 +213,9 @@ def evaluate_list(ctx: click.Context, limit: int, offset: int, status: str | Non
 def evaluate_get(ctx: click.Context, run_id: str, include_results: bool) -> None:
     """Get evaluation run details."""
     config: CLIConfig = ctx.obj["config"]
-    
+
     params = {"include_results": include_results}
-    
+
     with _get_client(config) as client:
         try:
             response = client.get(f"/api/v1/eval/runs/{run_id}", params=params)
@@ -239,11 +239,11 @@ def evaluate_get(ctx: click.Context, run_id: str, include_results: bool) -> None
 def evaluate_results(ctx: click.Context, run_id: str, evaluator_type: str | None, limit: int, offset: int) -> None:
     """Get evaluation results for a run."""
     config: CLIConfig = ctx.obj["config"]
-    
+
     params = {"limit": limit, "offset": offset}
     if evaluator_type:
         params["evaluator_type"] = evaluator_type
-    
+
     with _get_client(config) as client:
         try:
             response = client.get(f"/api/v1/eval/runs/{run_id}/results", params=params)
@@ -267,20 +267,20 @@ def evaluate_results(ctx: click.Context, run_id: str, evaluator_type: str | None
 def evaluate_grounding(ctx: click.Context, dataset_version_id: str, evaluators: tuple[str, ...], name: str | None, wait: bool) -> None:
     """Run grounding/hallucination evaluation on a dataset."""
     config: CLIConfig = ctx.obj["config"]
-    
+
     payload = {
         "dataset_version_id": dataset_version_id,
         "evaluator_types": list(evaluators),
         "name": name or f"Grounding evaluation on {dataset_version_id}",
         "execution_mode": "inline" if wait else "queued",
     }
-    
+
     with _get_client(config) as client:
         try:
             response = client.post("/api/v1/eval/runs", json=payload)
             response.raise_for_status()
             run = response.json()
-            
+
             if wait and run.get("status") == "queued":
                 with Progress(
                     SpinnerColumn(),
@@ -297,9 +297,9 @@ def evaluate_grounding(ctx: click.Context, dataset_version_id: str, evaluators: 
                         if run["status"] in ("succeeded", "failed"):
                             progress.update(task, description=f"Completed: {run['status']}")
                             break
-            
+
             _output_results(config, run, "Grounding Evaluation Result")
-            
+
         except httpx.HTTPStatusError as e:
             console.print(f"[red]Error: {e.response.status_code} - {e.response.text}[/red]")
             sys.exit(1)

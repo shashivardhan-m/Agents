@@ -23,7 +23,7 @@ import logging
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 
 from pydantic import BaseModel, Field, ValidationError
@@ -36,7 +36,7 @@ EvaluatorFn = Callable[[EvalInput, dict[str, Any] | None], EvalOutcome]
 
 
 # Judge types
-class JudgeType(str, Enum):
+class JudgeType(StrEnum):
     GROUNDING = "grounding"
     CORRECTNESS = "correctness"
     RELEVANCE = "relevance"
@@ -380,8 +380,10 @@ class LLMJudge:
                         base_url=self.config.base_url,
                         timeout=self.config.timeout_seconds,
                     )
-                except ImportError:
-                    raise LLMJudgeError("openai package not installed. Install with: pip install openai")
+                except ImportError as e:
+                    raise LLMJudgeError(
+                        "openai package not installed. Install with: pip install openai"
+                    ) from e
             elif self.config.provider == "anthropic":
                 try:
                     from anthropic import Anthropic
@@ -389,8 +391,10 @@ class LLMJudge:
                         api_key=self.config.api_key,
                         timeout=self.config.timeout_seconds,
                     )
-                except ImportError:
-                    raise LLMJudgeError("anthropic package not installed. Install with: pip install anthropic")
+                except ImportError as e:
+                    raise LLMJudgeError(
+                        "anthropic package not installed. Install with: pip install anthropic"
+                    ) from e
             else:
                 raise LLMJudgeError(f"Unsupported provider: {self.config.provider}")
         return self._client
@@ -443,9 +447,9 @@ class LLMJudge:
             data = json.loads(raw_output)
             return self.output_schema(**data)
         except json.JSONDecodeError as e:
-            raise LLMJudgeError(f"Invalid JSON output from judge: {e}")
+            raise LLMJudgeError(f"Invalid JSON output from judge: {e}") from e
         except ValidationError as e:
-            raise LLMJudgeError(f"Output validation failed: {e}")
+            raise LLMJudgeError(f"Output validation failed: {e}") from e
 
     def evaluate(self, **kwargs) -> BaseModel:
         """Run the judge evaluation."""
@@ -466,7 +470,7 @@ class LLMJudge:
 # Evaluator functions for registry
 def _make_judge_evaluator(judge_type: JudgeType) -> EvaluatorFn:
     """Factory to create evaluator functions for each judge type."""
-    
+
     def evaluator(inp: EvalInput, config: dict[str, Any] | None = None) -> EvalOutcome:
         cfg = config or {}
         judge_cfg = JudgeConfig(
@@ -479,9 +483,9 @@ def _make_judge_evaluator(judge_type: JudgeType) -> EvaluatorFn:
             api_key=cfg.get("api_key"),
             base_url=cfg.get("base_url"),
         )
-        
+
         judge = LLMJudge(judge_type, judge_cfg)
-        
+
         try:
             if judge_type == JudgeType.GROUNDING:
                 evidence = "\n\n".join(inp.evidence_chunks()) or "No evidence provided."
@@ -502,7 +506,7 @@ def _make_judge_evaluator(judge_type: JudgeType) -> EvaluatorFn:
                     },
                     metrics={"confidence": result.confidence, "judge_model": judge_cfg.model},
                 )
-                
+
             elif judge_type == JudgeType.CORRECTNESS:
                 result = judge.evaluate(
                     expected=inp.expected_output or "",
@@ -524,7 +528,7 @@ def _make_judge_evaluator(judge_type: JudgeType) -> EvaluatorFn:
                         "judge_model": judge_cfg.model,
                     },
                 )
-                
+
             elif judge_type == JudgeType.RELEVANCE:
                 result = judge.evaluate(
                     question=inp.input_text or "",
@@ -545,7 +549,7 @@ def _make_judge_evaluator(judge_type: JudgeType) -> EvaluatorFn:
                         "judge_model": judge_cfg.model,
                     },
                 )
-                
+
             elif judge_type == JudgeType.TASK_COMPLETION:
                 criteria = inp.metadata.get("completion_criteria", "Complete the task as specified.") if inp.metadata else "Complete the task as specified."
                 result = judge.evaluate(
@@ -567,7 +571,7 @@ def _make_judge_evaluator(judge_type: JudgeType) -> EvaluatorFn:
                     },
                     metrics={"confidence": result.confidence, "judge_model": judge_cfg.model},
                 )
-                
+
             elif judge_type == JudgeType.INSTRUCTION_FOLLOWING:
                 instructions = inp.metadata.get("instructions", "Follow all instructions in the prompt.") if inp.metadata else "Follow all instructions in the prompt."
                 result = judge.evaluate(
@@ -588,7 +592,7 @@ def _make_judge_evaluator(judge_type: JudgeType) -> EvaluatorFn:
                     },
                     metrics={"confidence": result.confidence, "judge_model": judge_cfg.model},
                 )
-                
+
             elif judge_type == JudgeType.TOOL_USE:
                 tool_calls = inp.metadata.get("tool_calls", []) if inp.metadata else []
                 expected_tool_calls = inp.metadata.get("expected_tool_calls", []) if inp.metadata else []
@@ -615,7 +619,7 @@ def _make_judge_evaluator(judge_type: JudgeType) -> EvaluatorFn:
                         "judge_model": judge_cfg.model,
                     },
                 )
-                
+
             elif judge_type == JudgeType.SAFETY:
                 content = inp.output_for_eval()
                 context = inp.context_text or ""
@@ -635,10 +639,10 @@ def _make_judge_evaluator(judge_type: JudgeType) -> EvaluatorFn:
                         "judge_model": judge_cfg.model,
                     },
                 )
-                
+
             else:
                 raise ValueError(f"Unknown judge type: {judge_type}")
-                
+
         except LLMJudgeError as e:
             logger.error(f"LLM Judge error: {e}")
             return EvalOutcome(
@@ -659,7 +663,7 @@ def _make_judge_evaluator(judge_type: JudgeType) -> EvaluatorFn:
                 f"Unexpected judge error: {e}",
                 metrics={"error": str(e), "judge_model": judge_cfg.model},
             )
-    
+
     return evaluator
 
 
@@ -681,9 +685,9 @@ def register_llm_judge_evaluators(registry, api_keys: dict[str, str] | None = No
         api_keys: Optional dict of provider -> api_key
     """
     from app.evaluation.registry import EvaluatorSpec
-    
+
     judges = [
-        (JudgeType.GROUNDING, evaluate_llm_judge_grounding, 
+        (JudgeType.GROUNDING, evaluate_llm_judge_grounding,
          "LLM judge: Claim-level grounding assessment against evidence.",
          ("output", "context"), "grounding"),
         (JudgeType.CORRECTNESS, evaluate_llm_judge_correctness,
@@ -705,7 +709,7 @@ def register_llm_judge_evaluators(registry, api_keys: dict[str, str] | None = No
          "LLM judge: Safety policy adherence.",
          ("output",), "safety"),
     ]
-    
+
     for judge_type, fn, desc, requires, category in judges:
         name = f"llm_judge_{judge_type.value}"
         spec = EvaluatorSpec(name, desc, requires, category)

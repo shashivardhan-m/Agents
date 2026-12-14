@@ -7,8 +7,11 @@ producing reproducible reports with comprehensive metrics.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
+import math
 import random
+import statistics
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -19,7 +22,9 @@ import numpy as np
 from benchmarks.datasets import (
     DATASETS,
     DatasetInfo,
+    dataset_checksum,
     download_dataset,
+    get_dataset_info,
     load_dataset,
     list_datasets,
     to_eval_input,
@@ -60,6 +65,74 @@ class BenchmarkResult:
     timestamp: str
     gold_labels: list[Any] | None = None
     gold_metrics: dict[str, Any] | None = None
+    sample_ids: list[str] = field(default_factory=list)
+    predictions: list[Any] = field(default_factory=list)
+    dataset_checksum: str = ""
+    dataset_version: str = ""
+    dataset_total: int = 0
+    excluded_invalid: int = 0
+    latency_ms: dict[str, Any] = field(default_factory=dict)
+    coverage: float | None = None
+    abstention_rate: float | None = None
+
+
+VALID_NLI_LABELS = frozenset({"entailment", "neutral", "contradiction"})
+_SNLI_LABEL_MAP = {0: "entailment", 1: "neutral", 2: "contradiction"}
+
+
+def _sample_id(dataset: str, index: int, item: dict[str, Any]) -> str:
+    """Stable identifier for one dataset row: ``dataset:index:sha256[:12]``."""
+    canonical = json.dumps(item, sort_keys=True, ensure_ascii=False, default=str)
+    digest = hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:12]
+    return f"{dataset}:{index}:{digest}"
+
+
+def _valid_gold(item: dict[str, Any], dataset: str) -> tuple[bool, Any, str]:
+    """Return (is_valid, normalized_gold_label, reason) for one raw item.
+
+    NLI datasets require a premise, a hypothesis, and a gold label that maps
+    to entailment/neutral/contradiction. Invalid rows are excluded explicitly
+    (counted in the report), never silently aligned with a prediction.
+    """
+    if dataset not in ("snli", "multinli"):
+        return True, None, ""
+    premise = item.get("premise")
+    hypothesis = item.get("hypothesis")
+    if not isinstance(premise, str) or not premise.strip():
+        return False, None, "missing_premise"
+    if not isinstance(hypothesis, str) or not hypothesis.strip():
+        return False, None, "missing_hypothesis"
+    raw = item.get("label", item.get("gold_label"))
+    if raw is None:
+        return False, None, "missing_label"
+    if isinstance(raw, int):
+        label = _SNLI_LABEL_MAP.get(raw)
+        if label is None:
+            return False, None, f"invalid_label:{raw!r}"
+        return True, label, ""
+    label = str(raw).strip().lower()
+    if label not in VALID_NLI_LABELS:
+        return False, None, f"invalid_label:{raw!r}"
+    return True, label, ""
+
+
+def select_sample_indices(
+    n_valid: int, max_samples: int | None, seed: int
+) -> list[int]:
+    """Reproducible seeded sample of positions into the valid-item list.
+
+    Same seed -> identical indices; different seed -> (with overwhelming
+    probability) a different sample. ``random.Random(seed).sample`` draws
+    without replacement, so duplicates are impossible. When ``max_samples``
+    is None or >= n_valid, returns every position in order.
+    """
+    if n_valid <= 0:
+        return []
+    if max_samples is None or max_samples >= n_valid:
+        return list(range(n_valid))
+    if max_samples <= 0:
+        raise ValueError(f"max_samples must be positive, got {max_samples}")
+    return random.Random(seed).sample(range(n_valid), max_samples)
 
 
 def _set_global_seed(seed: int) -> None:
@@ -89,16 +162,28 @@ def _compute_gold_metrics(
     if len(gold_labels) != len(predictions):
         return {"error": "Gold labels and predictions length mismatch"}
     
-    # Convert to numeric if needed
+    # Convert to numeric if a label_map is given; otherwise labels are used
+    # as-is (string labels supported via the validity filter below).
     if label_map:
         gold_numeric = [label_map.get(str(l), -1) for l in gold_labels]
         pred_numeric = [label_map.get(str(p), -1) for p in predictions]
     else:
-        gold_numeric = gold_labels
-        pred_numeric = predictions
-    
-    # Filter out invalid labels
-    valid_pairs = [(g, p) for g, p in zip(gold_numeric, pred_numeric) if g >= 0 and p >= 0]
+        gold_numeric = list(gold_labels)
+        pred_numeric = list(predictions)
+
+    # Filter out invalid/missing labels (None or unmapped sentinels).
+    def _is_valid(x: Any) -> bool:
+        if x is None:
+            return False
+        if isinstance(x, (int, float)) and not isinstance(x, bool):
+            return x >= 0
+        return isinstance(x, str) and bool(x.strip())
+
+    valid_pairs = [
+        (g, p)
+        for g, p in zip(gold_numeric, pred_numeric, strict=True)
+        if _is_valid(g) and _is_valid(p)
+    ]
     if not valid_pairs:
         return {"error": "No valid label pairs after mapping"}
     
@@ -166,16 +251,41 @@ def run_benchmark(config: BenchmarkConfig) -> BenchmarkResult:
     # Load dataset
     print(f"Loading dataset: {config.dataset}/{config.split}")
     raw_items = load_dataset(config.dataset, config.split)
-    
-    if config.max_samples:
-        raw_items = raw_items[:config.max_samples]
-    
-    print(f"Loaded {len(raw_items)} samples")
-    
+    dataset_total = len(raw_items)
+    checksum = dataset_checksum(config.dataset, config.split)
+    info = get_dataset_info(config.dataset)
+
+    # Validate gold labels explicitly; invalid rows are excluded and counted,
+    # never silently paired with a prediction (prediction/gold alignment).
+    valid_entries: list[tuple[int, dict[str, Any]]] = []
+    gold_by_index: dict[int, Any] = {}
+    excluded_invalid = 0
+    for idx, item in enumerate(raw_items):
+        ok, gold, _reason = _valid_gold(item, config.dataset)
+        if not ok:
+            excluded_invalid += 1
+            continue
+        valid_entries.append((idx, item))
+        gold_by_index[idx] = gold
+
+    # True seeded sampling (no first-N): identical seed -> identical sample
+    # across backends, since selection depends only on (n_valid, seed, n).
+    positions = select_sample_indices(len(valid_entries), config.max_samples, config.seed)
+    selected = [valid_entries[p] for p in positions]
+    selected_indices = [entry[0] for entry in selected]
+    sample_ids = [_sample_id(config.dataset, idx, item) for idx, item in selected]
+    raw_items = [item for _idx, item in selected]
+
+    print(
+        f"Loaded {dataset_total} samples; valid={len(valid_entries)} "
+        f"excluded_invalid={excluded_invalid} selected={len(raw_items)} "
+        f"(seed={config.seed}, checksum={checksum[:12]}...)"
+    )
+
     # Convert to EvalInput
     eval_inputs = []
     gold_labels = []
-    for item in raw_items:
+    for pos, item in enumerate(raw_items):
         std = to_eval_input(item, config.dataset)
         # For NLI datasets, use premise as evidence/context
         context_text = std.get("context") or std.get("evidence")
@@ -190,11 +300,9 @@ def run_benchmark(config: BenchmarkConfig) -> BenchmarkResult:
             metadata=std,
         )
         eval_inputs.append(inp)
-        # Extract gold label if present
-        if "label" in std:
-            gold_labels.append(std["label"])
-        elif "gold_label" in std:
-            gold_labels.append(std["gold_label"])
+        # Gold label aligned by construction: valid_entries already filtered
+        # invalid rows, so position pos maps to gold_by_index[selected_indices[pos]].
+        gold_labels.append(gold_by_index[selected_indices[pos]])
     
     # Determine evaluators
     if config.evaluators:
@@ -224,35 +332,39 @@ def run_benchmark(config: BenchmarkConfig) -> BenchmarkResult:
     for eval_name in evaluator_names:
         eval_config[eval_name] = {"nli_engine": nli_engine}
     
-    # Run evaluation
+    # Run evaluation. One prediction slot per selected sample (None when the
+    # NLI evaluator produced no claim) so predictions stay aligned with gold.
     per_sample_results = []
     all_outcomes = []
-    predictions = []
-    
+    predictions: list[Any] = []
+    latencies_ms: list[float] = []
+
     for i, inp in enumerate(eval_inputs):
         if i % 50 == 0:
             print(f"  Processing sample {i+1}/{len(eval_inputs)}")
-        
-        # Run evaluators with NLI engine passed via config
+
+        sample_start = time.perf_counter()
         outcomes = registry.run_many(evaluator_names, inp, eval_config)
-        
+        latencies_ms.append((time.perf_counter() - sample_start) * 1000.0)
+
         all_outcomes.extend(outcomes)
-        
-        # Extract predictions for gold-label comparison
-        # For NLI datasets, use the NLI evaluator's label predictions
+
+        pred_label = None
         if config.dataset in ("snli", "multinli"):
             nli_outcome = next((o for o in outcomes if o.evaluator_type == "nli"), None)
             if nli_outcome and nli_outcome.claims:
-                # Use the first claim's NLI label as prediction
                 pred_label = nli_outcome.claims[0].nli_label
-                predictions.append(pred_label)
-        
-        # Record per-sample
+        predictions.append(pred_label)
+
         per_sample_results.append({
             "sample_index": i,
+            "sample_id": sample_ids[i],
+            "dataset_index": int(selected_indices[i]),
             "input": inp.input_text,
             "output": inp.output_text,
             "expected": inp.expected_output,
+            "gold_label": gold_labels[i] if i < len(gold_labels) else None,
+            "prediction": pred_label,
             "outcomes": [
                 {
                     "evaluator": o.evaluator_type,
@@ -264,20 +376,40 @@ def run_benchmark(config: BenchmarkConfig) -> BenchmarkResult:
                 for o in outcomes
             ],
         })
-    
+
     # Aggregate
     aggregate = aggregate_outcomes(all_outcomes)
-    
-    # Compute gold-label metrics if available
+
+    # Compute gold-label metrics if available (string labels, no numeric map)
     gold_metrics = None
     if gold_labels and predictions:
-        # Label mapping for SNLI/MultiNLI
-        label_map = {"entailment": 0, "neutral": 1, "contradiction": 2}
-        gold_metrics = _compute_gold_metrics(gold_labels, predictions, label_map)
+        gold_metrics = _compute_gold_metrics(list(gold_labels), list(predictions))
         print(f"Gold-label metrics: {json.dumps(gold_metrics, indent=2)}")
-    
+
     duration = time.time() - start_time
-    
+
+    latency_ms: dict[str, Any] = {}
+    if latencies_ms:
+        ordered = sorted(latencies_ms)
+
+        def _pct(p: float) -> float:
+            k = max(0, min(len(ordered) - 1, int(math.ceil(p / 100.0 * len(ordered))) - 1))
+            return round(ordered[k], 3)
+
+        latency_ms = {
+            "mean": round(statistics.fmean(latencies_ms), 3),
+            "p50": _pct(50),
+            "p95": _pct(95),
+            "p99": _pct(99),
+            "max": round(ordered[-1], 3),
+            "throughput_per_sec": round(len(latencies_ms) / duration, 4) if duration > 0 else 0.0,
+        }
+
+    n = len(gold_labels)
+    covered = sum(1 for p in predictions if p is not None)
+    coverage = round(covered / n, 6) if n else None
+    abstention_rate = round(1.0 - coverage, 6) if coverage is not None else None
+
     result = BenchmarkResult(
         config=config,
         aggregate=aggregate,
@@ -287,6 +419,15 @@ def run_benchmark(config: BenchmarkConfig) -> BenchmarkResult:
         timestamp=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         gold_labels=gold_labels if gold_labels else None,
         gold_metrics=gold_metrics,
+        sample_ids=sample_ids,
+        predictions=predictions,
+        dataset_checksum=checksum,
+        dataset_version=info.version,
+        dataset_total=dataset_total,
+        excluded_invalid=excluded_invalid,
+        latency_ms=latency_ms,
+        coverage=coverage,
+        abstention_rate=abstention_rate,
     )
     
     print(f"Benchmark completed in {duration:.2f}s")
@@ -314,6 +455,19 @@ def save_report(result: BenchmarkResult, output_file: str | None = None) -> Path
             "max_samples": result.config.max_samples,
             "seed": result.config.seed,
         },
+        "dataset": {
+            "name": result.config.dataset,
+            "version": result.dataset_version,
+            "checksum_sha256": result.dataset_checksum,
+            "total_rows": result.dataset_total,
+            "excluded_invalid": result.excluded_invalid,
+        },
+        "sample_ids": result.sample_ids,
+        "predictions": result.predictions,
+        "gold_labels": result.gold_labels,
+        "coverage": result.coverage,
+        "abstention_rate": result.abstention_rate,
+        "latency_ms": result.latency_ms,
         "aggregate": result.aggregate,
         "per_sample": result.per_sample,
         "duration_seconds": result.duration_seconds,

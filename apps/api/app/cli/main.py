@@ -3,21 +3,16 @@
 from __future__ import annotations
 
 import json
-import sys
-from pathlib import Path
-from typing import Any
 
 import click
-import yaml
 from rich.console import Console
-from rich.table import Table
 
+from app.cli.commands.benchmark import benchmark_group
+from app.cli.commands.dataset import dataset_group
 from app.cli.commands.evaluate import evaluate_group
 from app.cli.commands.experiment import experiment_group
 from app.cli.commands.regression import regression_group
-from app.cli.commands.benchmark import benchmark_group
 from app.cli.commands.test import test_group
-from app.cli.commands.dataset import dataset_group
 from app.cli.config import CLIConfig, load_config
 
 console = Console()
@@ -46,12 +41,12 @@ def main(
 ) -> None:
     """Agent Reliability Platform CLI - Evaluate, experiment, and monitor AI agents."""
     ctx.ensure_object(dict)
-    
+
     # Load config file if provided
     cli_config = CLIConfig()
     if config:
         cli_config = load_config(config)
-    
+
     # Override with CLI args and env vars
     if api_url:
         cli_config.api_url = api_url
@@ -63,7 +58,7 @@ def main(
         cli_config.project_id = project_id
     cli_config.output_format = output
     cli_config.verbose = verbose
-    
+
     ctx.obj["config"] = cli_config
     ctx.obj["console"] = console
 

@@ -17,7 +17,6 @@ from typing import Any
 from app.evaluation.core import EvalInput, EvalOutcome
 from app.evaluation.text import content_tokens, token_overlap
 
-
 # Optional embedding model for semantic relevance
 _embedding_model = None
 _embedding_model_name = "sentence-transformers/all-MiniLM-L6-v2"
@@ -278,7 +277,6 @@ def evaluate_answer_correctness(
     """Evaluate answer correctness against expected output."""
     cfg = _cfg(config, "answer_correctness")
     threshold = float(cfg.get("pass_threshold", 0.7))
-    semantic_threshold = float(cfg.get("semantic_threshold", 0.7))
     output = inp.output_for_eval()
     expected = inp.expected_output
     if not expected or not expected.strip():
@@ -439,7 +437,7 @@ def evaluate_retrieval_metrics(
         score,
         passed,
         verdict,
-        f"Retrieval metrics: " + ", ".join(f"recall@{k}={metrics.get(f'recall@{k}', 0):.3f}" for k in k_values),
+        "Retrieval metrics: " + ", ".join(f"recall@{k}={metrics.get(f'recall@{k}', 0):.3f}" for k in k_values),
         evidence={"relevances": relevances, "k_values": k_values},
         metrics=metrics,
     )

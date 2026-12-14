@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 from langchain_core.callbacks import BaseCallbackHandler
+
 from agent_reliability import Client, Trace
 
 
 class LangChainTracingHandler(BaseCallbackHandler):
     """Captures LLM calls and chain events."""
-    
+
     def __init__(self, client: Client | None = None,
                  project_id: str | None = None,
                  name: str = "workflow"):
@@ -21,24 +22,24 @@ class LangChainTracingHandler(BaseCallbackHandler):
     def _start(self):
         if self.client:
             self._trace = self.client.trace(name=self.name, provenance="langchain_instrumentation")
-    
+
     def _end(self):
         if self._trace:
             self._trace.finalize()
             t = self._trace
             self._trace = None
             return t
-    
+
     def on_llm_start(self, prompt: str = "", **kwargs):
         self._start()
         if self._span:
             self._span.set_attribute("langchain.prompt", prompt[:500])
-    
+
     def on_llm_end(self, response: str = "", **kwargs):
         if self._span:
             self._span.set_attribute("langchain.output", response[:500])
             self._span = None
-    
+
     def on_llm_error(self, error: str = "", **kwargs):
         if self._span:
             self._span.set_error(error_type="llm_error",

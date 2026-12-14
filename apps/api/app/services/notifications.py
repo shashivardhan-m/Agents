@@ -6,12 +6,10 @@ import hashlib
 import hmac
 import ipaddress
 import json
-import re
 import socket
-import time
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 from urllib.parse import urlparse
 
@@ -21,14 +19,14 @@ from pydantic import BaseModel, Field, field_validator
 from app.core.config import settings
 
 
-class NotificationChannel(str, Enum):
+class NotificationChannel(StrEnum):
     WEBHOOK = "webhook"
     SLACK = "slack"
     EMAIL = "email"
     IN_APP = "in_app"
 
 
-class WebhookAuthType(str, Enum):
+class WebhookAuthType(StrEnum):
     NONE = "none"
     BEARER_TOKEN = "bearer_token"
     HMAC_SHA256 = "hmac_sha256"
@@ -64,17 +62,17 @@ class SSRFError(Exception):
 def validate_url_for_ssrf(url: str, allow_private: bool = False) -> None:
     """Validate URL against SSRF protection rules."""
     parsed = urlparse(url)
-    
+
     # Block non-HTTP(S) schemes
     if parsed.scheme not in ("http", "https"):
         raise SSRFError(f"Unsupported scheme: {parsed.scheme}")
-    
+
     hostname = parsed.hostname or ""
-    
+
     # Block metadata service hostnames
     if hostname in METADATA_IPS or any(h in hostname for h in METADATA_IPS if isinstance(h, str)):
         raise SSRFError("Access to metadata service is blocked")
-    
+
     # Resolve hostname to IP
     try:
         # Get all IPs for the hostname
@@ -82,7 +80,7 @@ def validate_url_for_ssrf(url: str, allow_private: bool = False) -> None:
         ips = set(info[4][0] for info in infos)
     except socket.gaierror:
         raise SSRFError(f"Could not resolve hostname: {hostname}")
-    
+
     if not allow_private:
         for ip_str in ips:
             try:
@@ -106,12 +104,12 @@ class WebhookConfig:
     timeout: int = 10
     allow_private_ips: bool = False
     verify_ssl: bool = True
-    
+
     def prepare_headers(self, payload: bytes) -> dict[str, str]:
         headers = dict(self.headers)
         headers["Content-Type"] = "application/json"
         headers["User-Agent"] = "AgentReliabilityPlatform/1.0"
-        
+
         if self.auth_type == WebhookAuthType.BEARER_TOKEN and self.auth_token:
             headers["Authorization"] = f"Bearer {self.auth_token}"
         elif self.auth_type == WebhookAuthType.HMAC_SHA256 and self.hmac_secret:
@@ -125,7 +123,7 @@ class WebhookConfig:
             import base64
             credentials = base64.b64encode(f"{self.username}:{self.password}".encode()).decode()
             headers["Authorization"] = f"Basic {credentials}"
-        
+
         return headers
 
 
@@ -164,7 +162,7 @@ class NotificationPayload(BaseModel):
     fired_at: datetime
     message: str
     details: dict[str, Any] = Field(default_factory=dict)
-    
+
     @field_validator("fired_at", mode="before")
     @classmethod
     def parse_fired_at(cls, v):
@@ -175,21 +173,21 @@ class NotificationPayload(BaseModel):
 
 class NotificationService:
     """Service for sending notifications via multiple channels."""
-    
+
     def __init__(self):
         self.webhook_configs: dict[str, WebhookConfig] = {}
         self.slack_configs: dict[str, SlackConfig] = {}
         self.email_config: EmailConfig | None = None
-    
+
     def register_webhook(self, name: str, config: WebhookConfig) -> None:
         self.webhook_configs[name] = config
-    
+
     def register_slack(self, name: str, config: SlackConfig) -> None:
         self.slack_configs[name] = config
-    
+
     def set_email_config(self, config: EmailConfig) -> None:
         self.email_config = config
-    
+
     async def send_webhook(
         self,
         config_name: str,
@@ -199,16 +197,16 @@ class NotificationService:
         config = self.webhook_configs.get(config_name)
         if not config:
             return {"success": False, "error": f"Webhook config '{config_name}' not found"}
-        
+
         # SSRF validation
         try:
             validate_url_for_ssrf(config.url, config.allow_private_ips)
         except SSRFError as e:
             return {"success": False, "error": f"SSRF protection: {e}"}
-        
+
         json_payload = payload.model_dump_json().encode()
         headers = config.prepare_headers(json_payload)
-        
+
         try:
             async with httpx.AsyncClient(timeout=config.timeout, verify=config.verify_ssl) as client:
                 response = await client.post(
@@ -222,7 +220,7 @@ class NotificationService:
             return {"success": False, "error": f"HTTP {e.response.status_code}", "details": e.response.text}
         except httpx.RequestError as e:
             return {"success": False, "error": f"Request failed: {e}"}
-    
+
     async def send_slack(
         self,
         config_name: str,
@@ -232,13 +230,13 @@ class NotificationService:
         config = self.slack_configs.get(config_name)
         if not config:
             return {"success": False, "error": f"Slack config '{config_name}' not found"}
-        
+
         # SSRF validation
         try:
             validate_url_for_ssrf(config.webhook_url)
         except SSRFError as e:
             return {"success": False, "error": f"SSRF protection: {e}"}
-        
+
         # Format for Slack
         color_map = {
             "critical": "#ff0000",
@@ -247,7 +245,7 @@ class NotificationService:
             "low": "#00cc00",
         }
         color = color_map.get(payload.severity.lower(), "#808080")
-        
+
         slack_payload = {
             "channel": config.channel,
             "username": config.username,
@@ -270,10 +268,10 @@ class NotificationService:
                 }
             ],
         }
-        
+
         if config.channel:
             slack_payload["channel"] = config.channel
-        
+
         try:
             async with httpx.AsyncClient(timeout=config.timeout) as client:
                 response = await client.post(
@@ -286,7 +284,7 @@ class NotificationService:
             return {"success": False, "error": f"HTTP {e.response.status_code}", "details": e.response.text}
         except httpx.RequestError as e:
             return {"success": False, "error": f"Request failed: {e}"}
-    
+
     async def send_email(
         self,
         payload: NotificationPayload,
@@ -295,13 +293,13 @@ class NotificationService:
         """Send notification via email."""
         if not self.email_config:
             return {"success": False, "error": "Email not configured"}
-        
+
         import smtplib
-        from email.mime.text import MIMEText
         from email.mime.multipart import MIMEMultipart
-        
+        from email.mime.text import MIMEText
+
         subject = f"[ARP Alert] {payload.alert_name} - {payload.severity.upper()}"
-        
+
         body = f"""
 Alert: {payload.alert_name}
 Severity: {payload.severity.upper()}
@@ -317,27 +315,27 @@ Message: {payload.message}
 Details:
 {json.dumps(payload.details, indent=2)}
         """
-        
+
         msg = MIMEMultipart()
         msg["From"] = f"{self.email_config.from_name} <{self.email_config.from_email}>"
         msg["To"] = ", ".join(to_emails)
         msg["Subject"] = subject
         msg.attach(MIMEText(body, "plain"))
-        
+
         try:
             if self.email_config.use_tls:
                 server = smtplib.SMTP(self.email_config.smtp_host, self.email_config.smtp_port, timeout=self.email_config.timeout)
                 server.starttls()
             else:
                 server = smtplib.SMTP_SSL(self.email_config.smtp_host, self.email_config.smtp_port, timeout=self.email_config.timeout)
-            
+
             server.login(self.email_config.username, self.email_config.password)
             server.send_message(msg)
             server.quit()
             return {"success": True}
         except Exception as e:
             return {"success": False, "error": f"Email send failed: {e}"}
-    
+
     async def send_notification(
         self,
         payload: NotificationPayload,
@@ -345,11 +343,11 @@ Details:
     ) -> dict[str, Any]:
         """Send notification to multiple channels."""
         results = {}
-        
+
         for channel_config in channels:
             channel_type = channel_config.get("type")
             channel_name = channel_config.get("name")
-            
+
             if channel_type == "webhook" and channel_name:
                 results[channel_name] = await self.send_webhook(channel_name, payload)
             elif channel_type == "slack" and channel_name:
@@ -365,7 +363,7 @@ Details:
                 results["in_app"] = {"success": True, "note": "In-app notification created via API"}
             else:
                 results[channel_name or channel_type] = {"success": False, "error": "Unknown channel type"}
-        
+
         return {
             "alert_id": payload.alert_id,
             "results": results,
@@ -375,22 +373,22 @@ Details:
 
 class LocalTestReceiver:
     """Local test receiver for webhook testing (SSRF-safe)."""
-    
+
     def __init__(self, host: str = "127.0.0.1", port: int = 8080):
         self.host = host
         self.port = port
         self.received: list[dict[str, Any]] = []
         self._server = None
-    
+
     async def start(self) -> None:
         from aiohttp import web
-        
+
         async def handler(request: web.Request) -> web.Response:
             try:
                 body = await request.json()
             except Exception:
                 body = await request.text()
-            
+
             self.received.append({
                 "timestamp": datetime.now(UTC).isoformat(),
                 "headers": dict(request.headers),
@@ -399,24 +397,24 @@ class LocalTestReceiver:
                 "path": request.path,
             })
             return web.json_response({"status": "received", "count": len(self.received)})
-        
+
         app = web.Application()
         app.router.add_post("/webhook", handler)
         app.router.add_post("/", handler)
-        
+
         runner = web.AppRunner(app)
         await runner.setup()
         site = web.TCPSite(runner, self.host, self.port)
         await site.start()
         self._runner = runner
-    
+
     async def stop(self) -> None:
         if self._runner:
             await self._runner.cleanup()
-    
+
     def get_received(self) -> list[dict[str, Any]]:
         return self.received
-    
+
     def clear(self) -> None:
         self.received.clear()
 
@@ -424,19 +422,19 @@ class LocalTestReceiver:
 def create_notification_service_from_settings() -> NotificationService:
     """Create notification service from environment settings."""
     service = NotificationService()
-    
+
     # Webhooks from settings
     if hasattr(settings, "WEBHOOK_CONFIGS") and settings.WEBHOOK_CONFIGS:
         for name, config in settings.WEBHOOK_CONFIGS.items():
             service.register_webhook(name, WebhookConfig(**config))
-    
+
     # Slack from settings
     if hasattr(settings, "SLACK_CONFIGS") and settings.SLACK_CONFIGS:
         for name, config in settings.SLACK_CONFIGS.items():
             service.register_slack(name, SlackConfig(**config))
-    
+
     # Email from settings
     if hasattr(settings, "EMAIL_CONFIG") and settings.EMAIL_CONFIG:
         service.set_email_config(EmailConfig(**settings.EMAIL_CONFIG))
-    
+
     return service

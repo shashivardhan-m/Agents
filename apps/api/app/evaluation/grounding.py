@@ -7,13 +7,12 @@ from typing import Any
 from app.evaluation.core import ClaimOutcome, EvalInput, EvalOutcome
 from app.evaluation.nli import NLIEngine, best_nli_for_claim
 from app.evaluation.text import (
-    extract_claims,
-    split_sentences,
-    extract_claims_with_features,
     ClaimFeatures,
     analyze_claim,
+    extract_claims,
+    extract_claims_with_features,
+    split_sentences,
 )
-
 
 # Support status constants
 SUPPORT_STATUS_SUPPORTED = "supported"
@@ -154,7 +153,7 @@ def assess_claims(
 ) -> list[ClaimOutcome]:
     claims = extract_claims(output_text)
     claim_features_list = extract_claims_with_features(output_text)
-    
+
     # Flatten evidence to sentences for finer-grained matching, keep chunk provenance.
     sentence_evidence: list[str] = []
     for chunk in evidence_chunks:

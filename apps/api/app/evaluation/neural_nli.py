@@ -9,7 +9,6 @@ configurable resource limits.
 from __future__ import annotations
 
 import logging
-import os
 import threading
 import time
 from dataclasses import dataclass, field
@@ -18,7 +17,7 @@ from typing import Any
 import numpy as np
 
 from app.evaluation.nli import NLIEngine, NLIResult
-from app.evaluation.text import content_tokens, token_overlap
+from app.evaluation.text import token_overlap
 
 logger = logging.getLogger(__name__)
 
@@ -29,7 +28,7 @@ DEFAULT_REVISION = "main"
 NLI_LABEL_MAP = {0: "contradiction", 1: "entailment", 2: "neutral"}
 
 # Global model cache for reuse across requests
-_model_cache: dict[str, "NeuralNLIEngine"] = {}
+_model_cache: dict[str, NeuralNLIEngine] = {}
 _model_cache_lock = threading.Lock()
 
 
@@ -105,7 +104,7 @@ class NeuralNLIEngine:
             pass
         return "cpu"
 
-    def _get_torch_dtype(self) -> "torch.dtype":
+    def _get_torch_dtype(self) -> Any:
         """Resolve torch dtype from config."""
         import torch
 
@@ -249,7 +248,9 @@ class NeuralNLIEngine:
             logger.warning(f"Neural NLI inference took {elapsed:.2f}s (timeout: {self.config.inference_timeout_seconds}s)")
 
         results = []
-        for i, (premise, hypothesis) in enumerate(zip(premises, hypotheses)):
+        for i, (premise, hypothesis) in enumerate(
+            zip(premises, hypotheses, strict=True)
+        ):
             prob_dict = {
                 NLI_LABEL_MAP[j]: float(probs[i, j]) for j in range(probs.shape[1])
             }
@@ -355,8 +356,8 @@ class NeuralNLIEngine:
     def _check_dependencies(self) -> bool:
         """Check if neural dependencies are installed."""
         try:
-            import torch
-            import transformers
+            import torch  # noqa: F401  (probe: presence is the check)
+            import transformers  # noqa: F401
             return True
         except ImportError:
             return False
@@ -420,7 +421,7 @@ def get_nli_engine(backend: str = "lexical", config: NeuralNLIConfig | None = No
     Raises:
         ValueError: If backend is unknown or neural dependencies missing
     """
-    from app.evaluation.nli import LexicalNLIEngine, default_nli_engine
+    from app.evaluation.nli import default_nli_engine
 
     if backend == "lexical":
         return default_nli_engine

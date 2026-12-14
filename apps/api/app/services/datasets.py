@@ -231,13 +231,13 @@ class DatasetService:
     ) -> tuple[DatasetVersion, list[str]]:
         """Import items from file, create new version."""
         ds = await self.get_dataset(project_id, dataset_id)
-        
+
         # Parse file based on format
         items = []
         errors = []
-        
+
         text = file_content.decode("utf-8")
-        
+
         if format == "jsonl":
             for i, line in enumerate(text.strip().split("\n")):
                 if i >= max_items:
@@ -250,7 +250,7 @@ class DatasetService:
                     items.append(json.loads(line))
                 except json.JSONDecodeError as e:
                     errors.append(f"Line {i+1}: Invalid JSON - {e}")
-                    
+
         elif format == "json":
             try:
                 parsed = json.loads(text)
@@ -262,7 +262,7 @@ class DatasetService:
                     items = [parsed]
             except json.JSONDecodeError as e:
                 errors.append(f"Invalid JSON: {e}")
-                
+
         elif format == "csv":
             try:
                 reader = csv.DictReader(io.StringIO(text))
@@ -276,7 +276,7 @@ class DatasetService:
                 errors.append(f"CSV parsing error: {e}")
         else:
             raise ValidationError(f"Unsupported format: {format}. Use csv, json, or jsonl")
-        
+
         # Validate items have required fields
         valid_items = []
         for i, item in enumerate(items):
@@ -284,10 +284,10 @@ class DatasetService:
                 errors.append(f"Item {i}: Missing required fields (input_text/expected_output/actual_output)")
                 continue
             valid_items.append(item)
-        
+
         if not valid_items:
             raise ValidationError(f"No valid items to import. Errors: {errors}")
-        
+
         # Create version
         version = await self.create_version(
             dataset=ds,
@@ -295,7 +295,7 @@ class DatasetService:
             items=valid_items,
             status="ready",
         )
-        
+
         return version, errors
 
     async def export_version(
@@ -307,9 +307,9 @@ class DatasetService:
         limit: int | None = None,
     ) -> bytes:
         """Export version items to file format."""
-        ver = await self.get_version(project_id, version_id)
+        await self.get_version(project_id, version_id)
         items, _ = await self.list_items(project_id, version_id, limit=limit or 100000, offset=0)
-        
+
         # Convert to dict
         data = []
         for item in items:
@@ -325,7 +325,7 @@ class DatasetService:
                 "metadata": item.item_metadata,
                 "created_at": item.created_at.isoformat() if item.created_at else None,
             })
-        
+
         if format == "jsonl":
             lines = [json.dumps(row, ensure_ascii=False) for row in data]
             return "\n".join(lines).encode("utf-8")
@@ -357,9 +357,9 @@ class DatasetService:
     ) -> tuple[list[DatasetItem], int]:
         """Search/filter dataset items."""
         await self.get_version(project_id, version_id)
-        
+
         stmt = select(DatasetItem).where(DatasetItem.version_id == version_id)
-        
+
         if query:
             # Search in input_text, expected_output, actual_output
             query_lower = f"%{query.lower()}%"
@@ -368,23 +368,23 @@ class DatasetService:
                 (DatasetItem.expected_output.ilike(query_lower)) |
                 (DatasetItem.actual_output.ilike(query_lower))
             )
-        
+
         if tags:
             for tag in tags:
                 stmt = stmt.where(DatasetItem.tags.contains([tag]))
-        
+
         if has_expected is not None:
             if has_expected:
                 stmt = stmt.where(DatasetItem.expected_output.is_not(None))
             else:
                 stmt = stmt.where(DatasetItem.expected_output.is_(None))
-        
+
         if has_actual is not None:
             if has_actual:
                 stmt = stmt.where(DatasetItem.actual_output.is_not(None))
             else:
                 stmt = stmt.where(DatasetItem.actual_output.is_(None))
-        
+
         total = int(
             (
                 await self.db.execute(
@@ -393,7 +393,7 @@ class DatasetService:
             ).scalar_one()
             or 0
         )
-        
+
         stmt = stmt.order_by(DatasetItem.created_at, DatasetItem.id).limit(limit).offset(offset)
         rows = (await self.db.execute(stmt)).scalars().all()
         return list(rows), total
@@ -402,7 +402,7 @@ class DatasetService:
         """Verify content hash matches current items."""
         ver = await self.get_version(project_id, version_id)
         items, _ = await self.list_items(project_id, version_id, limit=100000)
-        
+
         current_items = []
         for item in items:
             current_items.append(item_to_hashable({
@@ -415,7 +415,7 @@ class DatasetService:
                 "tags": item.tags,
                 "metadata": item.item_metadata,
             }))
-        
+
         current_hash = compute_dataset_hash(current_items)
         return current_hash == ver.content_hash
 
@@ -425,28 +425,28 @@ class DatasetService:
         """Compare two dataset versions."""
         ver_a = await self.get_version(project_id, version_a_id)
         ver_b = await self.get_version(project_id, version_b_id)
-        
+
         items_a, _ = await self.list_items(project_id, version_a_id, limit=100000)
         items_b, _ = await self.list_items(project_id, version_b_id, limit=100000)
-        
+
         # Index by external_id or position
         map_a = {item.external_id or f"idx_{i}": item for i, item in enumerate(items_a)}
         map_b = {item.external_id or f"idx_{i}": item for i, item in enumerate(items_b)}
-        
+
         keys_a = set(map_a.keys())
         keys_b = set(map_b.keys())
-        
+
         added = keys_b - keys_a
         removed = keys_a - keys_b
         common = keys_a & keys_b
-        
+
         modified = []
         for key in common:
             a = map_a[key]
             b = map_b[key]
             if a.item_metadata != b.item_metadata or a.input_text != b.input_text or a.expected_output != b.expected_output or a.actual_output != b.actual_output:
                 modified.append(key)
-        
+
         return {
             "version_a": {"id": ver_a.id, "version": ver_a.version, "hash": ver_a.content_hash},
             "version_b": {"id": ver_b.id, "version": ver_b.version, "hash": ver_b.content_hash},

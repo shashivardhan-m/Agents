@@ -365,7 +365,7 @@ class AlertService:
                 self.db.add(incident)
                 await self.db.flush()
                 fired.append(incident)
-                
+
                 # Send notifications
                 if send_notifications:
                     notification_payload = NotificationPayload(

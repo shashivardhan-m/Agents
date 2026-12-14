@@ -3,20 +3,15 @@
 from __future__ import annotations
 
 import asyncio
-import json
 import logging
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from pydantic import ValidationError as PydanticValidationError
 from sqlalchemy.exc import OperationalError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
-
-logger = logging.getLogger(__name__)
-
-router = APIRouter()
 
 from app.core.config import settings
 from app.core.database import get_db
@@ -46,6 +41,9 @@ from app.schemas import (
 )
 from app.services.project import ProjectService
 from app.services.trace import TraceService
+
+logger = logging.getLogger(__name__)
+router = APIRouter()
 
 # OTLP protobuf imports for type hints
 

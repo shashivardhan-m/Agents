@@ -11,7 +11,6 @@ from app.evaluation.core import (
     compare_experiment_variants,
     compare_paired,
 )
-from app.services.evaluation import run_evaluators_on_inputs
 from app.evaluation.grounding import (
     evaluate_faithfulness,
     evaluate_grounding,
@@ -26,18 +25,17 @@ from app.evaluation.nli import (
 )
 from app.evaluation.registry import ALL_EVALUATORS, EvaluatorRegistry, registry
 from app.evaluation.text import extract_claims, split_sentences
+from app.services.evaluation import run_evaluators_on_inputs
 
 # Neural NLI components (available when optional dependencies installed)
 try:
-    from app.evaluation.neural_nli import (
-        NeuralNLIConfig,
-        NeuralNLIEngine,
-        ModelInfo,
-        get_neural_nli_engine,
-        clear_neural_nli_cache,
-        DEFAULT_MODEL_ID,
-        DEFAULT_REVISION,
-    )
+    from app.evaluation.neural_nli import DEFAULT_MODEL_ID as DEFAULT_MODEL_ID
+    from app.evaluation.neural_nli import DEFAULT_REVISION as DEFAULT_REVISION
+    from app.evaluation.neural_nli import ModelInfo as ModelInfo
+    from app.evaluation.neural_nli import NeuralNLIConfig as NeuralNLIConfig
+    from app.evaluation.neural_nli import NeuralNLIEngine as NeuralNLIEngine
+    from app.evaluation.neural_nli import clear_neural_nli_cache as clear_neural_nli_cache
+    from app.evaluation.neural_nli import get_neural_nli_engine as get_neural_nli_engine
     _NEURAL_EXPORTS = [
         "NeuralNLIConfig",
         "NeuralNLIEngine",
