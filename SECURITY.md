@@ -67,12 +67,14 @@ Or use GitHub's private vulnerability reporting feature:
 
 ## Security Scans & Known Limitations
 
-- **Dependency, Container & Secret Scans (Verified Locally 2026-12-10)**:
-  - `npm audit` on `apps/web` (`next@16.5.1`, `zod@4.6.7`): `0` vulnerabilities reported (`exit 0`).
-  - `pip-audit` inside rebuilt `agent-reliability-platform-api` container (`PyJWT 2.15.1` replacing `python-jose`/`ecdsa`): `0` known PyPI vulnerabilities reported (`agent-reliability-platform-api 0.1.0` local package skipped as unpublished).
-  - `aquasec/trivy:latest image --severity HIGH,CRITICAL --ignore-unfixed`:
-    - `agent-reliability-platform-web:latest` (`alpine 3.23.4`): `0` OS/Node HIGH or CRITICAL vulnerabilities (`exit 0`).
-    - `agent-reliability-platform-api:latest` (`debian 13.8`): `0` fixable Debian OS CVEs; `1` HIGH `setuptools 70.3.0 -> 78.1.1` (`CVE-2025-47273`) finding reported on base-image bundled metadata (`setuptools 84.2.1` is installed in active `site-packages`).
+- **Dependency, Container & Secret Scans (Verified Locally 2026-12-14)**:
+  - `npm audit --audit-level=high` on `apps/web` (`next@16.5.1`, `zod@4.6.7`): `0` vulnerabilities reported (`exit 0`).
+  - `pip-audit --local` in Python 3.13 (`PyJWT 2.15.1` replacing `python-jose`/`ecdsa`): `0` known PyPI vulnerabilities reported (`agent-reliability-platform-api 0.1.0` and `agent-reliability-sdk 0.1.0` local packages skipped as unpublished).
+  - `aquasec/trivy:latest image --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1`:
+    - `agent-reliability-web:latest` (`alpine 3.23.4`): `0` OS/Node HIGH or CRITICAL vulnerabilities (`exit 0`).
+    - `agent-reliability-api:latest` (`debian 13.8`): `0` OS/Python HIGH or CRITICAL vulnerabilities (`exit 0`). Multi-stage runtime build excludes `[dev,test]` packages and removes `pip`/`setuptools`/`ensurepip` (eliminating `pip/_vendor/bom.cdx.json`'s `setuptools@70.3.0` SBOM entry for `CVE-2025-47273`).
+    - `agent-reliability-worker:latest` (`debian 13.8`): `0` OS/Python HIGH or CRITICAL vulnerabilities (`exit 0`).
+  - `aquasec/trivy:latest fs --severity CRITICAL,HIGH .`: `0` HIGH or CRITICAL vulnerabilities (`exit 0`).
   - `zricethezav/gitleaks:latest detect --no-git` on the extracted 272-file clean source archive: `30` non-secret fixture/CI/doc `generic-api-key` matches across test/doc files, `0` real credentials.
 - **Scanner & Scope Limitations**:
   - Password reset / email verification flows and TLS termination certificates are not included in-app (deploy behind HTTPS reverse proxy in production; see [docs/operations/session-security.md](docs/operations/session-security.md)).

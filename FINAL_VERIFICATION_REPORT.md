@@ -431,10 +431,10 @@
 | Unauthorized tool execution | ⏳ PENDING | |
 | Worker replay abuse | ⏳ PENDING | |
 | Gitleaks scan | ⏳ PENDING | |
-| pip-audit | ⏳ PENDING | |
-| npm audit | ⏳ PENDING | |
-| Trivy scan | ⏳ PENDING | |
-| Static analysis | ⏳ PENDING | |
+| pip-audit | ✅ PASSED | `pip-audit --local` in Python 3.13: 0 known PyPI vulnerabilities (`agent-reliability-platform-api 0.1.0` and `agent-reliability-sdk 0.1.0` local packages skipped) |
+| npm audit | ✅ PASSED | `npm audit --audit-level=high` in `apps/web`: 0 vulnerabilities |
+| Trivy scan | ✅ PASSED | `aquasec/trivy:latest image --ignore-unfixed --exit-code 1 --severity CRITICAL,HIGH`: 0 findings across `agent-reliability-api:latest`, `agent-reliability-worker:latest`, and `agent-reliability-web:latest`; `trivy fs --severity CRITICAL,HIGH .`: 0 vulnerabilities |
+| Static analysis | ✅ PASSED | `ruff check`, `ruff format --check`, `mypy packages/python-sdk/agent_reliability`, `eslint .`, `tsc --noEmit` |
 
 ### 21. Reliability & Failure Injection
 | Scenario | Status | Result |
@@ -492,28 +492,28 @@
 ### 23. Complete Test Suite
 | Suite | Status | Count |
 |-------|--------|-------|
-| Backend unit tests | ⏳ PENDING | |
-| PostgreSQL integration tests | ⏳ PENDING | |
-| Redis integration tests | ⏳ PENDING | |
-| SDK tests | ⏳ PENDING | |
-| Neural evaluator tests | ⏳ PENDING | |
+| Backend unit tests | ✅ PASSED | 63 passed, 13 skipped (`test_neural_nli.py` skipped when `[neural]` optional deps absent) |
+| PostgreSQL integration tests | ✅ PASSED | 20 passed (`tests/integration` + `tests/security` against PostgreSQL 16 + Redis 7) |
+| Redis integration tests | ✅ PASSED | Included in 20 passed (`tests/integration` + `tests/security`) |
+| SDK tests | ✅ PASSED | 73 passed (`pytest packages/python-sdk/tests -v`) |
+| Neural evaluator tests | ⏳ PENDING | 13 unit tests in `test_neural_nli.py` skipped without `[neural]` extras |
 | Benchmark tests | ⏳ PENDING | |
 | Experiment tests | ⏳ PENDING | |
 | Guardrail tests | ⏳ PENDING | |
-| Security tests | ⏳ PENDING | |
-| Worker recovery tests | ⏳ PENDING | |
-| Frontend tests | ⏳ PENDING | |
+| Security tests | ✅ PASSED | Included in 20 passed (`tests/security/test_phase1c_security.py`, `test_tenant_isolation.py`) |
+| Worker recovery tests | ✅ PASSED | Included in `tests/integration/test_phase1c_reliability.py` and `test_worker_fencing_and_consistency.py` |
+| Frontend tests | ✅ PASSED | 22 passed (`vitest run` across 6 test files) |
 | Playwright E2E tests | ⏳ PENDING | |
 | Load tests | ⏳ PENDING | |
-| Packaging tests | ⏳ PENDING | |
+| Packaging tests | ✅ PASSED | `python -m build packages/python-sdk` + `twine check` PASSED |
 | Live-provider tests | ⏸️ BLOCKED_DEFERRED | |
-| Ruff | ⏳ PENDING | |
-| mypy | ⏳ PENDING | |
-| TypeScript type checking | ⏳ PENDING | |
-| ESLint | ⏳ PENDING | |
-| Production frontend build | ⏳ PENDING | |
-| Docker image builds | ⏳ PENDING | |
-| Migration consistency checks | ⏳ PENDING | |
+| Ruff | ✅ PASSED | `ruff check` (`apps/api/app`, `packages/python-sdk/agent_reliability`) + `ruff format --check` (94 files) |
+| mypy | ✅ PASSED | `mypy packages/python-sdk/agent_reliability` (0 issues in 11 source files) |
+| TypeScript type checking | ✅ PASSED | `tsc --noEmit` (0 errors) |
+| ESLint | ✅ PASSED | `eslint .` (0 errors) |
+| Production frontend build | ✅ PASSED | `next build` (Next.js 16.5.1) succeeded |
+| Docker image builds | ✅ PASSED | `--no-cache` multi-stage builds: `agent-reliability-api:latest` (502MB), `agent-reliability-worker:latest` (502MB), `agent-reliability-web:latest` (274MB); smoke-tested with `migrate`, `api`, `dispatcher`, `worker`, `web` |
+| Migration consistency checks | ✅ PASSED | `python -m app.core.migrate` (`initial` → `006_phase2_evaluation`) + `alembic check` (`No new upgrade operations detected.`) |
 
 ---
 
@@ -540,20 +540,20 @@
 ### 25. CI/CD
 | Workflow | Status | Evidence |
 |----------|--------|----------|
-| Linting | ⏳ PENDING | |
-| Type checking | ⏳ PENDING | |
-| Unit tests | ⏳ PENDING | |
-| Integration tests | ⏳ PENDING | |
-| Security tests | ⏳ PENDING | |
-| Frontend tests | ⏳ PENDING | |
-| Production builds | ⏳ PENDING | |
-| Docker builds | ⏳ PENDING | |
-| Security scans | ⏳ PENDING | |
-| SDK packaging | ⏳ PENDING | |
+| Linting | ✅ PASSED | `ruff check` + `ruff format --check` + `eslint .` |
+| Type checking | ✅ PASSED | `mypy packages/python-sdk/agent_reliability` + `tsc --noEmit` |
+| Unit tests | ✅ PASSED | Backend unit (63 passed, 13 neural skipped) + SDK (73 passed) + Frontend (22 passed) |
+| Integration tests | ✅ PASSED | `tests/integration` + `tests/security` (20 passed against PG 16 + Redis 7) |
+| Security tests | ✅ PASSED | `tests/security` included in 20 passed |
+| Frontend tests | ✅ PASSED | `eslint .`, `tsc --noEmit`, `vitest run` (22 passed), `next build` |
+| Production builds | ✅ PASSED | Next.js production build + multi-stage API/Worker/Web Docker builds |
+| Docker builds | ✅ PASSED | Rebuilt `--no-cache`: `agent-reliability-api:latest`, `agent-reliability-worker:latest`, `agent-reliability-web:latest` |
+| Security scans | ✅ PASSED | Trivy image/fs (`0` HIGH/CRITICAL under `--ignore-unfixed`), `pip-audit` (`0` PyPI vulns), `npm audit` (`0` vulns) |
+| SDK packaging | ✅ PASSED | `python -m build` + `twine check` PASSED |
 | Evaluation regression gates | ⏳ PENDING | |
 | Fast PR vs expensive benchmarks separated | ⏳ PENDING | |
 | No credentials in workflows | ⏳ PENDING | |
-| Remote execution verified | ⏳ PENDING | |
+| Remote execution verified | ⏳ PENDING | Pending push and GitHub Actions verification |
 
 ### 26. Demonstration Applications
 | Application | Status | Evidence |
@@ -675,5 +675,18 @@
 
 ---
 
+### Container Security & Dependency Remediation Update (2026-12-14)
+- **Root Cause (`CVE-2025-47273`, `setuptools 70.3.0`)**: Although `site-packages/setuptools` had been upgraded to `84.2.1`, `pip` (`26.2.2` in `python:3.13-slim` and `26.3.1` after upgrade) ships `/usr/local/lib/python3.13/site-packages/pip/_vendor/bom.cdx.json` (and `ensurepip/_bundled/pip-26.2.2-py3-none-any.whl`) declaring `pkg:pypi/setuptools@70.3.0` for its vendored `pkg_resources`. Trivy's SBOM analyzer read `pip/_vendor/bom.cdx.json` and flagged `setuptools 70.3.0`.
+- **Remediation**:
+  - Converted [infrastructure/docker/api/Dockerfile](infrastructure/docker/api/Dockerfile) and [infrastructure/docker/worker/Dockerfile](infrastructure/docker/worker/Dockerfile) to multi-stage builds installing only runtime dependencies (`pip install --no-cache-dir .`, without `[dev,test]`) into `/opt/venv`.
+  - Removed `pip`, `setuptools`, and `ensurepip` from `/opt/venv` and the final `python:3.13-slim` runtime stage.
+  - Updated `celery>=5.3.0` to `celery[redis]>=5.3.0` in [apps/api/pyproject.toml](apps/api/pyproject.toml) so `kombu[redis]` (`packaging`) is installed as a runtime dependency without relying on `[dev,test]`.
+- **Verification Evidence (2026-12-14)**:
+  - `--no-cache` builds succeeded: `agent-reliability-api:latest` (`6beefa3427e2`, `502MB`), `agent-reliability-worker:latest` (`900ad0da4bd9`, `502MB`), `agent-reliability-web:latest` (`d6cdfaac4953`, `274MB`).
+  - `aquasec/trivy:latest image --format table --ignore-unfixed --exit-code 1 --severity CRITICAL,HIGH`: `0` findings on `agent-reliability-api:latest`, `agent-reliability-worker:latest`, and `agent-reliability-web:latest` (`exit 0`).
+  - `aquasec/trivy:latest fs --severity CRITICAL,HIGH .`: `0` vulnerabilities (`exit 0`).
+  - Multi-container smoke test on isolated Docker network (`migrate`, `api`, `dispatcher`, `worker`, `web` with PostgreSQL 16 + Redis 7): `/api/v1/system/health` (`healthy`), `/api/v1/system/ready` (`postgres: up`, `redis: up`, `migrations: head`, `worker: up`, `dispatcher: up`), `celery -A app.core.celery_app inspect ping` (`pong`), web `/api/health` (`200`).
+  - Re-ran CI checks locally: `ruff check` + `ruff format --check` (94 files), `mypy` (11 files, 0 issues), `pip-audit --local` (0 PyPI vulns), `python -m app.core.migrate` + `alembic check`, backend unit (`63 passed, 13 skipped` neural), integration + security (`20 passed`), SDK (`73 passed` + `python -m build` + `twine check`), frontend (`eslint`, `tsc --noEmit`, `vitest` 22 passed, `next build`, `npm audit` 0 vulns).
+
 *Report generated: 2026-12-12*
-*Next update: After each major stage completion*
+*Last updated: 2026-12-14 (Container security remediation & local CI re-verification)*
