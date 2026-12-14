@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
-from langchain_core.callbacks import BaseCallbackHandler
+try:
+    from langchain_core.callbacks import BaseCallbackHandler
+except ImportError:  # optional integration; langchain-core not installed
+    BaseCallbackHandler = object  # type: ignore[assignment,misc]
 
 from agent_reliability import Client, Trace
 

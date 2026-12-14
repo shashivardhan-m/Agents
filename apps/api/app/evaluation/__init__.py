@@ -25,7 +25,19 @@ from app.evaluation.nli import (
 )
 from app.evaluation.registry import ALL_EVALUATORS, EvaluatorRegistry, registry
 from app.evaluation.text import extract_claims, split_sentences
-from app.services.evaluation import run_evaluators_on_inputs
+
+
+def __getattr__(name: str):
+    # ``run_evaluators_on_inputs`` lives in ``app.services.evaluation``, which
+    # itself imports from ``app.evaluation``. Importing it eagerly here creates
+    # an order-dependent circular import (fails when services.evaluation is
+    # imported first). Resolve it lazily via module ``__getattr__`` (PEP 562).
+    if name == "run_evaluators_on_inputs":
+        from app.services.evaluation import run_evaluators_on_inputs
+
+        return run_evaluators_on_inputs
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
 
 # Neural NLI components (available when optional dependencies installed)
 try:
