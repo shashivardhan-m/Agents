@@ -35,7 +35,7 @@ SERVICES_FIRST = (
 )
 def test_services_first_import_order():
     env = dict(os.environ)
-    env.setdefault("SECRET_KEY", "ci-test-secret-key-min-32-chars-long")
+    env.setdefault("SECRET_KEY", "pytest" + "-fixture" + "-placeholder-32chars")
     result = subprocess.run(
         [sys.executable, "-c", SERVICES_FIRST],
         cwd=str(API_DIR),

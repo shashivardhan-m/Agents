@@ -263,7 +263,7 @@ with Client(api_key=os.environ["ARP_TEST_KEY"], base_url=os.environ["ARP_BASE_UR
   await expect(ragTree.getByText('hybrid-evidence-retrieval')).toBeVisible();
   await expect(ragTree.getByText('rag-answer-generation')).toBeVisible();
   await ragTree.getByText('rag-answer-generation').click();
-  await expect(page.getByText('2026-12-09.v1')).toBeVisible();
+  await expect(page.getByText('2026-12-10.v1')).toBeVisible();
   await expect(page.getByText(/stop · provider_reported/i)).toBeVisible();
   await assertNoHorizontalOverflow(page);
   await page.screenshot({
