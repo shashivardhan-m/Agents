@@ -19,9 +19,7 @@ console = Console()
 
 
 @click.group()
-@click.option(
-    "--config", "-c", type=click.Path(exists=True), help="Path to CLI config file"
-)
+@click.option("--config", "-c", type=click.Path(exists=True), help="Path to CLI config file")
 @click.option("--api-url", envvar="ARP_API_URL", help="API base URL")
 @click.option("--api-key", envvar="ARP_API_KEY", help="API key for authentication")
 @click.option("--org-id", envvar="ARP_ORG_ID", help="Organization ID")

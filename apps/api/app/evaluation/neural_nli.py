@@ -132,7 +132,10 @@ class NeuralNLIEngine:
                 from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
                 self._device = self.config.device or self._detect_device()
-                logger.info(f"Loading neural NLI model on {self._device}: {self.config.model_id}@{self.config.revision}")
+                logger.info(
+                    f"Loading neural NLI model on {self._device}: "
+                    f"{self.config.model_id}@{self.config.revision}"
+                )
 
                 dtype = self._get_torch_dtype()
 
@@ -245,15 +248,14 @@ class NeuralNLIEngine:
 
         elapsed = time.monotonic() - start_time
         if elapsed > self.config.inference_timeout_seconds:
-            logger.warning(f"Neural NLI inference took {elapsed:.2f}s (timeout: {self.config.inference_timeout_seconds}s)")
+            logger.warning(
+                f"Neural NLI inference took {elapsed:.2f}s "
+                f"(timeout: {self.config.inference_timeout_seconds}s)"
+            )
 
         results = []
-        for i, (premise, hypothesis) in enumerate(
-            zip(premises, hypotheses, strict=True)
-        ):
-            prob_dict = {
-                NLI_LABEL_MAP[j]: float(probs[i, j]) for j in range(probs.shape[1])
-            }
+        for i, (premise, hypothesis) in enumerate(zip(premises, hypotheses, strict=True)):
+            prob_dict = {NLI_LABEL_MAP[j]: float(probs[i, j]) for j in range(probs.shape[1])}
             # Determine label from probabilities
             label_idx = int(np.argmax(probs[i]))
             label = NLI_LABEL_MAP[label_idx]
@@ -322,7 +324,10 @@ class NeuralNLIEngine:
                 best = res
             elif res.label == best.label == "entailment" and res.entailment > best.entailment:
                 best = res
-            elif res.label == best.label == "contradiction" and res.contradiction > best.contradiction:
+            elif (
+                res.label == best.label == "contradiction"
+                and res.contradiction > best.contradiction
+            ):
                 best = res
 
         # Aggregate features
@@ -358,6 +363,7 @@ class NeuralNLIEngine:
         try:
             import torch  # noqa: F401  (probe: presence is the check)
             import transformers  # noqa: F401
+
             return True
         except ImportError:
             return False
@@ -375,10 +381,12 @@ class NeuralNLIEngine:
             self._model_info = None
             # Force garbage collection
             import gc
+
             gc.collect()
             if self._device == "cuda":
                 try:
                     import torch
+
                     torch.cuda.empty_cache()
                 except Exception:
                     pass

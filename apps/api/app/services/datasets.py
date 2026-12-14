@@ -249,7 +249,7 @@ class DatasetService:
                 try:
                     items.append(json.loads(line))
                 except json.JSONDecodeError as e:
-                    errors.append(f"Line {i+1}: Invalid JSON - {e}")
+                    errors.append(f"Line {i + 1}: Invalid JSON - {e}")
 
         elif format == "json":
             try:
@@ -280,8 +280,22 @@ class DatasetService:
         # Validate items have required fields
         valid_items = []
         for i, item in enumerate(items):
-            if not any(item.get(f) for f in ["input_text", "input", "question", "expected_output", "expected", "actual_output", "output", "answer"]):
-                errors.append(f"Item {i}: Missing required fields (input_text/expected_output/actual_output)")
+            if not any(
+                item.get(f)
+                for f in [
+                    "input_text",
+                    "input",
+                    "question",
+                    "expected_output",
+                    "expected",
+                    "actual_output",
+                    "output",
+                    "answer",
+                ]
+            ):
+                errors.append(
+                    f"Item {i}: Missing required fields (input_text/expected_output/actual_output)"
+                )
                 continue
             valid_items.append(item)
 
@@ -313,18 +327,20 @@ class DatasetService:
         # Convert to dict
         data = []
         for item in items:
-            data.append({
-                "id": item.id,
-                "external_id": item.external_id,
-                "input_text": item.input_text,
-                "expected_output": item.expected_output,
-                "actual_output": item.actual_output,
-                "context_text": item.context_text,
-                "contexts": item.contexts,
-                "tags": item.tags,
-                "metadata": item.item_metadata,
-                "created_at": item.created_at.isoformat() if item.created_at else None,
-            })
+            data.append(
+                {
+                    "id": item.id,
+                    "external_id": item.external_id,
+                    "input_text": item.input_text,
+                    "expected_output": item.expected_output,
+                    "actual_output": item.actual_output,
+                    "context_text": item.context_text,
+                    "contexts": item.contexts,
+                    "tags": item.tags,
+                    "metadata": item.item_metadata,
+                    "created_at": item.created_at.isoformat() if item.created_at else None,
+                }
+            )
 
         if format == "jsonl":
             lines = [json.dumps(row, ensure_ascii=False) for row in data]
@@ -364,9 +380,9 @@ class DatasetService:
             # Search in input_text, expected_output, actual_output
             query_lower = f"%{query.lower()}%"
             stmt = stmt.where(
-                (DatasetItem.input_text.ilike(query_lower)) |
-                (DatasetItem.expected_output.ilike(query_lower)) |
-                (DatasetItem.actual_output.ilike(query_lower))
+                (DatasetItem.input_text.ilike(query_lower))
+                | (DatasetItem.expected_output.ilike(query_lower))
+                | (DatasetItem.actual_output.ilike(query_lower))
             )
 
         if tags:
@@ -386,11 +402,7 @@ class DatasetService:
                 stmt = stmt.where(DatasetItem.actual_output.is_(None))
 
         total = int(
-            (
-                await self.db.execute(
-                    select(func.count()).select_from(stmt.subquery())
-                )
-            ).scalar_one()
+            (await self.db.execute(select(func.count()).select_from(stmt.subquery()))).scalar_one()
             or 0
         )
 
@@ -405,16 +417,20 @@ class DatasetService:
 
         current_items = []
         for item in items:
-            current_items.append(item_to_hashable({
-                "external_id": item.external_id,
-                "input_text": item.input_text,
-                "expected_output": item.expected_output,
-                "actual_output": item.actual_output,
-                "context_text": item.context_text,
-                "contexts": item.contexts,
-                "tags": item.tags,
-                "metadata": item.item_metadata,
-            }))
+            current_items.append(
+                item_to_hashable(
+                    {
+                        "external_id": item.external_id,
+                        "input_text": item.input_text,
+                        "expected_output": item.expected_output,
+                        "actual_output": item.actual_output,
+                        "context_text": item.context_text,
+                        "contexts": item.contexts,
+                        "tags": item.tags,
+                        "metadata": item.item_metadata,
+                    }
+                )
+            )
 
         current_hash = compute_dataset_hash(current_items)
         return current_hash == ver.content_hash
@@ -444,7 +460,12 @@ class DatasetService:
         for key in common:
             a = map_a[key]
             b = map_b[key]
-            if a.item_metadata != b.item_metadata or a.input_text != b.input_text or a.expected_output != b.expected_output or a.actual_output != b.actual_output:
+            if (
+                a.item_metadata != b.item_metadata
+                or a.input_text != b.input_text
+                or a.expected_output != b.expected_output
+                or a.actual_output != b.actual_output
+            ):
                 modified.append(key)
 
         return {

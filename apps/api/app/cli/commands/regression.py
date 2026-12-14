@@ -39,6 +39,7 @@ def _output_results(config: CLIConfig, data: Any, title: str | None = None) -> N
         console.print_json(json.dumps(data, indent=2, default=str))
     elif config.output_format == "yaml":
         import yaml
+
         console.print(yaml.safe_dump(data, default_flow_style=False))
     else:
         if title:
@@ -92,9 +93,11 @@ def regression_compare(
         with open(path) as f:
             if path.suffix in (".yaml", ".yml"):
                 import yaml
+
                 thresholds = yaml.safe_load(f) or {}
             elif path.suffix == ".json":
                 import json
+
                 thresholds = json.load(f)
 
     payload = {
@@ -129,7 +132,9 @@ def regression_list(ctx: click.Context, limit: int, offset: int) -> None:
 
     with _get_client(config) as client:
         try:
-            response = client.get("/api/v1/regression/comparisons", params={"limit": limit, "offset": offset})
+            response = client.get(
+                "/api/v1/regression/comparisons", params={"limit": limit, "offset": offset}
+            )
             response.raise_for_status()
             data = response.json()
             _output_results(config, data.get("items", []), "Regression Comparisons")

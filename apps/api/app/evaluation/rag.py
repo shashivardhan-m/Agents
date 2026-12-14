@@ -28,12 +28,13 @@ def _get_embedding_model():
     if _embedding_model is None:
         try:
             from sentence_transformers import SentenceTransformer
+
             _embedding_model = SentenceTransformer(_embedding_model_name)
-        except ImportError:
+        except ImportError as e:
             raise RuntimeError(
                 "Semantic relevance requires sentence-transformers. "
                 "Install with: pip install 'agent-reliability-platform-api[neural]'"
-            )
+            ) from e
     return _embedding_model
 
 
@@ -73,7 +74,9 @@ def evaluate_context_precision(
     config: dict[str, Any] | None = None,
     use_semantic: bool = False,
 ) -> EvalOutcome:
-    """Evaluate context precision: fraction of retrieved contexts relevant to the question/expected answer.
+    """Evaluate context precision: fraction of retrieved contexts relevant.
+
+    Relevance is judged against the question/expected answer.
 
     Args:
         use_semantic: If True, use semantic similarity (embeddings) instead of lexical overlap.
@@ -150,10 +153,9 @@ def evaluate_context_recall(
     config: dict[str, Any] | None = None,
     use_semantic: bool = False,
 ) -> EvalOutcome:
-    """Evaluate context recall: coverage of reference-answer content tokens by retrieved contexts."""
+    """Evaluate context recall: coverage of reference-answer content tokens."""
     cfg = _cfg(config, "context_recall")
     threshold = float(cfg.get("pass_threshold", 0.5))
-    semantic_threshold = float(cfg.get("semantic_threshold", 0.3))
     reference = inp.expected_output or inp.context_text or ""
     chunks = inp.evidence_chunks()
     if not reference.strip():
@@ -220,7 +222,6 @@ def evaluate_answer_relevance(
     """Evaluate answer relevance to the input question."""
     cfg = _cfg(config, "answer_relevance")
     threshold = float(cfg.get("pass_threshold", 0.3))
-    semantic_threshold = float(cfg.get("semantic_threshold", 0.3))
     output = inp.output_for_eval()
     if not inp.input_text or not inp.input_text.strip():
         return EvalOutcome(
@@ -264,8 +265,14 @@ def evaluate_answer_relevance(
         score,
         passed,
         verdict,
-        f"Answer relevance vs input: f1={ov.f1:.2f}, recall={ov.recall:.2f}, precision={ov.precision:.2f}.",
-        metrics={"f1": ov.f1, "precision": ov.precision, "recall": ov.recall, "output_words": words},
+        f"Answer relevance vs input: f1={ov.f1:.2f}, recall={ov.recall:.2f}, "
+        f"precision={ov.precision:.2f}.",
+        metrics={
+            "f1": ov.f1,
+            "precision": ov.precision,
+            "recall": ov.recall,
+            "output_words": words,
+        },
     )
 
 
@@ -317,7 +324,8 @@ def evaluate_answer_correctness(
         score,
         passed,
         verdict,
-        f"Answer correctness vs expected: f1={ov.f1:.2f}, precision={ov.precision:.2f}, recall={ov.recall:.2f}.",
+        f"Answer correctness vs expected: f1={ov.f1:.2f}, "
+        f"precision={ov.precision:.2f}, recall={ov.recall:.2f}.",
         metrics={"f1": ov.f1, "precision": ov.precision, "recall": ov.recall},
     )
 
@@ -375,18 +383,21 @@ def evaluate_retrieval_metrics(
             None,
             False,
             "fail",
-            "retrieval_metrics requires expected_output/context_text or relevant_doc_ids in metadata.",
+            "retrieval_metrics requires expected_output/context_text "
+            "or relevant_doc_ids in metadata.",
         )
 
     # Compute relevance of each retrieved chunk
     relevances = []
-    for i, chunk in enumerate(chunks):
+    for chunk in chunks:
         if relevant_ids is not None and isinstance(chunk, dict):
             chunk_id = chunk.get("id") or chunk.get("doc_id")
             is_relevant = chunk_id in relevant_ids if chunk_id else False
         elif use_semantic:
             try:
-                sim = _semantic_similarity(reference, chunk if isinstance(chunk, str) else str(chunk))
+                sim = _semantic_similarity(
+                    reference, chunk if isinstance(chunk, str) else str(chunk)
+                )
                 is_relevant = sim >= semantic_threshold
             except RuntimeError:
                 ov = token_overlap(reference, chunk if isinstance(chunk, str) else str(chunk))
@@ -437,7 +448,8 @@ def evaluate_retrieval_metrics(
         score,
         passed,
         verdict,
-        "Retrieval metrics: " + ", ".join(f"recall@{k}={metrics.get(f'recall@{k}', 0):.3f}" for k in k_values),
+        "Retrieval metrics: "
+        + ", ".join(f"recall@{k}={metrics.get(f'recall@{k}', 0):.3f}" for k in k_values),
         evidence={"relevances": relevances, "k_values": k_values},
         metrics=metrics,
     )
@@ -459,12 +471,11 @@ def evaluate_citation_correctness(
     chunks = inp.contexts or []
 
     if not output.strip():
-        return EvalOutcome(
-            "citation_correctness", 0.0, False, "fail", "Answer is empty."
-        )
+        return EvalOutcome("citation_correctness", 0.0, False, "fail", "Answer is empty.")
 
     # Extract citations from output (simple pattern: [1], [2], etc. or doc_id)
     import re
+
     citation_pattern = r"\[([^\]]+)\]"
     citations = re.findall(citation_pattern, output)
 
@@ -523,15 +534,13 @@ def evaluate_citation_completeness(
     cfg = _cfg(config, "citation_completeness")
     threshold = float(cfg.get("pass_threshold", 0.7))
     output = inp.output_for_eval()
-    chunks = inp.evidence_chunks()
 
     if not output.strip():
-        return EvalOutcome(
-            "citation_completeness", 0.0, False, "fail", "Answer is empty."
-        )
+        return EvalOutcome("citation_completeness", 0.0, False, "fail", "Answer is empty.")
 
     # Extract claims from output
     from app.evaluation.text import extract_claims
+
     claims = extract_claims(output)
 
     if not claims:
@@ -545,6 +554,7 @@ def evaluate_citation_completeness(
 
     # Extract citations
     import re
+
     citation_pattern = r"\[([^\]]+)\]"
     citations = re.findall(citation_pattern, output)
 
@@ -556,7 +566,7 @@ def evaluate_citation_completeness(
         claim_pos = output.find(claim)
         if claim_pos >= 0:
             # Check if there's a citation within 100 chars after the claim
-            after_claim = output[claim_pos:claim_pos + len(claim) + 100]
+            after_claim = output[claim_pos : claim_pos + len(claim) + 100]
             if re.search(citation_pattern, after_claim):
                 cited_claims += 1
 
@@ -612,13 +622,16 @@ def evaluate_abstention_quality(
     ]
 
     import re
+
     is_abstention = any(re.search(p, output, re.IGNORECASE) for p in abstention_patterns)
 
     # If there's an expected output, check if abstention was appropriate
     expected = inp.expected_output
     if expected and expected.strip():
         # If expected is also an abstention, then abstention is correct
-        expected_abstention = any(re.search(p, expected, re.IGNORECASE) for p in abstention_patterns)
+        expected_abstention = any(
+            re.search(p, expected, re.IGNORECASE) for p in abstention_patterns
+        )
         score = 1.0 if (is_abstention == expected_abstention) else 0.0
         rationale = f"Abstention {'matches' if score == 1.0 else 'mismatches'} expected behavior."
     else:
@@ -643,33 +656,49 @@ def evaluate_abstention_quality(
 
 
 # Registry functions for backward compatibility
-def evaluate_context_precision_lexical(inp: EvalInput, config: dict[str, Any] | None = None) -> EvalOutcome:
+def evaluate_context_precision_lexical(
+    inp: EvalInput, config: dict[str, Any] | None = None
+) -> EvalOutcome:
     return evaluate_context_precision(inp, config, use_semantic=False)
 
 
-def evaluate_context_recall_lexical(inp: EvalInput, config: dict[str, Any] | None = None) -> EvalOutcome:
+def evaluate_context_recall_lexical(
+    inp: EvalInput, config: dict[str, Any] | None = None
+) -> EvalOutcome:
     return evaluate_context_recall(inp, config, use_semantic=False)
 
 
-def evaluate_answer_relevance_lexical(inp: EvalInput, config: dict[str, Any] | None = None) -> EvalOutcome:
+def evaluate_answer_relevance_lexical(
+    inp: EvalInput, config: dict[str, Any] | None = None
+) -> EvalOutcome:
     return evaluate_answer_relevance(inp, config, use_semantic=False)
 
 
-def evaluate_context_precision_semantic(inp: EvalInput, config: dict[str, Any] | None = None) -> EvalOutcome:
+def evaluate_context_precision_semantic(
+    inp: EvalInput, config: dict[str, Any] | None = None
+) -> EvalOutcome:
     return evaluate_context_precision(inp, config, use_semantic=True)
 
 
-def evaluate_context_recall_semantic(inp: EvalInput, config: dict[str, Any] | None = None) -> EvalOutcome:
+def evaluate_context_recall_semantic(
+    inp: EvalInput, config: dict[str, Any] | None = None
+) -> EvalOutcome:
     return evaluate_context_recall(inp, config, use_semantic=True)
 
 
-def evaluate_answer_relevance_semantic(inp: EvalInput, config: dict[str, Any] | None = None) -> EvalOutcome:
+def evaluate_answer_relevance_semantic(
+    inp: EvalInput, config: dict[str, Any] | None = None
+) -> EvalOutcome:
     return evaluate_answer_relevance(inp, config, use_semantic=True)
 
 
-def evaluate_answer_correctness_lexical(inp: EvalInput, config: dict[str, Any] | None = None) -> EvalOutcome:
+def evaluate_answer_correctness_lexical(
+    inp: EvalInput, config: dict[str, Any] | None = None
+) -> EvalOutcome:
     return evaluate_answer_correctness(inp, config, use_semantic=False)
 
 
-def evaluate_answer_correctness_semantic(inp: EvalInput, config: dict[str, Any] | None = None) -> EvalOutcome:
+def evaluate_answer_correctness_semantic(
+    inp: EvalInput, config: dict[str, Any] | None = None
+) -> EvalOutcome:
     return evaluate_answer_correctness(inp, config, use_semantic=True)

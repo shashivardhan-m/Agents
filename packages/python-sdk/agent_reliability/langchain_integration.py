@@ -10,9 +10,9 @@ from agent_reliability import Client, Trace
 class LangChainTracingHandler(BaseCallbackHandler):
     """Captures LLM calls and chain events."""
 
-    def __init__(self, client: Client | None = None,
-                 project_id: str | None = None,
-                 name: str = "workflow"):
+    def __init__(
+        self, client: Client | None = None, project_id: str | None = None, name: str = "workflow"
+    ):
         self.client = client or Client(api_key="", base_url="http://localhost:8000")
         self.project_id = project_id
         self.name = name
@@ -42,6 +42,5 @@ class LangChainTracingHandler(BaseCallbackHandler):
 
     def on_llm_error(self, error: str = "", **kwargs):
         if self._span:
-            self._span.set_error(error_type="llm_error",
-                               sanitized_error=error[:500])
+            self._span.set_error(error_type="llm_error", sanitized_error=error[:500])
             self._span = None

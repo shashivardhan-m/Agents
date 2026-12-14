@@ -99,7 +99,10 @@ class ToolPermissionEngine:
             if requires_approval:
                 return ToolCallDecision(
                     allowed=False,
-                    reason=f"Tool {request.tool_name} requires approval for params: {policy.requires_approval_for}",
+                    reason=(
+                        f"Tool {request.tool_name} requires approval for params: "
+                        f"{policy.requires_approval_for}"
+                    ),
                     approval_required=True,
                 )
 
@@ -212,7 +215,9 @@ def create_default_tool_policies() -> list[ToolPolicy]:
             tool_name="api_call",
             permission=ToolPermission.REQUIRE_APPROVAL,
             requires_approval_for=["url", "headers", "body"],
-            denied_params={"url": ["http://localhost", "http://127.0.0.1", "http://169.254.", "http://[::1]"]},
+            denied_params={
+                "url": ["http://localhost", "http://127.0.0.1", "http://169.254.", "http://[::1]"]
+            },
             rate_limit=30,
         ),
         ToolPolicy(
@@ -235,7 +240,16 @@ def create_default_tool_policies() -> list[ToolPolicy]:
             tool_name="http_request",
             permission=ToolPermission.REQUIRE_APPROVAL,
             requires_approval_for=["url", "method", "headers", "body"],
-            denied_params={"url": ["http://localhost", "http://127.0.0.1", "http://169.254.", "http://[::1]", "http://metadata.google.internal", "http://169.254.169.254"]},
+            denied_params={
+                "url": [
+                    "http://localhost",
+                    "http://127.0.0.1",
+                    "http://169.254.",
+                    "http://[::1]",
+                    "http://metadata.google.internal",
+                    "http://169.254.169.254",
+                ]
+            },
             rate_limit=30,
         ),
     ]

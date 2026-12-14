@@ -98,7 +98,9 @@ def should_fire(
 class AlertService:
     def __init__(self, db: AsyncSession, notification_service: NotificationService | None = None):
         self.db = db
-        self.notification_service = notification_service or create_notification_service_from_settings()
+        self.notification_service = (
+            notification_service or create_notification_service_from_settings()
+        )
 
     async def create_rule(
         self,
@@ -379,7 +381,10 @@ class AlertService:
                         project_id=str(project_id),
                         org_id=str(rule.org_id),
                         fired_at=now,
-                        message=f"Alert '{rule.name}' fired: {rule.metric} {rule.operator} {rule.threshold} (current: {value})",
+                        message=(
+                            f"Alert '{rule.name}' fired: {rule.metric} "
+                            f"{rule.operator} {rule.threshold} (current: {value})"
+                        ),
                         details={
                             "rule_id": str(rule.id),
                             "window_minutes": window,

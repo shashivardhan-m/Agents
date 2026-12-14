@@ -40,6 +40,7 @@ def _output_results(config: CLIConfig, data: Any, title: str | None = None) -> N
         console.print_json(json.dumps(data, indent=2, default=str))
     elif config.output_format == "yaml":
         import yaml
+
         console.print(yaml.safe_dump(data, default_flow_style=False))
     else:
         if title:
@@ -72,7 +73,11 @@ def dataset_group() -> None:
 @dataset_group.command(name="create")
 @click.option("--name", required=True, help="Dataset name")
 @click.option("--description", help="Dataset description")
-@click.option("--kind", default="evaluation", type=click.Choice(["evaluation", "regression", "golden", "custom"]))
+@click.option(
+    "--kind",
+    default="evaluation",
+    type=click.Choice(["evaluation", "regression", "golden", "custom"]),
+)
 @click.pass_context
 def dataset_create(ctx: click.Context, name: str, description: str | None, kind: str) -> None:
     """Create a new dataset."""
@@ -160,8 +165,19 @@ def dataset_versions(ctx: click.Context, dataset_id: str) -> None:
 
 @dataset_group.command(name="import")
 @click.argument("dataset_id")
-@click.option("--file", "file_path", required=True, type=click.Path(exists=True), help="Input file (CSV/JSON/JSONL)")
-@click.option("--format", "file_format", type=click.Choice(["csv", "json", "jsonl"]), help="File format (auto-detected from extension)")
+@click.option(
+    "--file",
+    "file_path",
+    required=True,
+    type=click.Path(exists=True),
+    help="Input file (CSV/JSON/JSONL)",
+)
+@click.option(
+    "--format",
+    "file_format",
+    type=click.Choice(["csv", "json", "jsonl"]),
+    help="File format (auto-detected from extension)",
+)
 @click.option("--external-id-field", default="external_id", help="Field name for external ID")
 @click.option("--max-items", default=10000, help="Maximum items to import")
 @click.option("--wait/--no-wait", default=True)
@@ -240,7 +256,9 @@ def dataset_import(
 
 @dataset_group.command(name="export")
 @click.argument("version_id")
-@click.option("--format", "export_format", default="jsonl", type=click.Choice(["csv", "json", "jsonl"]))
+@click.option(
+    "--format", "export_format", default="jsonl", type=click.Choice(["csv", "json", "jsonl"])
+)
 @click.option("--output", "-o", type=click.Path(), help="Output file path")
 @click.option("--limit", type=int, help="Limit number of items")
 @click.pass_context
@@ -382,7 +400,9 @@ def dataset_diff(ctx: click.Context, version_a_id: str, version_b_id: str) -> No
 @click.option("--trace-id", required=True, help="Trace ID")
 @click.option("--dataset-name", required=True, help="Name for new dataset")
 @click.option("--dataset-description", help="Dataset description")
-@click.option("--include-spans", multiple=True, help="Span types to include (llm, tool, retrieval, etc.)")
+@click.option(
+    "--include-spans", multiple=True, help="Span types to include (llm, tool, retrieval, etc.)"
+)
 @click.pass_context
 def dataset_from_trace(
     ctx: click.Context,

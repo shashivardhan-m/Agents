@@ -56,6 +56,7 @@ METADATA_IPS = [
 
 class SSRFError(Exception):
     """Raised when SSRF protection blocks a request."""
+
     pass
 
 
@@ -77,9 +78,9 @@ def validate_url_for_ssrf(url: str, allow_private: bool = False) -> None:
     try:
         # Get all IPs for the hostname
         infos = socket.getaddrinfo(hostname, None)
-        ips = set(info[4][0] for info in infos)
-    except socket.gaierror:
-        raise SSRFError(f"Could not resolve hostname: {hostname}")
+        ips = {info[4][0] for info in infos}
+    except socket.gaierror as e:
+        raise SSRFError(f"Could not resolve hostname: {hostname}") from e
 
     if not allow_private:
         for ip_str in ips:
@@ -121,6 +122,7 @@ class WebhookConfig:
             headers["X-Signature"] = f"sha256={signature}"
         elif self.auth_type == WebhookAuthType.BASIC_AUTH and self.username and self.password:
             import base64
+
             credentials = base64.b64encode(f"{self.username}:{self.password}".encode()).decode()
             headers["Authorization"] = f"Basic {credentials}"
 
@@ -150,6 +152,7 @@ class EmailConfig:
 
 class NotificationPayload(BaseModel):
     """Standard notification payload."""
+
     alert_id: str
     alert_name: str
     severity: str
@@ -208,7 +211,9 @@ class NotificationService:
         headers = config.prepare_headers(json_payload)
 
         try:
-            async with httpx.AsyncClient(timeout=config.timeout, verify=config.verify_ssl) as client:
+            async with httpx.AsyncClient(
+                timeout=config.timeout, verify=config.verify_ssl
+            ) as client:
                 response = await client.post(
                     config.url,
                     content=json_payload,
@@ -217,7 +222,11 @@ class NotificationService:
                 response.raise_for_status()
                 return {"success": True, "status_code": response.status_code}
         except httpx.HTTPStatusError as e:
-            return {"success": False, "error": f"HTTP {e.response.status_code}", "details": e.response.text}
+            return {
+                "success": False,
+                "error": f"HTTP {e.response.status_code}",
+                "details": e.response.text,
+            }
         except httpx.RequestError as e:
             return {"success": False, "error": f"Request failed: {e}"}
 
@@ -258,7 +267,11 @@ class NotificationService:
                         {"title": "Severity", "value": payload.severity.upper(), "short": True},
                         {"title": "Metric", "value": payload.metric, "short": True},
                         {"title": "Value", "value": str(payload.value), "short": True},
-                        {"title": "Threshold", "value": f"{payload.operator} {payload.threshold}", "short": True},
+                        {
+                            "title": "Threshold",
+                            "value": f"{payload.operator} {payload.threshold}",
+                            "short": True,
+                        },
                         {"title": "Project", "value": payload.project_id, "short": True},
                         {"title": "Fired At", "value": payload.fired_at.isoformat(), "short": True},
                     ],
@@ -281,7 +294,11 @@ class NotificationService:
                 response.raise_for_status()
                 return {"success": True, "status_code": response.status_code}
         except httpx.HTTPStatusError as e:
-            return {"success": False, "error": f"HTTP {e.response.status_code}", "details": e.response.text}
+            return {
+                "success": False,
+                "error": f"HTTP {e.response.status_code}",
+                "details": e.response.text,
+            }
         except httpx.RequestError as e:
             return {"success": False, "error": f"Request failed: {e}"}
 
@@ -324,10 +341,18 @@ Details:
 
         try:
             if self.email_config.use_tls:
-                server = smtplib.SMTP(self.email_config.smtp_host, self.email_config.smtp_port, timeout=self.email_config.timeout)
+                server = smtplib.SMTP(
+                    self.email_config.smtp_host,
+                    self.email_config.smtp_port,
+                    timeout=self.email_config.timeout,
+                )
                 server.starttls()
             else:
-                server = smtplib.SMTP_SSL(self.email_config.smtp_host, self.email_config.smtp_port, timeout=self.email_config.timeout)
+                server = smtplib.SMTP_SSL(
+                    self.email_config.smtp_host,
+                    self.email_config.smtp_port,
+                    timeout=self.email_config.timeout,
+                )
 
             server.login(self.email_config.username, self.email_config.password)
             server.send_message(msg)
@@ -362,7 +387,10 @@ Details:
                 # In-app notifications are handled by the API (creating AlertIncident)
                 results["in_app"] = {"success": True, "note": "In-app notification created via API"}
             else:
-                results[channel_name or channel_type] = {"success": False, "error": "Unknown channel type"}
+                results[channel_name or channel_type] = {
+                    "success": False,
+                    "error": "Unknown channel type",
+                }
 
         return {
             "alert_id": payload.alert_id,
@@ -389,13 +417,15 @@ class LocalTestReceiver:
             except Exception:
                 body = await request.text()
 
-            self.received.append({
-                "timestamp": datetime.now(UTC).isoformat(),
-                "headers": dict(request.headers),
-                "body": body,
-                "method": request.method,
-                "path": request.path,
-            })
+            self.received.append(
+                {
+                    "timestamp": datetime.now(UTC).isoformat(),
+                    "headers": dict(request.headers),
+                    "body": body,
+                    "method": request.method,
+                    "path": request.path,
+                }
+            )
             return web.json_response({"status": "received", "count": len(self.received)})
 
         app = web.Application()

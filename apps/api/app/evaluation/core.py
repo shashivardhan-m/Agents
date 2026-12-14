@@ -48,16 +48,44 @@ def _confidence_interval(
     else:
         # Simple t-distribution approximation
         # For 95% CI: 0.025 tail on each side
-        t_vals = {2: 12.71, 3: 4.30, 4: 3.18, 5: 2.78, 6: 2.57, 7: 2.45, 8: 2.36, 9: 2.31, 10: 2.26,
-                  11: 2.23, 12: 2.20, 13: 2.18, 14: 2.16, 15: 2.14, 16: 2.13, 17: 2.12, 18: 2.11,
-                  19: 2.10, 20: 2.09, 21: 2.08, 22: 2.07, 23: 2.07, 24: 2.06, 25: 2.06, 26: 2.06,
-                  27: 2.05, 28: 2.05, 29: 2.05}
+        t_vals = {
+            2: 12.71,
+            3: 4.30,
+            4: 3.18,
+            5: 2.78,
+            6: 2.57,
+            7: 2.45,
+            8: 2.36,
+            9: 2.31,
+            10: 2.26,
+            11: 2.23,
+            12: 2.20,
+            13: 2.18,
+            14: 2.16,
+            15: 2.14,
+            16: 2.13,
+            17: 2.12,
+            18: 2.11,
+            19: 2.10,
+            20: 2.09,
+            21: 2.08,
+            22: 2.07,
+            23: 2.07,
+            24: 2.06,
+            25: 2.06,
+            26: 2.06,
+            27: 2.05,
+            28: 2.05,
+            29: 2.05,
+        }
         z = t_vals.get(n, 1.96)
     margin = z * (stdev / math.sqrt(n))
     return (mean - margin, mean + margin)
 
 
-def _paired_ci(differences: list[float], confidence: float = 0.95) -> tuple[float | None, float | None]:
+def _paired_ci(
+    differences: list[float], confidence: float = 0.95
+) -> tuple[float | None, float | None]:
     """Paired difference confidence interval."""
     if len(differences) < 2:
         return (None, None)
@@ -109,7 +137,9 @@ class EvalInput:
 class ClaimOutcome:
     claim_text: str
     claim_index: int
-    support_status: str  # supported | unsupported | contradicted | conflicting_evidence | unverifiable
+    support_status: (
+        str  # supported | unsupported | contradicted | conflicting_evidence | unverifiable
+    )
     support_score: float
     nli_label: str | None
     nli_scores: dict[str, float]
@@ -132,6 +162,7 @@ class EvalOutcome:
 @dataclass
 class PairedComparison:
     """Per-example paired comparison between baseline and candidate."""
+
     dataset_item_id: str | None
     input_text: str | None
     baseline_output: str | None
@@ -148,6 +179,7 @@ class PairedComparison:
 @dataclass
 class ExperimentVariantResult:
     """Results for a single experiment variant."""
+
     variant_name: str
     model: str | None
     prompt_version_id: str | None
@@ -188,11 +220,21 @@ def aggregate_outcomes(outcomes: list[EvalOutcome]) -> dict[str, Any]:
     all_scores = [o.score for o in outcomes if o.score is not None]
     all_stdev = _stdev(all_scores)
     claim_total = sum(len(o.claims) for o in outcomes)
-    claim_supported = sum(1 for o in outcomes for c in o.claims if c.support_status == SUPPORT_STATUS_SUPPORTED)
-    claim_contra = sum(1 for o in outcomes for c in o.claims if c.support_status == SUPPORT_STATUS_CONTRADICTED)
-    claim_conflicting = sum(1 for o in outcomes for c in o.claims if c.support_status == SUPPORT_STATUS_CONFLICTING)
-    claim_unverifiable = sum(1 for o in outcomes for c in o.claims if c.support_status == SUPPORT_STATUS_UNVERIFIABLE)
-    claim_unsupported = sum(1 for o in outcomes for c in o.claims if c.support_status == SUPPORT_STATUS_UNSUPPORTED)
+    claim_supported = sum(
+        1 for o in outcomes for c in o.claims if c.support_status == SUPPORT_STATUS_SUPPORTED
+    )
+    claim_contra = sum(
+        1 for o in outcomes for c in o.claims if c.support_status == SUPPORT_STATUS_CONTRADICTED
+    )
+    claim_conflicting = sum(
+        1 for o in outcomes for c in o.claims if c.support_status == SUPPORT_STATUS_CONFLICTING
+    )
+    claim_unverifiable = sum(
+        1 for o in outcomes for c in o.claims if c.support_status == SUPPORT_STATUS_UNVERIFIABLE
+    )
+    claim_unsupported = sum(
+        1 for o in outcomes for c in o.claims if c.support_status == SUPPORT_STATUS_UNSUPPORTED
+    )
     return {
         "evaluators": per,
         "overall": {
@@ -309,7 +351,7 @@ def compare_paired(
 ) -> dict[str, Any]:
     """
     Paired per-example comparison between baseline and candidate.
-    
+
     Returns paired differences, confidence intervals, and statistical significance.
     """
     # Group by dataset_item_id
@@ -319,12 +361,20 @@ def compare_paired(
     for o in baseline_outcomes:
         if o.evaluator_type == evaluator_type:
             # Use a combination of dataset_item_id or trace_id as key
-            key = o.evidence.get("dataset_item_id") or o.evidence.get("trace_id") or f"idx_{len(base_by_item)}"
+            key = (
+                o.evidence.get("dataset_item_id")
+                or o.evidence.get("trace_id")
+                or f"idx_{len(base_by_item)}"
+            )
             base_by_item[key] = o
 
     for o in candidate_outcomes:
         if o.evaluator_type == evaluator_type:
-            key = o.evidence.get("dataset_item_id") or o.evidence.get("trace_id") or f"idx_{len(cand_by_item)}"
+            key = (
+                o.evidence.get("dataset_item_id")
+                or o.evidence.get("trace_id")
+                or f"idx_{len(cand_by_item)}"
+            )
             cand_by_item[key] = o
 
     # Find common items
@@ -362,22 +412,26 @@ def compare_paired(
 
         passed_delta = None
         if base.passed is not None and cand.passed is not None:
-            passed_delta = cand.passed and not base.passed  # True if candidate passed and baseline failed
+            passed_delta = (
+                cand.passed and not base.passed
+            )  # True if candidate passed and baseline failed
             passed_deltas.append(passed_delta)
 
-        paired_results.append(PairedComparison(
-            dataset_item_id=key,
-            input_text=base.evidence.get("input_text"),
-            baseline_output=base.evidence.get("output_text"),
-            candidate_output=cand.evidence.get("output_text"),
-            baseline_score=b_score,
-            candidate_score=c_score,
-            score_delta=score_delta,
-            baseline_passed=base.passed,
-            candidate_passed=cand.passed,
-            passed_delta=passed_delta,
-            evaluator_type=evaluator_type,
-        ))
+        paired_results.append(
+            PairedComparison(
+                dataset_item_id=key,
+                input_text=base.evidence.get("input_text"),
+                baseline_output=base.evidence.get("output_text"),
+                candidate_output=cand.evidence.get("output_text"),
+                baseline_score=b_score,
+                candidate_score=c_score,
+                score_delta=score_delta,
+                baseline_passed=base.passed,
+                candidate_passed=cand.passed,
+                passed_delta=passed_delta,
+                evaluator_type=evaluator_type,
+            )
+        )
 
     # Compute statistics
     mean_delta = _mean(score_deltas) if score_deltas else None
@@ -394,12 +448,14 @@ def compare_paired(
             # For simplicity, use normal approximation for n >= 30
             if len(score_deltas) >= 30:
                 import scipy.stats as stats
+
                 p_value = 2 * (1 - stats.norm.cdf(abs(t_stat)))
             else:
                 # Use t-distribution
                 try:
                     import scipy.stats as stats
-                    p_value = 2 * (1 - stats.t.cdf(abs(t_stat), df=len(score_deltas)-1))
+
+                    p_value = 2 * (1 - stats.t.cdf(abs(t_stat), df=len(score_deltas) - 1))
                 except ImportError:
                     # Without scipy, use simple threshold
                     p_value = 0.05 if abs(t_stat) > 2.0 else 0.1
@@ -416,7 +472,9 @@ def compare_paired(
         "evaluator_type": evaluator_type,
         "paired_count": len(paired_results),
         "mean_delta": round(mean_delta, 6) if mean_delta is not None else None,
-        "delta_ci": {"lower": delta_ci[0], "upper": delta_ci[1]} if delta_ci[0] is not None else None,
+        "delta_ci": {"lower": delta_ci[0], "upper": delta_ci[1]}
+        if delta_ci[0] is not None
+        else None,
         "significant": significant,
         "p_value": round(p_value, 6) if p_value is not None else None,
         "improvements": improvements,
@@ -448,7 +506,7 @@ def compare_experiment_variants(
 ) -> dict[str, Any]:
     """
     Compare multiple experiment variants against a baseline.
-    
+
     Returns aggregate comparison, paired comparisons, and confidence intervals.
     """
     # Find baseline
@@ -466,7 +524,9 @@ def compare_experiment_variants(
             continue
 
         # Aggregate comparison
-        agg_result = compare_aggregates(baseline.aggregate_metrics, variant.aggregate_metrics, thresholds)
+        agg_result = compare_aggregates(
+            baseline.aggregate_metrics, variant.aggregate_metrics, thresholds
+        )
 
         # Paired comparison (requires per-item results)
         paired_results = {}
@@ -486,28 +546,34 @@ def compare_experiment_variants(
                 ):
                     for b_ev in b_item.get("evaluator_results", []):
                         if b_ev.get("evaluator_type") == etype:
-                            base_outcomes.append(EvalOutcome(
-                                evaluator_type=b_ev["evaluator_type"],
-                                score=b_ev.get("score"),
-                                passed=b_ev.get("passed"),
-                                verdict=b_ev.get("verdict"),
-                                rationale=b_ev.get("rationale", ""),
-                                evidence=b_ev.get("evidence", {}),
-                                metrics=b_ev.get("metrics", {}),
-                            ))
+                            base_outcomes.append(
+                                EvalOutcome(
+                                    evaluator_type=b_ev["evaluator_type"],
+                                    score=b_ev.get("score"),
+                                    passed=b_ev.get("passed"),
+                                    verdict=b_ev.get("verdict"),
+                                    rationale=b_ev.get("rationale", ""),
+                                    evidence=b_ev.get("evidence", {}),
+                                    metrics=b_ev.get("metrics", {}),
+                                )
+                            )
                     for c_ev in c_item.get("evaluator_results", []):
                         if c_ev.get("evaluator_type") == etype:
-                            cand_outcomes.append(EvalOutcome(
-                                evaluator_type=c_ev["evaluator_type"],
-                                score=c_ev.get("score"),
-                                passed=c_ev.get("passed"),
-                                verdict=c_ev.get("verdict"),
-                                rationale=c_ev.get("rationale", ""),
-                                evidence=c_ev.get("evidence", {}),
-                                metrics=c_ev.get("metrics", {}),
-                            ))
+                            cand_outcomes.append(
+                                EvalOutcome(
+                                    evaluator_type=c_ev["evaluator_type"],
+                                    score=c_ev.get("score"),
+                                    passed=c_ev.get("passed"),
+                                    verdict=c_ev.get("verdict"),
+                                    rationale=c_ev.get("rationale", ""),
+                                    evidence=c_ev.get("evidence", {}),
+                                    metrics=c_ev.get("metrics", {}),
+                                )
+                            )
                 if base_outcomes and cand_outcomes:
-                    paired_results[etype] = compare_paired(base_outcomes, cand_outcomes, etype, confidence)
+                    paired_results[etype] = compare_paired(
+                        base_outcomes, cand_outcomes, etype, confidence
+                    )
 
         results[variant.variant_name] = {
             "aggregate_comparison": agg_result,

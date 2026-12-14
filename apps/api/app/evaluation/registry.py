@@ -139,7 +139,8 @@ registry.register(
 registry.register(
     EvaluatorSpec(
         "context_precision_semantic",
-        "Fraction of retrieved contexts relevant to the question/expected answer (semantic embeddings).",
+        "Fraction of retrieved contexts relevant to question/expected answer "
+        "(semantic embeddings).",
         ("contexts", "input"),
         "rag",
     ),

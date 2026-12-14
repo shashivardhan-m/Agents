@@ -13,13 +13,16 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
 
-from prometheus_client import Counter, Gauge, Histogram, Info
+from prometheus_client import Counter, Gauge, Histogram
 from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncSession
 
 # Correlation ID context variable
-correlation_id_var: contextvars.ContextVar[str | None] = contextvars.ContextVar("correlation_id", default=None)
-request_id_var: contextvars.ContextVar[str | None] = contextvars.ContextVar("request_id", default=None)
+correlation_id_var: contextvars.ContextVar[str | None] = contextvars.ContextVar(
+    "correlation_id", default=None
+)
+request_id_var: contextvars.ContextVar[str | None] = contextvars.ContextVar(
+    "request_id", default=None
+)
 
 
 def get_correlation_id() -> str | None:
@@ -124,13 +127,25 @@ EXTERNAL_API_DURATION = Histogram(
 )
 
 BUSINESS_METRICS = {
-    "traces_ingested": Counter("traces_ingested_total", "Total traces ingested", ["project_id", "status"]),
-    "spans_ingested": Counter("spans_ingested_total", "Total spans ingested", ["project_id", "span_type"]),
-    "eval_runs_completed": Counter("eval_runs_completed_total", "Completed evaluation runs", ["project_id", "status"]),
-    "experiments_run": Counter("experiments_run_total", "Experiments executed", ["project_id", "status"]),
+    "traces_ingested": Counter(
+        "traces_ingested_total", "Total traces ingested", ["project_id", "status"]
+    ),
+    "spans_ingested": Counter(
+        "spans_ingested_total", "Total spans ingested", ["project_id", "span_type"]
+    ),
+    "eval_runs_completed": Counter(
+        "eval_runs_completed_total", "Completed evaluation runs", ["project_id", "status"]
+    ),
+    "experiments_run": Counter(
+        "experiments_run_total", "Experiments executed", ["project_id", "status"]
+    ),
     "alerts_fired": Counter("alerts_fired_total", "Alerts fired", ["project_id", "severity"]),
-    "guardrail_blocks": Counter("guardrail_blocks_total", "Guardrail blocks", ["project_id", "rule_type"]),
-    "dataset_imports": Counter("dataset_imports_total", "Dataset imports", ["project_id", "status"]),
+    "guardrail_blocks": Counter(
+        "guardrail_blocks_total", "Guardrail blocks", ["project_id", "rule_type"]
+    ),
+    "dataset_imports": Counter(
+        "dataset_imports_total", "Dataset imports", ["project_id", "status"]
+    ),
 }
 
 
@@ -141,7 +156,9 @@ def record_http_request(method: str, endpoint: str, status: int, duration: float
 
 def record_db_query(query_type: str, table: str, duration: float, success: bool) -> None:
     DB_QUERY_DURATION_SECONDS.labels(query_type=query_type, table=table).observe(duration)
-    DB_QUERIES_TOTAL.labels(query_type=query_type, table=table, status="success" if success else "error").inc()
+    DB_QUERIES_TOTAL.labels(
+        query_type=query_type, table=table, status="success" if success else "error"
+    ).inc()
 
 
 def record_eval_run(evaluator_type: str, duration: float, status: str, items: int = 1) -> None:
@@ -206,6 +223,7 @@ class HealthChecker:
             import redis.asyncio as redis
 
             from app.core.config import settings
+
             client = redis.from_url(settings.REDIS_URL, socket_timeout=2, socket_connect_timeout=2)
             await client.ping()
             await client.close()
@@ -229,6 +247,7 @@ class HealthChecker:
         start = time.perf_counter()
         try:
             from app.core.celery_app import celery_app
+
             # Check if workers are responsive
             inspect = celery_app.control.inspect()
             stats = inspect.stats()
@@ -262,6 +281,7 @@ class HealthChecker:
         start = time.perf_counter()
         try:
             import shutil
+
             total, used, free = shutil.disk_usage("/")
             free_pct = (free / total) * 100
             duration = (time.perf_counter() - start) * 1000
@@ -296,6 +316,7 @@ class HealthChecker:
         start = time.perf_counter()
         try:
             import psutil
+
             mem = psutil.virtual_memory()
             duration = (time.perf_counter() - start) * 1000
 
@@ -314,7 +335,11 @@ class HealthChecker:
                 status=status,
                 message=message,
                 duration_ms=duration,
-                details={"used_percent": mem.percent, "available_bytes": mem.available, "total_bytes": mem.total},
+                details={
+                    "used_percent": mem.percent,
+                    "available_bytes": mem.available,
+                    "total_bytes": mem.total,
+                },
             )
         except Exception as e:
             duration = (time.perf_counter() - start) * 1000
@@ -346,11 +371,13 @@ class HealthChecker:
 
         for result in results:
             if isinstance(result, Exception):
-                health_results.append(HealthCheckResult(
-                    name="unknown",
-                    status="unhealthy",
-                    message=f"Check failed with exception: {result}",
-                ))
+                health_results.append(
+                    HealthCheckResult(
+                        name="unknown",
+                        status="unhealthy",
+                        message=f"Check failed with exception: {result}",
+                    )
+                )
                 overall_status = "unhealthy"
             elif isinstance(result, HealthCheckResult):
                 health_results.append(result)
@@ -380,6 +407,7 @@ class StructuredLogger:
 
     def __init__(self, logger_name: str):
         import structlog
+
         self.logger = structlog.get_logger(logger_name)
 
     def _base_fields(self) -> dict[str, Any]:
@@ -425,7 +453,9 @@ async def trace_context(
         yield
     except Exception as e:
         duration = (time.perf_counter() - start) * 1000
-        logger.error(f"Failed {operation_name}", operation=operation_name, error=str(e), duration_ms=duration)
+        logger.error(
+            f"Failed {operation_name}", operation=operation_name, error=str(e), duration_ms=duration
+        )
         raise
     else:
         duration = (time.perf_counter() - start) * 1000

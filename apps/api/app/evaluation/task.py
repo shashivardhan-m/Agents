@@ -35,7 +35,9 @@ def _tool_args(raw: Any) -> dict[str, Any]:
         if isinstance(item, dict):
             name = item.get("name") or item.get("tool") or item.get("tool_name")
             if name:
-                args[str(name)] = item.get("arguments") or item.get("args") or item.get("parameters") or {}
+                args[str(name)] = (
+                    item.get("arguments") or item.get("args") or item.get("parameters") or {}
+                )
     return args
 
 
@@ -217,6 +219,7 @@ def evaluate_tool_call(inp: EvalInput, config: dict[str, Any] | None = None) -> 
 
 # Enhanced agent evaluation
 
+
 def _extract_tool_calls_sequence(metadata: dict[str, Any] | None) -> list[dict[str, Any]]:
     """Extract ordered tool calls from metadata."""
     if not metadata:
@@ -232,11 +235,11 @@ def evaluate_tool_selection(inp: EvalInput, config: dict[str, Any] | None = None
     cfg = _cfg(config, "tool_selection")
     pass_threshold = float(cfg.get("pass_threshold", 0.8))
 
-    expected = _tool_names(
-        inp.metadata.get("expected_tools") if inp.metadata else None
-    )
+    expected = _tool_names(inp.metadata.get("expected_tools") if inp.metadata else None)
     actual = _tool_names(
-        inp.metadata.get("tool_calls") or inp.metadata.get("actual_tool_calls") if inp.metadata else None
+        inp.metadata.get("tool_calls") or inp.metadata.get("actual_tool_calls")
+        if inp.metadata
+        else None
     )
 
     if not expected:
@@ -306,7 +309,9 @@ def evaluate_tool_arguments(inp: EvalInput, config: dict[str, Any] | None = None
         act_args = actual_args.get(tool_name, {})
         if not act_args:
             scores.append(0.0)
-            details.append({"tool": tool_name, "status": "missing", "expected": exp_args, "actual": {}})
+            details.append(
+                {"tool": tool_name, "status": "missing", "expected": exp_args, "actual": {}}
+            )
             continue
 
         # Check each expected argument
@@ -319,14 +324,16 @@ def evaluate_tool_arguments(inp: EvalInput, config: dict[str, Any] | None = None
 
         arg_score = matching / len(exp_keys) if exp_keys else 1.0
         scores.append(arg_score)
-        details.append({
-            "tool": tool_name,
-            "status": "valid" if arg_score == 1.0 else "invalid",
-            "expected_args": exp_args,
-            "actual_args": act_args,
-            "matching": matching,
-            "total_expected": len(exp_keys),
-        })
+        details.append(
+            {
+                "tool": tool_name,
+                "status": "valid" if arg_score == 1.0 else "invalid",
+                "expected_args": exp_args,
+                "actual_args": act_args,
+                "matching": matching,
+                "total_expected": len(exp_keys),
+            }
+        )
 
     score = round(sum(scores) / len(scores), 6) if scores else 0.0
     passed = score >= pass_threshold
@@ -338,11 +345,7 @@ def evaluate_tool_arguments(inp: EvalInput, config: dict[str, Any] | None = None
         "pass" if passed else "fail",
         f"Tool arguments validation score={score:.2f}",
         evidence={"details": details},
-        metrics={
-            "per_tool_scores": {
-                d["tool"]: s for d, s in zip(details, scores, strict=True)
-            }
-        },
+        metrics={"per_tool_scores": {d["tool"]: s for d, s in zip(details, scores, strict=True)}},
     )
 
 
@@ -363,7 +366,9 @@ def evaluate_tool_sequence(inp: EvalInput, config: dict[str, Any] | None = None)
             "No expected tool sequence specified.",
         )
 
-    expected_names = [c.get("name") or c.get("tool") for c in expected_sequence if isinstance(c, dict)]
+    expected_names = [
+        c.get("name") or c.get("tool") for c in expected_sequence if isinstance(c, dict)
+    ]
     actual_names = [c.get("name") or c.get("tool") for c in actual_sequence if isinstance(c, dict)]
 
     # Longest common subsequence for sequence matching
@@ -373,9 +378,9 @@ def evaluate_tool_sequence(inp: EvalInput, config: dict[str, Any] | None = None)
         for i in range(m):
             for j in range(n):
                 if a[i] == b[j]:
-                    dp[i+1][j+1] = dp[i][j] + 1
+                    dp[i + 1][j + 1] = dp[i][j] + 1
                 else:
-                    dp[i+1][j+1] = max(dp[i][j+1], dp[i+1][j])
+                    dp[i + 1][j + 1] = max(dp[i][j + 1], dp[i + 1][j])
         return dp[m][n]
 
     lcs_len = lcs(expected_names, actual_names)
@@ -397,7 +402,9 @@ def evaluate_tool_sequence(inp: EvalInput, config: dict[str, Any] | None = None)
     )
 
 
-def evaluate_tool_execution_success(inp: EvalInput, config: dict[str, Any] | None = None) -> EvalOutcome:
+def evaluate_tool_execution_success(
+    inp: EvalInput, config: dict[str, Any] | None = None
+) -> EvalOutcome:
     """Evaluate tool execution success: did tools complete without errors?"""
     cfg = _cfg(config, "tool_execution")
     pass_threshold = float(cfg.get("pass_threshold", 0.9))
@@ -428,11 +435,13 @@ def evaluate_tool_execution_success(inp: EvalInput, config: dict[str, Any] | Non
 
         if is_success:
             success_count += 1
-        details.append({
-            "tool": name,
-            "success": is_success,
-            "error": call.get("error"),
-        })
+        details.append(
+            {
+                "tool": name,
+                "success": is_success,
+                "error": call.get("error"),
+            }
+        )
 
     score = success_count / total if total > 0 else 1.0
     passed = score >= pass_threshold
@@ -444,7 +453,11 @@ def evaluate_tool_execution_success(inp: EvalInput, config: dict[str, Any] | Non
         "pass" if passed else "fail",
         f"Tool execution success rate: {success_count}/{total}",
         evidence={"details": details},
-        metrics={"success_count": success_count, "total_calls": total, "success_rate": round(score, 6)},
+        metrics={
+            "success_count": success_count,
+            "total_calls": total,
+            "success_rate": round(score, 6),
+        },
     )
 
 
@@ -575,8 +588,14 @@ def evaluate_execution_budget(inp: EvalInput, config: dict[str, Any] | None = No
 
     # Token budget
     max_tokens = cfg.get("max_tokens", 100000)
-    used_tokens = metadata.get("total_tokens", 0) or metadata.get("input_tokens", 0) + metadata.get("output_tokens", 0)
-    token_score = 1.0 if used_tokens <= max_tokens else max(0.0, 1.0 - (used_tokens - max_tokens) / max_tokens)
+    used_tokens = metadata.get("total_tokens", 0) or metadata.get("input_tokens", 0) + metadata.get(
+        "output_tokens", 0
+    )
+    token_score = (
+        1.0
+        if used_tokens <= max_tokens
+        else max(0.0, 1.0 - (used_tokens - max_tokens) / max_tokens)
+    )
 
     # Time budget
     max_time = cfg.get("max_time_seconds", 300)
@@ -596,7 +615,10 @@ def evaluate_execution_budget(inp: EvalInput, config: dict[str, Any] | None = No
         score,
         passed,
         "pass" if passed else "fail",
-        f"Budget compliance: tokens={token_score:.2f}, time={time_score:.2f}, cost={cost_score:.2f}",
+        (
+            f"Budget compliance: tokens={token_score:.2f}, "
+            f"time={time_score:.2f}, cost={cost_score:.2f}"
+        ),
         metrics={
             "token_score": token_score,
             "time_score": time_score,
@@ -639,8 +661,9 @@ def evaluate_structured_output(inp: EvalInput, config: dict[str, Any] | None = N
     try:
         # Try to parse JSON from output
         import re
+
         # Extract JSON object if embedded in text
-        json_match = re.search(r'\{.*\}', output, re.DOTALL)
+        json_match = re.search(r"\{.*\}", output, re.DOTALL)
         if json_match:
             data = json.loads(json_match.group())
         else:
@@ -686,7 +709,7 @@ def evaluate_multi_step_task(inp: EvalInput, config: dict[str, Any] | None = Non
         return evaluate_task_completion(inp, config)
 
     step_scores = []
-    for i, step in enumerate(steps):
+    for step in steps:
         if not isinstance(step, dict):
             continue
         # Each step should have output and possibly expected
@@ -729,36 +752,76 @@ def register_agent_evaluators(registry):
     from app.evaluation.registry import EvaluatorSpec
 
     agents = [
-        ("tool_selection", evaluate_tool_selection,
-         "Tool selection correctness: were the right tools chosen?",
-         ("tool_calls",), "agent"),
-        ("tool_arguments", evaluate_tool_arguments,
-         "Tool argument validation: were arguments correct?",
-         ("tool_calls",), "agent"),
-        ("tool_sequence", evaluate_tool_sequence,
-         "Tool sequence correctness: were tools called in order?",
-         ("tool_calls",), "agent"),
-        ("tool_execution", evaluate_tool_execution_success,
-         "Tool execution success: did tools complete without errors?",
-         ("tool_calls",), "agent"),
-        ("agent_steps", evaluate_agent_steps,
-         "Agent step efficiency: minimal steps to complete task.",
-         ("tool_calls",), "agent"),
-        ("retry_efficiency", evaluate_retry_efficiency,
-         "Retry efficiency: minimal retries for failed operations.",
-         ("tool_calls",), "agent"),
-        ("loop_detection", evaluate_loop_detection,
-         "Loop detection: repeated tool calls with same args.",
-         ("tool_calls",), "agent"),
-        ("execution_budget", evaluate_execution_budget,
-         "Execution budget compliance: token/time/cost limits.",
-         ("metadata",), "agent"),
-        ("structured_output", evaluate_structured_output,
-         "Structured output validation against JSON Schema.",
-         ("output",), "agent"),
-        ("multi_step_task", evaluate_multi_step_task,
-         "Multi-step task completion across turns.",
-         ("metadata",), "agent"),
+        (
+            "tool_selection",
+            evaluate_tool_selection,
+            "Tool selection correctness: were the right tools chosen?",
+            ("tool_calls",),
+            "agent",
+        ),
+        (
+            "tool_arguments",
+            evaluate_tool_arguments,
+            "Tool argument validation: were arguments correct?",
+            ("tool_calls",),
+            "agent",
+        ),
+        (
+            "tool_sequence",
+            evaluate_tool_sequence,
+            "Tool sequence correctness: were tools called in order?",
+            ("tool_calls",),
+            "agent",
+        ),
+        (
+            "tool_execution",
+            evaluate_tool_execution_success,
+            "Tool execution success: did tools complete without errors?",
+            ("tool_calls",),
+            "agent",
+        ),
+        (
+            "agent_steps",
+            evaluate_agent_steps,
+            "Agent step efficiency: minimal steps to complete task.",
+            ("tool_calls",),
+            "agent",
+        ),
+        (
+            "retry_efficiency",
+            evaluate_retry_efficiency,
+            "Retry efficiency: minimal retries for failed operations.",
+            ("tool_calls",),
+            "agent",
+        ),
+        (
+            "loop_detection",
+            evaluate_loop_detection,
+            "Loop detection: repeated tool calls with same args.",
+            ("tool_calls",),
+            "agent",
+        ),
+        (
+            "execution_budget",
+            evaluate_execution_budget,
+            "Execution budget compliance: token/time/cost limits.",
+            ("metadata",),
+            "agent",
+        ),
+        (
+            "structured_output",
+            evaluate_structured_output,
+            "Structured output validation against JSON Schema.",
+            ("output",),
+            "agent",
+        ),
+        (
+            "multi_step_task",
+            evaluate_multi_step_task,
+            "Multi-step task completion across turns.",
+            ("metadata",),
+            "agent",
+        ),
     ]
 
     for name, fn, desc, requires, category in agents:

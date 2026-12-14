@@ -191,15 +191,19 @@ class ExperimentService:
             raise NotFoundError("Evaluation run not found")
         return run
 
-    async def _get_eval_results_for_run(self, project_id: str, eval_run_id: str) -> list[EvalResult]:
+    async def _get_eval_results_for_run(
+        self, project_id: str, eval_run_id: str
+    ) -> list[EvalResult]:
         """Get all EvalResults for a run with related data."""
         rows = (
             (
                 await self.db.execute(
-                    select(EvalResult).where(
+                    select(EvalResult)
+                    .where(
                         EvalResult.eval_run_id == eval_run_id,
                         EvalResult.project_id == str(project_id),
-                    ).order_by(EvalResult.created_at)
+                    )
+                    .order_by(EvalResult.created_at)
                 )
             )
             .scalars()
@@ -207,7 +211,9 @@ class ExperimentService:
         )
         return list(rows)
 
-    async def _build_per_item_results(self, project_id: str, eval_run_id: str) -> list[dict[str, Any]]:
+    async def _build_per_item_results(
+        self, project_id: str, eval_run_id: str
+    ) -> list[dict[str, Any]]:
         """Build per-dataset-item results structure for paired comparison."""
         results = await self._get_eval_results_for_run(project_id, eval_run_id)
 
@@ -221,22 +227,26 @@ class ExperimentService:
         for item_id, item_results in by_item.items():
             evaluator_results = []
             for r in item_results:
-                evaluator_results.append({
-                    "evaluator_type": r.evaluator_type,
-                    "score": r.score,
-                    "passed": r.passed,
-                    "verdict": r.verdict,
-                    "rationale": r.rationale,
-                    "evidence": r.evidence,
-                    "metrics": r.metrics,
-                    "dataset_item_id": r.dataset_item_id,
-                    "trace_id": r.trace_id,
-                    "output_text": r.evidence.get("output_text") if r.evidence else None,
-                })
-            per_item.append({
-                "dataset_item_id": item_id,
-                "evaluator_results": evaluator_results,
-            })
+                evaluator_results.append(
+                    {
+                        "evaluator_type": r.evaluator_type,
+                        "score": r.score,
+                        "passed": r.passed,
+                        "verdict": r.verdict,
+                        "rationale": r.rationale,
+                        "evidence": r.evidence,
+                        "metrics": r.metrics,
+                        "dataset_item_id": r.dataset_item_id,
+                        "trace_id": r.trace_id,
+                        "output_text": r.evidence.get("output_text") if r.evidence else None,
+                    }
+                )
+            per_item.append(
+                {
+                    "dataset_item_id": item_id,
+                    "evaluator_results": evaluator_results,
+                }
+            )
         return per_item
 
     @staticmethod
@@ -325,7 +335,7 @@ class ExperimentService:
     ) -> dict[str, Any]:
         """
         Run an experiment with multiple variants.
-        
+
         Args:
             project_id: Project ID
             org_id: Organization ID
@@ -341,7 +351,7 @@ class ExperimentService:
             baseline_variant_name: Which variant is baseline (defaults to first)
             thresholds: Regression thresholds
             confidence_level: Confidence level for CI
-            
+
         Returns:
             Dict with experiment run IDs, aggregate comparisons, and paired comparisons
         """
@@ -379,14 +389,16 @@ class ExperimentService:
             variants_results = []
             for exp_run, eval_run in zip(experiment_runs, eval_runs, strict=True):
                 per_item = await self._build_per_item_results(project_id, eval_run.id)
-                variants_results.append(ExperimentVariantResult(
-                    variant_name=exp_run.variant_name,
-                    model=exp_run.model,
-                    prompt_version_id=exp_run.prompt_version_id,
-                    eval_run_id=eval_run.id,
-                    aggregate_metrics=eval_run.aggregate_metrics,
-                    per_item_results=per_item,
-                ))
+                variants_results.append(
+                    ExperimentVariantResult(
+                        variant_name=exp_run.variant_name,
+                        model=exp_run.model,
+                        prompt_version_id=exp_run.prompt_version_id,
+                        eval_run_id=eval_run.id,
+                        aggregate_metrics=eval_run.aggregate_metrics,
+                        per_item_results=per_item,
+                    )
+                )
 
             # Compare all variants against baseline
             comparison_result = compare_experiment_variants(
@@ -399,9 +411,15 @@ class ExperimentService:
             # Persist comparisons to experiment runs
             for variant_result in variants_results:
                 if variant_result.variant_name != baseline_variant_name:
-                    comp_data = comparison_result.get("comparisons", {}).get(variant_result.variant_name, {})
+                    comp_data = comparison_result.get("comparisons", {}).get(
+                        variant_result.variant_name, {}
+                    )
                     if "aggregate_comparison" in comp_data:
-                        exp_run = next(r for r in experiment_runs if r.variant_name == variant_result.variant_name)
+                        exp_run = next(
+                            r
+                            for r in experiment_runs
+                            if r.variant_name == variant_result.variant_name
+                        )
                         exp_run.comparison = {
                             "verdict": comp_data["aggregate_comparison"].get("verdict"),
                             "delta_metrics": comp_data["aggregate_comparison"].get("delta_metrics"),
@@ -467,14 +485,16 @@ class ExperimentService:
         for run in completed_runs:
             if run.eval_run_id:
                 per_item = await self._build_per_item_results(project_id, run.eval_run_id)
-                variants_results.append(ExperimentVariantResult(
-                    variant_name=run.variant_name,
-                    model=run.model,
-                    prompt_version_id=run.prompt_version_id,
-                    eval_run_id=run.eval_run_id,
-                    aggregate_metrics=run.metrics,
-                    per_item_results=per_item,
-                ))
+                variants_results.append(
+                    ExperimentVariantResult(
+                        variant_name=run.variant_name,
+                        model=run.model,
+                        prompt_version_id=run.prompt_version_id,
+                        eval_run_id=run.eval_run_id,
+                        aggregate_metrics=run.metrics,
+                        per_item_results=per_item,
+                    )
+                )
 
         if not variants_results:
             return {"error": "No variants with eval results found"}
@@ -483,7 +503,9 @@ class ExperimentService:
         if baseline_name:
             # Find the variant name for baseline
             baseline_run = next((r for r in runs if r.id == baseline_name), None)
-            baseline_variant = baseline_run.variant_name if baseline_run else variants_results[0].variant_name
+            baseline_variant = (
+                baseline_run.variant_name if baseline_run else variants_results[0].variant_name
+            )
         else:
             baseline_variant = variants_results[0].variant_name
 

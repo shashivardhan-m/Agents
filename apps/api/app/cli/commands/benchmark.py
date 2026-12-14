@@ -40,6 +40,7 @@ def _output_results(config: CLIConfig, data: Any, title: str | None = None) -> N
         console.print_json(json.dumps(data, indent=2, default=str))
     elif config.output_format == "yaml":
         import yaml
+
         console.print(yaml.safe_dump(data, default_flow_style=False))
     else:
         if title:
@@ -117,9 +118,11 @@ def benchmark_run(
         with open(path) as f:
             if path.suffix in (".yaml", ".yml"):
                 import yaml
+
                 benchmark_config = yaml.safe_load(f) or {}
             elif path.suffix == ".json":
                 import json
+
                 benchmark_config = json.load(f)
 
     payload = {
@@ -149,6 +152,7 @@ def benchmark_run(
 
                 if wait and result.get("status") == "queued":
                     import time
+
                     while True:
                         time.sleep(5)
                         resp = client.get(f"/api/v1/benchmarks/runs/{run_id}")
@@ -167,6 +171,7 @@ def benchmark_run(
                     with open(out_path, "w") as f:
                         if out_path.suffix in (".yaml", ".yml"):
                             import yaml
+
                             yaml.safe_dump(result, f, default_flow_style=False)
                         else:
                             json.dump(result, f, indent=2, default=str)

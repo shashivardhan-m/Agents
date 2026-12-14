@@ -48,7 +48,6 @@ router = APIRouter()
 # OTLP protobuf imports for type hints
 
 
-
 # OTLP payload models and parsing functions
 
 

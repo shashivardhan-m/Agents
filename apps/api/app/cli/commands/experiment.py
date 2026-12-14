@@ -40,6 +40,7 @@ def _output_results(config: CLIConfig, data: Any, title: str | None = None) -> N
         console.print_json(json.dumps(data, indent=2, default=str))
     elif config.output_format == "yaml":
         import yaml
+
         console.print(yaml.safe_dump(data, default_flow_style=False))
     else:
         if title:
@@ -97,9 +98,11 @@ def experiment_create(
         with open(path) as f:
             if path.suffix in (".yaml", ".yml"):
                 import yaml
+
                 exp_config = yaml.safe_load(f) or {}
             elif path.suffix == ".json":
                 import json
+
                 exp_config = json.load(f)
 
     payload = {
@@ -171,12 +174,19 @@ def experiment_get(ctx: click.Context, experiment_id: str) -> None:
 
 @experiment_group.command(name="run")
 @click.argument("experiment_id")
-@click.option("--variant-config", "-v", multiple=True, type=click.Path(exists=True),
-              help="Variant config file (YAML/JSON). Can be specified multiple times.")
+@click.option(
+    "--variant-config",
+    "-v",
+    multiple=True,
+    type=click.Path(exists=True),
+    help="Variant config file (YAML/JSON). Can be specified multiple times.",
+)
 @click.option("--variant-name", multiple=True, help="Variant names (alternative to config files)")
 @click.option("--variant-model", multiple=True, help="Variant models")
 @click.option("--variant-prompt-version", multiple=True, help="Variant prompt versions")
-@click.option("--evaluators", "-e", multiple=True, default=["grounding", "task_completion"], help="Evaluators")
+@click.option(
+    "--evaluators", "-e", multiple=True, default=["grounding", "task_completion"], help="Evaluators"
+)
 @click.option("--dataset-version-id", help="Dataset version ID (overrides experiment default)")
 @click.option("--baseline-variant", help="Baseline variant name")
 @click.option("--thresholds-file", type=click.Path(exists=True), help="Regression thresholds file")
@@ -212,9 +222,11 @@ def experiment_run(
             with open(path) as f:
                 if path.suffix in (".yaml", ".yml"):
                     import yaml
+
                     variants.append(yaml.safe_load(f) or {})
                 elif path.suffix == ".json":
                     import json
+
                     variants.append(json.load(f))
     elif variant_name:
         # Build from CLI args
@@ -237,9 +249,11 @@ def experiment_run(
         with open(path) as f:
             if path.suffix in (".yaml", ".yml"):
                 import yaml
+
                 thresholds = yaml.safe_load(f) or {}
             elif path.suffix == ".json":
                 import json
+
                 thresholds = json.load(f)
 
     payload = {
@@ -269,7 +283,9 @@ def experiment_run(
                 response.raise_for_status()
                 result = response.json()
 
-                progress.update(task, description=f"Experiment started: {result.get('experiment_id')}")
+                progress.update(
+                    task, description=f"Experiment started: {result.get('experiment_id')}"
+                )
 
                 if wait and result.get("variant_runs"):
                     # Poll for completion
@@ -277,6 +293,7 @@ def experiment_run(
                     pending = [r for r in variant_runs if r.get("status") in ("queued", "running")]
 
                     import time
+
                     while pending:
                         time.sleep(poll_interval)
                         # Check status of pending runs
@@ -285,8 +302,16 @@ def experiment_run(
                             resp.raise_for_status()
                             vr.update(resp.json())
 
-                        pending = [r for r in variant_runs if r.get("status") in ("queued", "running")]
-                        progress.update(task, description=f"Running... {len(variant_runs) - len(pending)}/{len(variant_runs)} completed")
+                        pending = [
+                            r for r in variant_runs if r.get("status") in ("queued", "running")
+                        ]
+                        progress.update(
+                            task,
+                            description=(
+                                f"Running... {len(variant_runs) - len(pending)}"
+                                f"/{len(variant_runs)} completed"
+                            ),
+                        )
 
                     progress.update(task, description="All variants completed")
 
@@ -357,9 +382,11 @@ def experiment_compare(
         with open(path) as f:
             if path.suffix in (".yaml", ".yml"):
                 import yaml
+
                 thresholds = yaml.safe_load(f) or {}
             elif path.suffix == ".json":
                 import json
+
                 thresholds = json.load(f)
         params["thresholds"] = json.dumps(thresholds)
 

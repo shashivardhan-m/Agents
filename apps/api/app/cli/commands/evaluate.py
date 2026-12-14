@@ -40,6 +40,7 @@ def _output_results(config: CLIConfig, data: Any, title: str | None = None) -> N
         console.print_json(json.dumps(data, indent=2, default=str))
     elif config.output_format == "yaml":
         import yaml
+
         console.print(yaml.safe_dump(data, default_flow_style=False))
     else:
         if title:
@@ -73,10 +74,20 @@ def evaluate_group() -> None:
 @evaluate_group.command(name="run")
 @click.option("--dataset-version-id", help="Dataset version ID to evaluate")
 @click.option("--trace-id", help="Trace ID to evaluate")
-@click.option("--evaluators", "-e", multiple=True, default=["grounding", "task_completion"], help="Evaluators to run")
+@click.option(
+    "--evaluators",
+    "-e",
+    multiple=True,
+    default=["grounding", "task_completion"],
+    help="Evaluators to run",
+)
 @click.option("--name", help="Evaluation run name")
-@click.option("--config-file", type=click.Path(exists=True), help="YAML/JSON config file for evaluators")
-@click.option("--inline-file", type=click.Path(exists=True), help="JSON/JSONL file with inline inputs")
+@click.option(
+    "--config-file", type=click.Path(exists=True), help="YAML/JSON config file for evaluators"
+)
+@click.option(
+    "--inline-file", type=click.Path(exists=True), help="JSON/JSONL file with inline inputs"
+)
 @click.option("--wait/--no-wait", default=True, help="Wait for completion")
 @click.option("--poll-interval", default=2, help="Poll interval in seconds")
 @click.pass_context
@@ -95,7 +106,9 @@ def evaluate_run(
     config: CLIConfig = ctx.obj["config"]
 
     if not dataset_version_id and not trace_id and not inline_file:
-        console.print("[red]Error: Must provide --dataset-version-id, --trace-id, or --inline-file[/red]")
+        console.print(
+            "[red]Error: Must provide --dataset-version-id, --trace-id, or --inline-file[/red]"
+        )
         sys.exit(1)
 
     # Load config file if provided
@@ -105,9 +118,11 @@ def evaluate_run(
         with open(path) as f:
             if path.suffix in (".yaml", ".yml"):
                 import yaml
+
                 eval_config = yaml.safe_load(f) or {}
             elif path.suffix == ".json":
                 import json
+
                 eval_config = json.load(f)
 
     # Load inline inputs if provided
@@ -117,12 +132,14 @@ def evaluate_run(
         with open(path) as f:
             if path.suffix == ".jsonl":
                 import json
+
                 for line in f:
                     line = line.strip()
                     if line:
                         inline_inputs.append(json.loads(line))
             elif path.suffix == ".json":
                 import json
+
                 data = json.load(f)
                 if isinstance(data, list):
                     inline_inputs = data
@@ -159,6 +176,7 @@ def evaluate_run(
                 if wait and run.get("status") == "queued":
                     progress.update(task, description="Waiting for completion...")
                     import time
+
                     while True:
                         time.sleep(poll_interval)
                         resp = client.get(f"/api/v1/eval/runs/{run_id}")
@@ -236,7 +254,9 @@ def evaluate_get(ctx: click.Context, run_id: str, include_results: bool) -> None
 @click.option("--limit", default=100, help="Maximum results")
 @click.option("--offset", default=0, help="Offset")
 @click.pass_context
-def evaluate_results(ctx: click.Context, run_id: str, evaluator_type: str | None, limit: int, offset: int) -> None:
+def evaluate_results(
+    ctx: click.Context, run_id: str, evaluator_type: str | None, limit: int, offset: int
+) -> None:
     """Get evaluation results for a run."""
     config: CLIConfig = ctx.obj["config"]
 
@@ -264,7 +284,13 @@ def evaluate_results(ctx: click.Context, run_id: str, evaluator_type: str | None
 @click.option("--name", help="Run name")
 @click.option("--wait/--no-wait", default=True)
 @click.pass_context
-def evaluate_grounding(ctx: click.Context, dataset_version_id: str, evaluators: tuple[str, ...], name: str | None, wait: bool) -> None:
+def evaluate_grounding(
+    ctx: click.Context,
+    dataset_version_id: str,
+    evaluators: tuple[str, ...],
+    name: str | None,
+    wait: bool,
+) -> None:
     """Run grounding/hallucination evaluation on a dataset."""
     config: CLIConfig = ctx.obj["config"]
 
@@ -289,6 +315,7 @@ def evaluate_grounding(ctx: click.Context, dataset_version_id: str, evaluators: 
                 ) as progress:
                     task = progress.add_task("Running grounding evaluation...", total=None)
                     import time
+
                     while True:
                         time.sleep(2)
                         resp = client.get(f"/api/v1/eval/runs/{run['id']}")

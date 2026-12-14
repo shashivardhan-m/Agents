@@ -290,6 +290,7 @@ def get_nli_engine(backend: str = "lexical") -> NLIEngine:
     elif backend == "neural":
         try:
             from app.evaluation.neural_nli import get_neural_nli_engine
+
             return get_neural_nli_engine()
         except ImportError as e:
             raise RuntimeError(
@@ -311,6 +312,7 @@ try:
     from app.evaluation.neural_nli import NeuralNLIEngine as NeuralNLIEngine
     from app.evaluation.neural_nli import clear_neural_nli_cache as clear_neural_nli_cache
     from app.evaluation.neural_nli import get_neural_nli_engine as get_neural_nli_engine
+
     _NEURAL_AVAILABLE = True
 except ImportError:
     _NEURAL_AVAILABLE = False
@@ -329,12 +331,14 @@ __all__ = [
     "ANTONYM_PAIRS",
 ]
 if _NEURAL_AVAILABLE:
-    __all__.extend([
-        "NeuralNLIConfig",
-        "NeuralNLIEngine",
-        "ModelInfo",
-        "get_neural_nli_engine",
-        "clear_neural_nli_cache",
-        "DEFAULT_MODEL_ID",
-        "DEFAULT_REVISION",
-    ])
+    __all__.extend(
+        [
+            "NeuralNLIConfig",
+            "NeuralNLIEngine",
+            "ModelInfo",
+            "get_neural_nli_engine",
+            "clear_neural_nli_cache",
+            "DEFAULT_MODEL_ID",
+            "DEFAULT_REVISION",
+        ]
+    )

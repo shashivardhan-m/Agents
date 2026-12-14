@@ -126,12 +126,21 @@ def _classify_claim_support(
     # Unverifiable: claim makes specific assertions but no relevant evidence exists
     # Heuristic: low overlap AND no entailment AND no contradiction
     # Also consider claim features: numerical/date/quantity claims with no evidence are unverifiable
-    is_specific_claim = claim_features and (claim_features.has_numbers or claim_features.has_dates or claim_features.has_quantities or claim_features.has_entities)
-    if (overlap_f1 < 0.15 and entailment < 0.2 and contradiction < 0.2) or (is_specific_claim and overlap_f1 < 0.3):
+    is_specific_claim = claim_features and (
+        claim_features.has_numbers
+        or claim_features.has_dates
+        or claim_features.has_quantities
+        or claim_features.has_entities
+    )
+    if (overlap_f1 < 0.15 and entailment < 0.2 and contradiction < 0.2) or (
+        is_specific_claim and overlap_f1 < 0.3
+    ):
         return (
             SUPPORT_STATUS_UNVERIFIABLE,
             entailment,
-            f"Claim cannot be verified from available evidence (overlap_f1={overlap_f1:.2f}, entailment={entailment:.2f}, contradiction={contradiction:.2f}).",
+            "Claim cannot be verified from available evidence "
+            f"(overlap_f1={overlap_f1:.2f}, entailment={entailment:.2f}, "
+            f"contradiction={contradiction:.2f}).",
             [best_result.premise] if best_result.premise else [],
         )
 
@@ -139,7 +148,9 @@ def _classify_claim_support(
     return (
         SUPPORT_STATUS_UNSUPPORTED,
         entailment,
-        f"No evidence entails this claim (entailment={entailment:.2f}, neutral={neutral:.2f}, contradiction={contradiction:.2f}); features={best_result.features}.",
+        "No evidence entails this claim "
+        f"(entailment={entailment:.2f}, neutral={neutral:.2f}, "
+        f"contradiction={contradiction:.2f}); features={best_result.features}.",
         [best_result.premise] if best_result.premise else [],
     )
 
@@ -164,7 +175,9 @@ def assess_claims(
     outcomes: list[ClaimOutcome] = []
     for idx, claim in enumerate(claims):
         best = best_nli_for_claim(claim, sentence_evidence, engine=nli_engine)
-        features = claim_features_list[idx] if idx < len(claim_features_list) else analyze_claim(claim)
+        features = (
+            claim_features_list[idx] if idx < len(claim_features_list) else analyze_claim(claim)
+        )
         status, score, rationale, evidence_texts = _classify_claim_support(
             claim, best, sentence_evidence, support_threshold, features, nli_engine
         )
@@ -175,7 +188,9 @@ def assess_claims(
                 support_status=status,
                 support_score=score,
                 nli_label=best.label if best else "neutral",
-                nli_scores=dict(best.scores) if best else {"entailment": 0.0, "neutral": 1.0, "contradiction": 0.0},
+                nli_scores=dict(best.scores)
+                if best
+                else {"entailment": 0.0, "neutral": 1.0, "contradiction": 0.0},
                 evidence_texts=evidence_texts,
                 rationale=rationale,
             )
@@ -194,7 +209,9 @@ def evaluate_grounding(inp: EvalInput, config: dict[str, Any] | None = None) -> 
     pass_threshold = float(cfg.get("pass_threshold", 0.7))
     nli_engine = cfg.get("nli_engine")
     output = inp.output_for_eval()
-    claims = assess_claims(output, inp.evidence_chunks(), support_threshold=support_threshold, nli_engine=nli_engine)
+    claims = assess_claims(
+        output, inp.evidence_chunks(), support_threshold=support_threshold, nli_engine=nli_engine
+    )
     if not claims:
         return EvalOutcome(
             "grounding",
@@ -223,7 +240,9 @@ def evaluate_grounding(inp: EvalInput, config: dict[str, Any] | None = None) -> 
         f"{unsupported} unsupported, {conflicting} conflicting, {unverifiable} unverifiable "
         f"(pass_threshold={pass_threshold}).",
         evidence={
-            "unsupported_claims": [c.claim_text for c in claims if c.support_status != SUPPORT_STATUS_SUPPORTED]
+            "unsupported_claims": [
+                c.claim_text for c in claims if c.support_status != SUPPORT_STATUS_SUPPORTED
+            ]
         },
         metrics={
             "claim_count": len(claims),
@@ -244,7 +263,10 @@ def evaluate_nli(inp: EvalInput, config: dict[str, Any] | None = None) -> EvalOu
     pass_threshold = float(cfg.get("pass_threshold", 0.7))
     nli_engine = cfg.get("nli_engine")
     claims = assess_claims(
-        inp.output_for_eval(), inp.evidence_chunks(), support_threshold=support_threshold, nli_engine=nli_engine
+        inp.output_for_eval(),
+        inp.evidence_chunks(),
+        support_threshold=support_threshold,
+        nli_engine=nli_engine,
     )
     if not claims:
         return EvalOutcome(
@@ -312,6 +334,11 @@ def evaluate_faithfulness(inp: EvalInput, config: dict[str, Any] | None = None) 
         "pass" if passed else "fail",
         f"Faithfulness {score:.2f}: {supported} supported, {contradicted} contradicted, "
         f"{conflicting} conflicting of {len(claims)} claims.",
-        metrics={"claim_count": len(claims), "supported": supported, "contradicted": contradicted, "conflicting": conflicting},
+        metrics={
+            "claim_count": len(claims),
+            "supported": supported,
+            "contradicted": contradicted,
+            "conflicting": conflicting,
+        },
         claims=claims,
     )

@@ -259,15 +259,27 @@ class PricingRegistry:
         # Validate and process default catalog entries for finite pricing values
         for item in entries:
             if not math.isfinite(item.input_price_per_1m):
-                raise ValueError(f"input_price_per_1m must be finite for {item.provider}:{item.model}")
+                raise ValueError(
+                    f"input_price_per_1m must be finite for {item.provider}:{item.model}"
+                )
             if not math.isfinite(item.output_price_per_1m):
-                raise ValueError(f"output_price_per_1m must be finite for {item.provider}:{item.model}")
-            if item.cached_input_price_per_1m is not None and not math.isfinite(item.cached_input_price_per_1m):
-                raise ValueError(f"cached_input_price_per_1m must be finite for {item.provider}:{item.model}")
+                raise ValueError(
+                    f"output_price_per_1m must be finite for {item.provider}:{item.model}"
+                )
+            if item.cached_input_price_per_1m is not None and not math.isfinite(
+                item.cached_input_price_per_1m
+            ):
+                raise ValueError(
+                    f"cached_input_price_per_1m must be finite for {item.provider}:{item.model}"
+                )
             if item.input_price_per_1m < 0:
-                raise ValueError(f"input_price_per_1m must be non-negative for {item.provider}:{item.model}")
+                raise ValueError(
+                    f"input_price_per_1m must be non-negative for {item.provider}:{item.model}"
+                )
             if item.output_price_per_1m < 0:
-                raise ValueError(f"output_price_per_1m must be non-negative for {item.provider}:{item.model}")
+                raise ValueError(
+                    f"output_price_per_1m must be non-negative for {item.provider}:{item.model}"
+                )
 
         for key_str, spec in raw_overrides.items():
             if ":" in key_str:
@@ -472,7 +484,10 @@ class PricingRegistry:
         cost_finite = math.isfinite(cost)
         cost_nonnegative = cost >= 0
         if not cost_finite or not cost_nonnegative:
-            raise PricingUsageError(f"Invalid cost estimate: cost={cost}, finite={cost_finite}, non-negative={cost_nonnegative}")
+            raise PricingUsageError(
+                f"Invalid cost estimate: cost={cost}, finite={cost_finite}, "
+                f"non-negative={cost_nonnegative}"
+            )
 
         return CostEstimate(
             estimated_cost=round(cost, 8),

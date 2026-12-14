@@ -26,10 +26,22 @@ _ENTITY_RE = re.compile(r"\b[A-Z][a-zA-Z0-9_-]{1,30}(?:\s+[A-Z][a-zA-Z0-9_-]{1,3
 
 # Patterns for claim decomposition
 _CONJUNCTION_RE = re.compile(r"\b(and|but|however|although|while|whereas|,)\s+")
-_COMPARATIVE_RE = re.compile(r"\b(more|less|greater|smaller|higher|lower|better|worse|increase|decrease|rise|fall)\b", re.IGNORECASE)
-_NEGATION_RE = re.compile(r"\b(not|no|never|without|cannot|can't|don't|doesn't|didn't|isn't|aren't|wasn't|weren't|won't|none|neither|nor)\b", re.IGNORECASE)
-_DATE_RE = re.compile(r"\b\d{1,2}[/-]\d{1,2}[/-]\d{2,4}\b|\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+\d{1,2},?\s+\d{4}\b|\b\d{4}-\d{2}-\d{2}\b", re.IGNORECASE)
-_QUANTITY_RE = re.compile(r"\b\d+(?:\.\d+)?\s*(?:%|percent|dollars?|euros?|pounds?|USD|EUR|GBP|million|billion|trillion|thousand|K|M|B|T)\b", re.IGNORECASE)
+_COMPARATIVE_RE = re.compile(
+    r"\b(more|less|greater|smaller|higher|lower|better|worse|increase|decrease|rise|fall)\b",
+    re.IGNORECASE,
+)
+_NEGATION_RE = re.compile(
+    r"\b(not|no|never|without|cannot|can't|don't|doesn't|didn't|isn't|aren't|wasn't|weren't|won't|none|neither|nor)\b",
+    re.IGNORECASE,
+)
+_DATE_RE = re.compile(
+    r"\b\d{1,2}[/-]\d{1,2}[/-]\d{2,4}\b|\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+\d{1,2},?\s+\d{4}\b|\b\d{4}-\d{2}-\d{2}\b",
+    re.IGNORECASE,
+)
+_QUANTITY_RE = re.compile(
+    r"\b\d+(?:\.\d+)?\s*(?:%|percent|dollars?|euros?|pounds?|USD|EUR|GBP|million|billion|trillion|thousand|K|M|B|T)\b",
+    re.IGNORECASE,
+)
 
 
 def normalize_text(text: str | None) -> str:
@@ -152,7 +164,9 @@ def decompose_compound_claim(sentence: str) -> list[str]:
     # when followed by a subject (pronoun/noun) + verb
 
     # First, split on semicolons and commas with conjunctions
-    parts = re.split(r";\s*|\s*,\s*(?:and|but|however|although|while|whereas)\s+", sentence, flags=re.IGNORECASE)
+    parts = re.split(
+        r";\s*|\s*,\s*(?:and|but|however|although|while|whereas)\s+", sentence, flags=re.IGNORECASE
+    )
 
     # Further split remaining parts on " and " / " but " when they connect clauses
     # Heuristic: split on " and " or " but " if both sides have at least 3 tokens
@@ -176,6 +190,7 @@ def decompose_compound_claim(sentence: str) -> list[str]:
 @dataclass
 class ClaimFeatures:
     """Extracted features of a claim for evaluation."""
+
     text: str
     has_numbers: bool = False
     has_dates: bool = False

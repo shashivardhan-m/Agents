@@ -40,6 +40,7 @@ def _output_results(config: CLIConfig, data: Any, title: str | None = None) -> N
         console.print_json(json.dumps(data, indent=2, default=str))
     elif config.output_format == "yaml":
         import yaml
+
         console.print(yaml.safe_dump(data, default_flow_style=False))
     else:
         if title:
@@ -139,9 +140,11 @@ def test_run(
         with open(path) as f:
             if path.suffix in (".yaml", ".yml"):
                 import yaml
+
                 test_config = yaml.safe_load(f) or {}
             elif path.suffix == ".json":
                 import json
+
                 test_config = json.load(f)
 
     thresholds = None
@@ -150,9 +153,11 @@ def test_run(
         with open(path) as f:
             if path.suffix in (".yaml", ".yml"):
                 import yaml
+
                 thresholds = yaml.safe_load(f) or {}
             elif path.suffix == ".json":
                 import json
+
                 thresholds = json.load(f)
 
     payload = {
@@ -183,6 +188,7 @@ def test_run(
 
                 if wait and result.get("status") == "queued":
                     import time
+
                     while True:
                         time.sleep(3)
                         resp = client.get(f"/api/v1/tests/runs/{run_id}")
