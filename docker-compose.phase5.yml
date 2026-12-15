@@ -1,0 +1,207 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: arp_p5_postgres
+    environment:
+      POSTGRES_USER: ${P5_POSTGRES_USER:-arp_user}
+      POSTGRES_PASSWORD: ${P5_POSTGRES_PASSWORD:-arp_p5_secret_pass_123}
+      POSTGRES_DB: ${P5_POSTGRES_DB:-arp_db_p5}
+    ports:
+      - "127.0.0.1:35432:5432"
+    volumes:
+      - p5_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: arp_p5_redis
+    command: redis-server --appendonly yes
+    ports:
+      - "127.0.0.1:36379:6379"
+    volumes:
+      - p5_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  migrate:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/api/Dockerfile
+    container_name: arp_p5_migrate
+    environment:
+      APP_ENV: staging
+      DATABASE_URL: postgresql+asyncpg://${P5_POSTGRES_USER:-arp_user}:${P5_POSTGRES_PASSWORD:-arp_p5_secret_pass_123}@postgres:5432/${P5_POSTGRES_DB:-arp_db_p5}
+      POSTGRES_USER: ${P5_POSTGRES_USER:-arp_user}
+      POSTGRES_PASSWORD: ${P5_POSTGRES_PASSWORD:-arp_p5_secret_pass_123}
+      POSTGRES_DB: ${P5_POSTGRES_DB:-arp_db_p5}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      SECRET_KEY: ${P5_SECRET_KEY:-phase5-isolated-staging-secret-key-min-32-chars}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: ["python", "-m", "app.core.migrate"]
+
+  api:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/api/Dockerfile
+    container_name: arp_p5_api
+    environment:
+      APP_ENV: staging
+      DEBUG: "false"
+      REQUIRE_SCHEMA_HEAD_ON_STARTUP: "true"
+      COOKIE_SECURE: "false"
+      ALLOW_PRIVATE_WEBHOOKS: "true"
+      ALLOWED_ORIGINS: http://127.0.0.1:33000,http://localhost:33000
+      DATABASE_URL: postgresql+asyncpg://${P5_POSTGRES_USER:-arp_user}:${P5_POSTGRES_PASSWORD:-arp_p5_secret_pass_123}@postgres:5432/${P5_POSTGRES_DB:-arp_db_p5}
+      POSTGRES_USER: ${P5_POSTGRES_USER:-arp_user}
+      POSTGRES_PASSWORD: ${P5_POSTGRES_PASSWORD:-arp_p5_secret_pass_123}
+      POSTGRES_DB: ${P5_POSTGRES_DB:-arp_db_p5}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      SECRET_KEY: ${P5_SECRET_KEY:-phase5-isolated-staging-secret-key-min-32-chars}
+    ports:
+      - "127.0.0.1:38000:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready')\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+    command: >
+      sh -c "cd /app && uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1 --no-proxy-headers"
+
+  dispatcher:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/worker/Dockerfile
+      args:
+        INSTALL_NEURAL: "false"
+    container_name: arp_p5_dispatcher
+    environment:
+      APP_ENV: staging
+      DATABASE_URL: postgresql+asyncpg://${P5_POSTGRES_USER:-arp_user}:${P5_POSTGRES_PASSWORD:-arp_p5_secret_pass_123}@postgres:5432/${P5_POSTGRES_DB:-arp_db_p5}
+      POSTGRES_USER: ${P5_POSTGRES_USER:-arp_user}
+      POSTGRES_PASSWORD: ${P5_POSTGRES_PASSWORD:-arp_p5_secret_pass_123}
+      POSTGRES_DB: ${P5_POSTGRES_DB:-arp_db_p5}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      SECRET_KEY: ${P5_SECRET_KEY:-phase5-isolated-staging-secret-key-min-32-chars}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "from app.core.redis_client import get_sync_redis; assert get_sync_redis().get('arp:dispatcher:heartbeat') is not None"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    command: ["python", "-m", "app.workers.dispatcher"]
+
+  worker:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/worker/Dockerfile
+      args:
+        INSTALL_NEURAL: "true"
+    container_name: arp_p5_worker
+    environment:
+      APP_ENV: staging
+      ALLOW_PRIVATE_WEBHOOKS: "true"
+      HF_HOME: /home/arp/.cache/huggingface
+      DATABASE_URL: postgresql+asyncpg://${P5_POSTGRES_USER:-arp_user}:${P5_POSTGRES_PASSWORD:-arp_p5_secret_pass_123}@postgres:5432/${P5_POSTGRES_DB:-arp_db_p5}
+      POSTGRES_USER: ${P5_POSTGRES_USER:-arp_user}
+      POSTGRES_PASSWORD: ${P5_POSTGRES_PASSWORD:-arp_p5_secret_pass_123}
+      POSTGRES_DB: ${P5_POSTGRES_DB:-arp_db_p5}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      SECRET_KEY: ${P5_SECRET_KEY:-phase5-isolated-staging-secret-key-min-32-chars}
+    volumes:
+      - ${HOME}/.cache/huggingface:/home/arp/.cache/huggingface
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "from app.core.redis_client import get_sync_redis; assert get_sync_redis().ping()"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    command: >
+      sh -c "cd /app && python -c 'from app.core.migrate import wait_for_schema_head; wait_for_schema_head()' && celery -A app.core.celery_app worker --loglevel=info --concurrency=2 --max-tasks-per-child=500"
+
+  beat:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/worker/Dockerfile
+      args:
+        INSTALL_NEURAL: "false"
+    container_name: arp_p5_beat
+    environment:
+      APP_ENV: staging
+      ALLOW_PRIVATE_WEBHOOKS: "true"
+      DATABASE_URL: postgresql+asyncpg://${P5_POSTGRES_USER:-arp_user}:${P5_POSTGRES_PASSWORD:-arp_p5_secret_pass_123}@postgres:5432/${P5_POSTGRES_DB:-arp_db_p5}
+      POSTGRES_USER: ${P5_POSTGRES_USER:-arp_user}
+      POSTGRES_PASSWORD: ${P5_POSTGRES_PASSWORD:-arp_p5_secret_pass_123}
+      POSTGRES_DB: ${P5_POSTGRES_DB:-arp_db_p5}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      SECRET_KEY: ${P5_SECRET_KEY:-phase5-isolated-staging-secret-key-min-32-chars}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    command: >
+      sh -c "cd /app && python -c 'from app.core.migrate import wait_for_schema_head; wait_for_schema_head()' && celery -A app.core.celery_app beat --loglevel=info --schedule=/tmp/celerybeat-schedule"
+
+  web:
+    build:
+      context: ./apps/web
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: http://127.0.0.1:38000/api/v1
+    container_name: arp_p5_web
+    environment:
+      INTERNAL_API_URL: http://api:8000
+      NEXT_PUBLIC_API_URL: http://127.0.0.1:38000/api/v1
+      COOKIE_SECURE: "false"
+      TRUST_PROXY: "false"
+    ports:
+      - "127.0.0.1:33000:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 8
+      start_period: 15s
+
+volumes:
+  p5_postgres_data:
+  p5_redis_data:

@@ -285,6 +285,16 @@ POST /api/v1/traces/{trace_id}/finalize
 X-API-Key: abc12345
 ```
 
+### Ingest OpenTelemetry Traces (OTLP/HTTP JSON & Protobuf)
+
+```http
+POST /api/v1/traces/otlp
+X-API-Key: abc12345
+Content-Type: application/json # or application/x-protobuf (ExportTraceServiceRequest)
+```
+
+Accepts `resourceSpans`, `scopeSpans`, GenAI semantic conventions (`gen_ai.system`, `gen_ai.request.model`, `gen_ai.usage.*`), span events, and span links. Deterministic UUIDv5 mapping binds 32-hex OTLP trace IDs and 16-hex span IDs across distributed services within the same project while rejecting cross-tenant `trace_id` collisions (`409 Conflict`). Malformed payloads or invalid protobuf wire bytes return `422 Unprocessable Entity`.
+
 ## Analytics
 
 ### Get Project Metrics

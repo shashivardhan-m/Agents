@@ -1,0 +1,85 @@
+{
+  "web_url": "http://127.0.0.1:33000",
+  "api_url": "http://127.0.0.1:38000",
+  "seed_project_id": "6ef88d1e-6106-4257-ae8f-5df037e64d60",
+  "seed_trace_id": "4f7e9405-4fa9-4d3f-b263-163a1d38d1b0",
+  "screenshots_captured": [
+    "alerts.png",
+    "claim-evaluation.png",
+    "dataset-management.png",
+    "execution-graph.png",
+    "experiment-comparison.png",
+    "guardrails.png",
+    "onboarding.png",
+    "overview-dark.png",
+    "overview-light.png",
+    "trace-waterfall-dark.png",
+    "trace-waterfall.png"
+  ],
+  "accessibility_audits": [
+    {
+      "routeName": "overview-light",
+      "overflow": {
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "hasOverflow": false
+      },
+      "violations": [],
+      "passesCount": 26
+    },
+    {
+      "routeName": "trace-waterfall",
+      "overflow": {
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "hasOverflow": false
+      },
+      "violations": [],
+      "passesCount": 27
+    },
+    {
+      "routeName": "claim-evaluation",
+      "overflow": {
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "hasOverflow": false
+      },
+      "violations": [],
+      "passesCount": 25
+    },
+    {
+      "routeName": "guardrails",
+      "overflow": {
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "hasOverflow": false
+      },
+      "violations": [],
+      "passesCount": 23
+    },
+    {
+      "routeName": "onboarding",
+      "overflow": {
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "hasOverflow": false
+      },
+      "violations": [],
+      "passesCount": 24
+    },
+    {
+      "routeName": "overview-dark",
+      "overflow": {
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "hasOverflow": false
+      },
+      "violations": [],
+      "passesCount": 26
+    }
+  ],
+  "responsive_viewports_checked": 30,
+  "responsive_all_no_overflow": true,
+  "keyboard_first_focus": "Skip to main content",
+  "viewer_write_button_disabled": true
+}

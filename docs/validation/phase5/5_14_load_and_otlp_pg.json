@@ -1,0 +1,107 @@
+{
+  "hardware": {
+    "os": "Darwin",
+    "arch": "arm64",
+    "cpus": 8
+  },
+  "otlp_pg_distributed_merge": {
+    "trace_id": "fcdbc621-5461-4a3a-adc0-c7dac3832947",
+    "span_count": 2,
+    "services": [
+      "edge-gateway",
+      "pg-worker"
+    ],
+    "root_span": "edge.dispatch",
+    "child_span": "worker.generate"
+  },
+  "single_key_ingestion": {
+    "requests": 120,
+    "accepted_requests": 120,
+    "accepted_traces": 120,
+    "http_429_count": 0,
+    "http_429_rate": 0.0,
+    "other_errors": 0,
+    "duration_s": 1.08,
+    "accepted_rps": 111.2,
+    "accepted_traces_per_sec": 111.2,
+    "p50_ms": 29.52,
+    "p95_ms": 597.52,
+    "p99_ms": 609.0,
+    "persisted_traces": 120
+  },
+  "multi_key_ingestion": {
+    "requests": 240,
+    "accepted_requests": 240,
+    "accepted_traces": 240,
+    "http_429_count": 0,
+    "http_429_rate": 0.0,
+    "other_errors": 0,
+    "duration_s": 0.88,
+    "accepted_rps": 273.35,
+    "accepted_traces_per_sec": 273.35,
+    "p50_ms": 27.84,
+    "p95_ms": 39.6,
+    "p99_ms": 60.8,
+    "persisted_traces": 240
+  },
+  "batch_ingestion_25": {
+    "requests": 40,
+    "accepted_requests": 40,
+    "accepted_traces": 1000,
+    "http_429_count": 0,
+    "http_429_rate": 0.0,
+    "other_errors": 0,
+    "duration_s": 2.2,
+    "accepted_rps": 18.22,
+    "accepted_traces_per_sec": 455.42,
+    "p50_ms": 207.36,
+    "p95_ms": 301.35,
+    "p99_ms": 302.07,
+    "persisted_traces": 1000
+  },
+  "sustained_multi_key": {
+    "requests": 7663,
+    "accepted_requests": 5954,
+    "accepted_traces": 5954,
+    "http_429_count": 1709,
+    "http_429_rate": 0.223,
+    "other_errors": 0,
+    "duration_s": 90.02,
+    "accepted_rps": 66.14,
+    "accepted_traces_per_sec": 66.14,
+    "p50_ms": 14.56,
+    "p95_ms": 33.56,
+    "p99_ms": 79.88,
+    "persisted_traces": 5954
+  },
+  "docker_stats": {
+    "arp_p5_web": {
+      "cpu": "0.00%",
+      "mem": "54.7MiB / 7.748GiB"
+    },
+    "arp_p5_api": {
+      "cpu": "0.31%",
+      "mem": "124.2MiB / 7.748GiB"
+    },
+    "arp_p5_beat": {
+      "cpu": "0.93%",
+      "mem": "70.93MiB / 7.748GiB"
+    },
+    "arp_p5_worker": {
+      "cpu": "0.52%",
+      "mem": "227.8MiB / 7.748GiB"
+    },
+    "arp_p5_dispatcher": {
+      "cpu": "0.49%",
+      "mem": "93.76MiB / 7.748GiB"
+    },
+    "arp_p5_postgres": {
+      "cpu": "1.01%",
+      "mem": "116.6MiB / 7.748GiB"
+    },
+    "arp_p5_redis": {
+      "cpu": "1.03%",
+      "mem": "14.36MiB / 7.748GiB"
+    }
+  }
+}

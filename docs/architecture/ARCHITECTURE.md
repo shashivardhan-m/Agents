@@ -401,14 +401,15 @@ erDiagram
 
 ---
 
-## Phase 1C Operational Reliability Additions
+## Phase 1C–5 Reliability, Evaluation & Integration Architecture
 
-Phase 1C completes durable asynchronous execution and security hardening without splitting into microservices:
+Phase 1C through Phase 5 extend the modular monolith with durable asynchronous pipelines, AI quality evaluators, and native framework/OTLP ingestion:
 
-1. **Transactional Outbox & Worker Pipeline**: Trace ingestion commits `Trace`, `Span`, `BackgroundJob`, and `OutboxEvent` records in a single PostgreSQL transaction. `OutboxDispatcher` (`FOR UPDATE SKIP LOCKED`) publishes work to Celery (`Redis` broker), and synchronous SQLAlchemy `JobExecutor` computes `TraceProcessingSummary` and `ProjectOperationalSummary` idempotently. Celery Beat schedules abandoned-lease recovery (`recover_abandoned_jobs`), worker heartbeat updates, and retention maintenance.
-2. **Rotating Session Lifecycle**: Short-lived PyJWT access tokens (`15m`, with `sid` + `jti`) pair with hashed opaque refresh tokens in PostgreSQL `user_sessions`, `FOR UPDATE` rotation guards, reuse family revocation, and Redis revocation cache (`arp:revoked_sid:*`).
-3. **Distributed Rate Limiting & Ingestion Guardrails**: Redis Lua sliding-window limiters enforce per-policy limits across auth, ingestion, reads/mutations, analytics, and replay using non-secret derived subjects, while endpoint-specific payload/graph caps bound memory and DB pressure.
-4. **Observability & Audit**: Tenant-scoped immutable `audit_logs`, Prometheus `/api/v1/system/metrics`, separated `/system/health` vs `/system/ready`, and an optional Prometheus + Grafana `--profile monitoring` stack provide runtime telemetry.
+1. **Transactional Outbox & Worker Pipeline**: Trace ingestion commits `Trace`, `Span`, `BackgroundJob`, and `OutboxEvent` records in a single PostgreSQL transaction. `OutboxDispatcher` (`FOR UPDATE SKIP LOCKED`) publishes work to Celery (`Redis` broker), and synchronous SQLAlchemy `JobExecutor` computes summaries, claim-level grounding checks, and experiment runs idempotently. Celery Beat schedules abandoned-lease recovery (`recover_abandoned_jobs`), worker heartbeat updates, and retention maintenance.
+2. **OTLP & Distributed Context Merging**: `POST /api/v1/traces/otlp` accepts OTLP/HTTP JSON (`application/json`) and OTLP/HTTP binary protobuf (`application/x-protobuf`) using a stdlib zero-dependency protobuf decoder (`app/services/otlp.py`), deterministically mapping W3C 16-byte trace IDs and 8-byte span IDs across services inside the same tenant project while preventing cross-tenant collisions (`409`).
+3. **Evaluation & QA-Aware Grounding**: `app/evaluation/` implements lexical baselines, DeBERTa neural NLI (`MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli`), and QA-aware `hybrid_grounding` (`app/evaluation/qa_grounding.py`) separating retrieved-context faithfulness, gold-evidence support, external verification, and unverifiable abstention.
+4. **Rotating Session Lifecycle & Security**: Short-lived PyJWT access tokens (`15m`, with `sid` + `jti`) pair with hashed opaque refresh tokens in PostgreSQL `user_sessions`, `FOR UPDATE` rotation guards, reuse family revocation, Redis revocation cache (`arp:revoked_sid:*`), and guardrail enforcement modes (`monitor`/`warn`/`block`/`redact`).
+5. **Distributed Rate Limiting & Frontend BFF**: Redis Lua sliding-window limiters enforce per-policy limits across auth, ingestion, reads/mutations, analytics, and replay; Next.js 16 proxies browser actions through CSRF-protected BFF routes across the 5-section WCAG 2.2 AA developer console.
 
 ---
 

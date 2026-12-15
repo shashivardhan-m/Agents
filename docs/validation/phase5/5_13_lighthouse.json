@@ -1,0 +1,52 @@
+{
+  "login": {
+    "url": "http://127.0.0.1:33000/login",
+    "performance": 100,
+    "accessibility": 98,
+    "best_practices": 100,
+    "fcp_ms": 616,
+    "lcp_ms": 616,
+    "tbt_ms": 0,
+    "cls": 0
+  },
+  "overview": {
+    "url": "http://127.0.0.1:33000/",
+    "performance": 98,
+    "accessibility": 100,
+    "best_practices": 100,
+    "fcp_ms": 667,
+    "lcp_ms": 1053,
+    "tbt_ms": 0,
+    "cls": 0
+  },
+  "traces": {
+    "url": "http://127.0.0.1:33000/traces",
+    "performance": 98,
+    "accessibility": 100,
+    "best_practices": 100,
+    "fcp_ms": 638,
+    "lcp_ms": 1017,
+    "tbt_ms": 0,
+    "cls": 0
+  },
+  "evaluations": {
+    "url": "http://127.0.0.1:33000/evaluations",
+    "performance": 98,
+    "accessibility": 100,
+    "best_practices": 100,
+    "fcp_ms": 642,
+    "lcp_ms": 1078,
+    "tbt_ms": 14,
+    "cls": 0
+  },
+  "onboarding": {
+    "url": "http://127.0.0.1:33000/onboarding",
+    "performance": 100,
+    "accessibility": 98,
+    "best_practices": 100,
+    "fcp_ms": 678,
+    "lcp_ms": 678,
+    "tbt_ms": 19,
+    "cls": 0
+  }
+}

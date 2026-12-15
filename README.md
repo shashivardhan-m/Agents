@@ -210,15 +210,21 @@ Key environment variables:
 - Redis Lua sliding-window rate limiting across 10 policies plus configurable body, batch, span, depth, and concurrency limits
 - Organization/project RBAC and tenant scoping enforced server-side across traces, analytics, jobs, and immutable audit logs
 
-## Known Limitations (Phase 2+)
+## Known Limitations & Phase 5 Capabilities
 
-- **Live External LLM Provider Verification (`G1`)**: Adapters and an opt-in live test (`tests/live_provider/test_live_llm_execution.py`) are implemented for Groq, OpenAI, Anthropic, Gemini, and Ollama, but live execution against an external provider remains **`BLOCKED`** when no `LLM_API_KEY` or running Ollama server is provisioned in the environment. Note: deterministic fixtures demonstrate integration path but do not constitute live provider verification.
-- AI evaluation engines, prompt experiments, and security/guardrail engines are not yet implemented (reserved in `app/workers/registry.py` for **Phase 2+**)
-- Single-region local Docker Compose configuration without in-app TLS certificates (terminate TLS at your production reverse proxy)
+- **Live External LLM Provider Verification**: Adapters and opt-in live tests (`tests/live_provider/test_live_llm_execution.py`) are implemented for Groq, OpenAI, Anthropic, Gemini, and Ollama, and remain `BLOCKED_DEFERRED` when no live `LLM_API_KEY` is configured in the environment. Deterministic fixtures demonstrate the integration path and never label fixtures as live external calls.
+- **Implemented AI Evaluation, Experiments & Security**: Claim-level grounding (lexical NLI, DeBERTa neural NLI, QA-aware `hybrid_grounding` at `82.8%` held-out HaluEval accuracy), prompt/experiment regression testing, guardrails (`monitor`/`warn`/`block`/`redact`), alerts/webhooks, LangGraph `1.1.6`, CrewAI `1.15.52`, and OTLP/HTTP JSON + binary protobuf (`POST /api/v1/traces/otlp`) are implemented and verified.
+- **Single-Region Deployment**: Local Docker Compose requires TLS termination at an upstream reverse proxy in production environments.
 
 ## Audit, Operations & Status Documentation
 
-- [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) — Current component readiness matrix
+- [PHASE_5_VALIDATION.md](PHASE_5_VALIDATION.md) — Phase 5 AI quality, integration, UI/UX, accessibility, load & CI validation summary
+- [AI_QUALITY_IMPROVEMENT_REPORT.md](AI_QUALITY_IMPROVEMENT_REPORT.md) — Held-out HaluEval, FEVER, SNLI, and MultiNLI evaluation benchmarks
+- [INTEGRATION_VALIDATION_REPORT.md](INTEGRATION_VALIDATION_REPORT.md) — LangGraph, CrewAI, OTLP JSON/protobuf & distributed W3C tracing validation
+- [UI_UX_VALIDATION_REPORT.md](UI_UX_VALIDATION_REPORT.md) & [ACCESSIBILITY_REPORT.md](ACCESSIBILITY_REPORT.md) — Design system, responsive `375..1920px`, & WCAG 2.2 AA (`0` axe violations)
+- [FRONTEND_PERFORMANCE_REPORT.md](FRONTEND_PERFORMANCE_REPORT.md) — Chrome Lighthouse metrics (`Perf 98–100`, `A11y 98–100`)
+- [FEATURE_COMPLETION_MATRIX.md](FEATURE_COMPLETION_MATRIX.md), [TECHNICAL_DEBT.md](TECHNICAL_DEBT.md), [FINAL_VERIFICATION_REPORT.md](FINAL_VERIFICATION_REPORT.md)
+- [docs/integrations/README.md](docs/integrations/README.md) — Integration guides (Plain Python, LangChain, LangGraph, CrewAI, OpenTelemetry OTLP)
 - [PHASE_1A_CLOSURE.md](PHASE_1A_CLOSURE.md) — Phase 1A remediation & regression verification
 - [PHASE_1B_AUDIT.md](PHASE_1B_AUDIT.md) — Phase 1B full-stack frontend audit & evidence
 - [PHASE_1C_AUDIT.md](PHASE_1C_AUDIT.md) — Phase 1C operational reliability, security, load, and failure-recovery audit

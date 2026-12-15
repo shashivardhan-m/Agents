@@ -1,15 +1,12 @@
-# Phase 4 Release Readiness Checklist
+# Phase 5 Release Readiness Checklist
 
-- [x] **4.1** AI evaluation benchmarks executed on 3,000 genuine labeled examples (SNLI, MultiNLI, FEVER, HaluEval, BEIR SciFact, Hermes)
-- [~] **4.2** External LLM provider execution (`BLOCKED_DEFERRED`: no live API keys provisioned)
-- [x] **4.3** Active experiment execution, regression detection, paired CIs & CLI exit codes verified
-- [x] **4.4** Complete 34-step Docker E2E + Chromium Playwright journey verified (zero mocks)
-- [x] **4.5** Controlled infrastructure, job, AI & notification failure injection verified
-- [x] **4.6** Adversarial security validation, Trivy, `pip-audit`, `npm audit`, & Gitleaks (Phase 4 diff) clean
-- [x] **4.7** Performance benchmark completed & neural NLI batching bottleneck resolved (`120.3s` timeout -> `26.78s`)
-- [x] **4.8** PostgreSQL backup & restore DR verified (`0` data loss, `4.108s` RTO)
-- [x] **4.9** Clean-env onboarding & Plain Python + LangChain runtime verified (`human_usability_status: PENDING_INDEPENDENT_HUMAN_FEEDBACK`)
-- [x] **4.10** All `14` confirmed Phase 4 defects (`ARP-P4-001`..`014`, all P0/P1) resolved with regression tests
-- [x] **4.11** Full local CI parity verified (`174` unit/SDK/bench + `20` integration/security + `23` Vitest + `next build` + Playwright + Docker/Trivy)
-- [ ] **4.14** Clean commit, user approval for push, and remote 7/7 GitHub Actions verification
-- [ ] **Phase 5 Gate** Ready to proceed to Phase 5 (UI/UX & production deployment) once commit/push & remote CI pass (`4.2` live provider check remains deferred until credentials are supplied)
+- [x] **5.1** QA-aware `hybrid_grounding` delivered (**`82.8%`** held-out HaluEval accuracy `n=1,000`, `0.8279` F1; FEVER **`77.8%`**; SNLI `91.4%` & MultiNLI `88.6%` preserved)
+- [x] **5.2** Live runtime integrations verified: LangGraph `1.1.6`, CrewAI `1.15.52`, OTLP/HTTP JSON & protobuf (`POST /api/v1/traces/otlp`), 2-service W3C propagation
+- [~] **5.3** Genuine external LLM provider execution (`BLOCKED_DEFERRED`: no live API keys provisioned)
+- [x] **5.4–5.11** Design system, 5-section developer navigation, overview, trace waterfall & execution DAG, claim evaluation, dataset capture/import, experiment comparison, guardrails/alerts/ops, and guided onboarding (`Demo Sandbox`) built and runtime-verified
+- [x] **5.12** Responsive design (`30/30` checks across `375..1920px`, `ARP-P5-002` fixed) & WCAG 2.2 AA accessibility (`0` `@axe-core/playwright` violations across 6 routes, `ARP-P5-003` fixed)
+- [x] **5.13** Frontend Lighthouse performance verified cleanly (`Perf 98–100`, `A11y 98–100`, `BP 100`, `CLS 0`, `TBT <= 19ms`)
+- [~] **5.14** Load testing (`90.02s` sustained multi-key `7,663` reqs / `5,954` persisted / `p95=33.56ms`; full 30-min soak deferred `PARTIAL`) & container/package scans (`0` fixed HIGH/CRITICAL CVEs, `47` unfixed Debian 13 OS CVEs disclosed, `0` pip/npm vulns, `0` leaks in Phase 5 diff)
+- [x] **5.15** Full regression suites (`103` backend unit, `20` PG/Redis integration+security, `76` SDK unit + `4` live framework tests, `25` Vitest, Playwright E2E) & defect fixes (`ARP-P5-001`..`003`) verified
+- [x] **5.16–5.17** All Phase 5 reports, API/SDK/architecture docs, `11` real light/dark screenshots, and 26 acceptance gates documented accurately
+- [ ] **5.18** Commit changes cleanly, obtain explicit push approval, verify remote push, and confirm all 7 GitHub Actions CI jobs pass
