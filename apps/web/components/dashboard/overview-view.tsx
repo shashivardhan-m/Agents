@@ -31,7 +31,15 @@ import {
   formatTimestamp,
   formatTokens,
 } from '@/lib/format';
-import type { ProjectMetrics, TraceProvenance, VolumeResponse } from '@/lib/types';
+import type {
+  AlertIncident,
+  EvalRunListResponse,
+  GuardrailDecision,
+  ProjectMetrics,
+  ProjectOperationsStatus,
+  TraceProvenance,
+  VolumeResponse,
+} from '@/lib/types';
 import { useWorkspace } from '@/lib/workspace-context';
 
 type DatePreset = '1h' | '24h' | '7d' | '30d' | 'custom';
@@ -135,6 +143,42 @@ export function OverviewView() {
       ),
   });
 
+  const evalRunsQuery = useQuery({
+    queryKey: ['overview-eval-runs', activeProject?.id ?? null],
+    enabled: Boolean(activeProject?.id),
+    queryFn: () =>
+      apiRequest<EvalRunListResponse>(
+        proxyPath(`projects/${activeProject!.id}/evaluations/runs?limit=10&offset=0`),
+      ).catch(() => null),
+  });
+
+  const decisionsQuery = useQuery({
+    queryKey: ['overview-guardrail-decisions', activeProject?.id ?? null],
+    enabled: Boolean(activeProject?.id),
+    queryFn: () =>
+      apiRequest<GuardrailDecision[]>(
+        proxyPath(`projects/${activeProject!.id}/guardrails/decisions?limit=25&offset=0`),
+      ).catch(() => []),
+  });
+
+  const alertsQuery = useQuery({
+    queryKey: ['overview-alert-incidents', activeProject?.id ?? null],
+    enabled: Boolean(activeProject?.id),
+    queryFn: () =>
+      apiRequest<AlertIncident[]>(
+        proxyPath(`projects/${activeProject!.id}/alerts/incidents?limit=25&offset=0`),
+      ).catch(() => []),
+  });
+
+  const opsStatusQuery = useQuery({
+    queryKey: ['overview-ops-status', activeProject?.id ?? null],
+    enabled: Boolean(activeProject?.id),
+    queryFn: () =>
+      apiRequest<ProjectOperationsStatus>(
+        proxyPath(`projects/${activeProject!.id}/operations/status`),
+      ).catch(() => null),
+  });
+
   if (orgsLoading || projectsLoading) {
     return <LoadingPanel rows={5} />;
   }
@@ -159,6 +203,24 @@ export function OverviewView() {
   }
 
   const metrics = metricsQuery.data;
+  const evalRuns = evalRunsQuery.data?.data ?? [];
+  const latestCompletedEval = evalRuns.find((r) => r.status === 'succeeded' && r.summary);
+  const evalPassRateRaw = latestCompletedEval?.summary?.pass_rate;
+  const groundingRateRaw = latestCompletedEval?.summary?.grounding_rate;
+  const evalPassDisplay =
+    typeof evalPassRateRaw === 'number' ? formatPercent(evalPassRateRaw) : 'Unknown';
+  const groundingDisplay =
+    typeof groundingRateRaw === 'number' ? formatPercent(groundingRateRaw) : 'Unknown';
+  const decisions = Array.isArray(decisionsQuery.data) ? decisionsQuery.data : [];
+  const blockedOrWarnedCount = decisions.filter(
+    (d) =>
+      d.action_taken === 'block' ||
+      d.action_taken === 'redact' ||
+      d.action_taken === 'warn',
+  ).length;
+  const alertIncidents = Array.isArray(alertsQuery.data) ? alertsQuery.data : [];
+  const activeAlertsCount = alertIncidents.filter((i) => i.status === 'open').length;
+  const opsStatus = opsStatusQuery.data;
 
   return (
     <div className="space-y-5">
@@ -391,7 +453,7 @@ export function OverviewView() {
           </div>
 
           {/* Charts */}
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div id="analytics" className="grid gap-4 lg:grid-cols-2">
             <div className="min-w-0">
               <TraceVolumeChart
                 data={volumeQuery.data?.data ?? []}
@@ -401,6 +463,64 @@ export function OverviewView() {
             <div className="min-w-0">
               <ModelDistributionChart distribution={metrics.model_distribution} />
             </div>
+          </div>
+
+          {/* Quality, Safety & Background Operations Summary (no fabricated zeros) */}
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <Card>
+              <CardHeader className="pb-1.5">
+                <CardDescription>Evaluation Pass Rate</CardDescription>
+                <CardTitle className="text-xl font-semibold tabular-nums">
+                  {evalPassDisplay}
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="text-[11px] text-muted-foreground">
+                {evalRuns.length > 0
+                  ? `${evalRuns.length} recent evaluation run(s)`
+                  : 'Unknown — run an evaluation'}
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader className="pb-1.5">
+                <CardDescription>Grounding Score</CardDescription>
+                <CardTitle className="text-xl font-semibold tabular-nums">
+                  {groundingDisplay}
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="text-[11px] text-muted-foreground">
+                {groundingDisplay !== 'Unknown'
+                  ? 'Latest claim grounding ratio'
+                  : 'Unknown — no claim run recorded'}
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader className="pb-1.5">
+                <CardDescription>Security &amp; Active Alerts</CardDescription>
+                <CardTitle className="text-xl font-semibold tabular-nums">
+                  {decisions.length > 0 || alertIncidents.length > 0
+                    ? `${activeAlertsCount} alert · ${blockedOrWarnedCount} policy`
+                    : 'No events yet'}
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="text-[11px] text-muted-foreground">
+                {decisions.length} guardrail decision(s) recorded
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader className="pb-1.5">
+                <CardDescription>Background Job Health</CardDescription>
+                <CardTitle className="text-xl font-semibold tabular-nums">
+                  {opsStatus
+                    ? `${opsStatus.dead_letter_count} dead-letter / ${opsStatus.pending_outbox_count} outbox`
+                    : 'Unknown'}
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="text-[11px] text-muted-foreground">
+                <Link href="/operations/jobs" className="text-primary hover:underline">
+                  Inspect job queue →
+                </Link>
+              </CardContent>
+            </Card>
           </div>
 
           {/* Recent Failed Executions */}

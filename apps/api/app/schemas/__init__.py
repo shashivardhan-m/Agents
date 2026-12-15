@@ -5,7 +5,7 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+from pydantic import AliasChoices, BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 
 class AccountStatus(StrEnum):
@@ -837,7 +837,10 @@ class DatasetItemResponse(BaseModel):
     context_text: str | None = None
     contexts: list[Any] | None = None
     tags: list[Any] | None = None
-    metadata: dict[str, Any] | None = None
+    metadata: dict[str, Any] | None = Field(
+        default=None,
+        validation_alias=AliasChoices("item_metadata", "metadata"),
+    )
     created_at: datetime
 
 

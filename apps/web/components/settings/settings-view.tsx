@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import Link from 'next/link';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -99,6 +100,15 @@ export function SettingsView() {
   const [newProjDesc, setNewProjDesc] = useState('');
   const [newProjEnv, setNewProjEnv] = useState<Environment>('development');
   const [newProjErr, setNewProjErr] = useState<string | null>(null);
+
+  const membersQuery = useQuery({
+    queryKey: ['org-members', activeOrg?.id ?? null],
+    enabled: Boolean(activeOrg?.id),
+    queryFn: () =>
+      apiRequest<{ id: string; user_id: string; email?: string; name?: string; role: string }[]>(
+        proxyPath(`organizations/${activeOrg!.id}/members`),
+      ).catch(() => []),
+  });
 
   const handleUpdateOrg = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -393,6 +403,44 @@ export function SettingsView() {
               {newProjErr ? <p className="mt-2 text-xs text-destructive">{newProjErr}</p> : null}
             </div>
           ) : null}
+        </CardContent>
+      </Card>
+
+      {/* Team Members (#members) */}
+      <Card id="members">
+        <CardHeader>
+          <CardTitle>Team Members &amp; Roles</CardTitle>
+          <CardDescription>Role-based access permissions in {activeOrg?.name ?? 'organization'}</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-2 text-xs">
+          {Array.isArray(membersQuery.data) && membersQuery.data.length > 0 ? (
+            membersQuery.data.map((m) => (
+              <div key={m.id} className="flex items-center justify-between rounded border px-3 py-2">
+                <span>{m.name || m.email || m.user_id}</span>
+                <Badge variant="secondary" className="capitalize">{m.role}</Badge>
+              </div>
+            ))
+          ) : (
+            <p className="text-muted-foreground">
+              Current member: {user.name || user.email} (role: {activeRole ?? 'member'}).
+            </p>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Usage & Retention (#usage) */}
+      <Card id="usage">
+        <CardHeader>
+          <CardTitle>Usage &amp; Telemetry Retention</CardTitle>
+          <CardDescription>Operational quotas and retention policy configuration</CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span className="text-muted-foreground">
+            Inspect processed traces, backlog counts, rate limiter state, and retention policies per project.
+          </span>
+          <Button asChild size="sm" variant="outline">
+            <Link href="/operations/status">Open Project Status &amp; Retention</Link>
+          </Button>
         </CardContent>
       </Card>
     </div>

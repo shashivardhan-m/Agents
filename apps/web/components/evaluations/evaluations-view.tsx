@@ -1,8 +1,9 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ClipboardCheck, Play, RefreshCw } from 'lucide-react';
+import { ClipboardCheck, Download, Play, RefreshCw } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -25,12 +26,29 @@ function fmtScore(v: number | null | undefined): string {
   return v == null ? '—' : v.toFixed(3);
 }
 
+function classifyLabel(status: string): string {
+  switch (status) {
+    case 'supported':
+      return 'supported';
+    case 'contradicted':
+      return 'contradicted';
+    case 'conflicting_evidence':
+      return 'conflicting evidence';
+    case 'unverifiable':
+      return 'unverifiable';
+    default:
+      return 'unsupported';
+  }
+}
+
 export function EvaluationsView() {
+  const searchParams = useSearchParams();
   const queryClient = useQueryClient();
   const { activeProject, organizations, projects, canWrite, orgsLoading, projectsLoading } = useWorkspace();
   const projectId = activeProject?.id ?? '';
 
   const [selected, setSelected] = useState<string[]>(['grounding', 'faithfulness', 'context_precision', 'task_completion']);
+  const [nliBackend, setNliBackend] = useState<'lexical' | 'neural'>('lexical');
   const [inputText, setInputText] = useState('What is the capital of France?');
   const [outputText, setOutputText] = useState('The capital of France is Paris.');
   const [expectedOutput, setExpectedOutput] = useState('The capital of France is Paris.');
@@ -40,8 +58,10 @@ export function EvaluationsView() {
   const [previewBusy, setPreviewBusy] = useState(false);
 
   const [runDatasetVersionId, setRunDatasetVersionId] = useState('');
-  const [runTraceId, setRunTraceId] = useState('');
+  const [runTraceId, setRunTraceId] = useState(() => searchParams.get('trace_id') ?? '');
   const [runMode, setRunMode] = useState<'inline' | 'queued'>('inline');
+  const [resultFilter, setResultFilter] = useState<'all' | 'pass' | 'fail'>('all');
+  const [resultSort, setResultSort] = useState<'default' | 'score_asc' | 'score_desc'>('default');
   const [runError, setRunError] = useState<string | null>(null);
   const [runNotice, setRunNotice] = useState<string | null>(null);
   const [selectedRunId, setSelectedRunId] = useState<string | null>(null);
@@ -96,6 +116,7 @@ export function EvaluationsView() {
         expected_output: expectedOutput || null,
         context_text: contextText || null,
         evaluator_types: selected,
+        config: { nli_backend: nliBackend, grounding: { nli_backend: nliBackend } },
       });
       setPreviewResults(res.results);
     } catch (err) {
@@ -114,6 +135,7 @@ export function EvaluationsView() {
         dataset_version_id: runDatasetVersionId.trim() || null,
         trace_id: runTraceId.trim() || null,
         evaluator_types: selected,
+        config: { nli_backend: nliBackend, grounding: { nli_backend: nliBackend } },
         execution_mode: runMode,
       });
       setRunNotice(runMode === 'inline' ? `Run ${run.id.slice(0, 8)}… finished (${run.status}).` : `Run ${run.id.slice(0, 8)}… queued — poll for results.`);
@@ -125,20 +147,58 @@ export function EvaluationsView() {
   };
 
   const detail = runDetailQuery.data;
+  const filteredDetailResults = (detail?.results ?? [])
+    .filter((r) => {
+      if (resultFilter === 'pass') return r.passed === true || r.verdict === 'pass';
+      if (resultFilter === 'fail') return r.passed === false || r.verdict === 'fail';
+      return true;
+    })
+    .sort((a, b) => {
+      if (resultSort === 'score_asc') return (a.score ?? 0) - (b.score ?? 0);
+      if (resultSort === 'score_desc') return (b.score ?? 0) - (a.score ?? 0);
+      return 0;
+    });
+
+  const exportDetailJson = () => {
+    if (!detail) return;
+    const blob = new Blob([JSON.stringify(detail, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `eval-run-${detail.id.slice(0, 8)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-xl font-semibold tracking-tight">AI Evaluations</h1>
         <p className="text-sm text-muted-foreground">
-          Claim-level grounding (NLI), faithfulness, RAG metrics and task completion over datasets or traces.
+          Claim-level grounding (lexical or DeBERTa neural NLI), faithfulness, RAG metrics, and task completion over datasets or traces.
         </p>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-sm">Evaluator registry</CardTitle>
-          <CardDescription>Select evaluators used by preview and persisted runs.</CardDescription>
+      <Card id="evaluators">
+        <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <CardTitle className="text-sm">Evaluator registry &amp; NLI backend</CardTitle>
+            <CardDescription>
+              Select evaluators and inference backend. NLI scores indicate relative entailment strength, not calibrated factual probabilities.
+            </CardDescription>
+          </div>
+          <div className="flex items-center gap-2 text-xs">
+            <Label htmlFor="nli-backend-select">NLI Backend</Label>
+            <select
+              id="nli-backend-select"
+              value={nliBackend}
+              onChange={(e) => setNliBackend(e.target.value as 'lexical' | 'neural')}
+              className="h-8 rounded-md border bg-background px-2 text-xs"
+            >
+              <option value="lexical">Lexical NLI (fast baseline)</option>
+              <option value="neural">Neural DeBERTa-v3 NLI (explicit)</option>
+            </select>
+          </div>
         </CardHeader>
         <CardContent className="space-y-2">
           {catalogQuery.isLoading ? <LoadingPanel rows={2} /> : null}
@@ -186,14 +246,39 @@ export function EvaluationsView() {
                     </div>
                     <p className="mt-1 text-muted-foreground">{r.rationale}</p>
                     {r.claims.length > 0 ? (
-                      <ul className="mt-1.5 space-y-1">
+                      <ul className="mt-1.5 space-y-1.5">
                         {r.claims.map((c) => (
-                          <li key={`${c.claim_index}-${c.claim_text}`} className="flex items-start justify-between gap-2">
-                            <span>“{c.claim_text}”</span>
-                            <Badge variant={c.support_status === 'supported' ? 'success' : c.support_status === 'contradicted' ? 'destructive' : 'warning'}>{c.support_status}</Badge>
+                          <li key={`${c.claim_index}-${c.claim_text}`} className="rounded border bg-muted/20 p-2">
+                            <div className="flex items-start justify-between gap-2">
+                              <span className="font-medium">“{c.claim_text}”</span>
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                <span className="text-[11px] text-muted-foreground" title="Uncalibrated evaluator score — not a factual probability">
+                                  score {fmtScore(c.support_score)} ({c.nli_label ?? '—'})
+                                </span>
+                                <Badge variant={c.support_status === 'supported' ? 'success' : c.support_status === 'contradicted' ? 'destructive' : 'warning'}>
+                                  {classifyLabel(c.support_status)}
+                                </Badge>
+                              </div>
+                            </div>
+                            {c.evidence_texts && c.evidence_texts.length > 0 ? (
+                              <p className="mt-1 text-[11px] text-muted-foreground">
+                                Evidence: “{c.evidence_texts[0]}”
+                              </p>
+                            ) : null}
+                            {c.rationale ? (
+                              <p className="mt-0.5 text-[11px] text-muted-foreground">{c.rationale}</p>
+                            ) : null}
                           </li>
                         ))}
                       </ul>
+                    ) : null}
+                    {r.evidence && Object.keys(r.evidence).length > 0 ? (
+                      <div className="mt-1.5 flex flex-wrap gap-2 text-[10px] text-muted-foreground">
+                        {r.evidence.evaluator_version ? <span>version: {String(r.evidence.evaluator_version)}</span> : null}
+                        {r.evidence.model_id ? <span>model: {String(r.evidence.model_id)}</span> : null}
+                        {r.evidence.grounding_mode ? <span>mode: {String(r.evidence.grounding_mode)}</span> : null}
+                        {r.evidence.abstention_reason ? <Badge variant="warning">abstained: {String(r.evidence.abstention_reason)}</Badge> : null}
+                      </div>
                     ) : null}
                   </div>
                 ))}
@@ -260,11 +345,38 @@ export function EvaluationsView() {
                   <div className="rounded-md border p-2.5"><p className="text-muted-foreground">Claims</p><p className="text-base font-semibold">{String(detail.summary?.supported_claims ?? '—')} / {String(detail.summary?.claim_count ?? '—')} supported</p></div>
                 </div>
                 {detail.sanitized_error ? <p className="text-xs text-destructive">{detail.sanitized_error}</p> : null}
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-muted/20 px-3 py-2 text-xs">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <select
+                      aria-label="Filter results"
+                      value={resultFilter}
+                      onChange={(e) => setResultFilter(e.target.value as 'all' | 'pass' | 'fail')}
+                      className="h-7 rounded border bg-background px-2 text-xs"
+                    >
+                      <option value="all">All results ({detail.results.length})</option>
+                      <option value="pass">Passed only</option>
+                      <option value="fail">Failed only</option>
+                    </select>
+                    <select
+                      aria-label="Sort results"
+                      value={resultSort}
+                      onChange={(e) => setResultSort(e.target.value as 'default' | 'score_asc' | 'score_desc')}
+                      className="h-7 rounded border bg-background px-2 text-xs"
+                    >
+                      <option value="default">Original order</option>
+                      <option value="score_desc">Score: High → Low</option>
+                      <option value="score_asc">Score: Low → High</option>
+                    </select>
+                  </div>
+                  <Button type="button" size="sm" variant="outline" onClick={exportDetailJson}>
+                    <Download className="mr-1 h-3.5 w-3.5" /> Export JSON
+                  </Button>
+                </div>
                 <div className="space-y-1.5">
-                  {detail.results.map((r) => (
+                  {filteredDetailResults.map((r) => (
                     <div key={r.id} className="flex items-center justify-between rounded-md border px-3 py-2 text-xs">
                       <span className="font-medium">{r.evaluator_type} <span className="font-normal text-muted-foreground">{r.dataset_item_id ? `item ${String(r.dataset_item_id).slice(0, 8)}…` : r.trace_id ?? ''}</span></span>
-                      <span className="flex items-center gap-2"><span>score {fmtScore(r.score)}</span><Badge variant={verdictVariant(r.passed, r.verdict ?? '')}>{r.verdict}</Badge></span>
+                      <span className="flex items-center gap-2"><span title="Uncalibrated evaluator score">score {fmtScore(r.score)}</span><Badge variant={verdictVariant(r.passed, r.verdict ?? '')}>{r.verdict}</Badge></span>
                     </div>
                   ))}
                 </div>
@@ -272,9 +384,14 @@ export function EvaluationsView() {
                   <div className="space-y-1.5">
                     <p className="text-xs font-semibold">Claim-level grounding</p>
                     {detail.claims.map((c, i) => (
-                      <div key={i} className="flex items-start justify-between gap-2 rounded-md border px-3 py-2 text-xs">
-                        <span>“{c.claim_text}” <span className="text-muted-foreground">({c.nli_label ?? '—'}, {fmtScore(c.support_score)})</span></span>
-                        <Badge variant={c.support_status === 'supported' ? 'success' : c.support_status === 'contradicted' ? 'destructive' : 'warning'}>{c.support_status}</Badge>
+                      <div key={i} className="rounded-md border px-3 py-2 text-xs">
+                        <div className="flex items-start justify-between gap-2">
+                          <span>“{c.claim_text}” <span className="text-muted-foreground">({c.nli_label ?? '—'}, score {fmtScore(c.support_score)} uncalibrated)</span></span>
+                          <Badge variant={c.support_status === 'supported' ? 'success' : c.support_status === 'contradicted' ? 'destructive' : 'warning'}>{classifyLabel(c.support_status)}</Badge>
+                        </div>
+                        {c.evidence_texts && c.evidence_texts.length > 0 ? (
+                          <p className="mt-1 text-[11px] text-muted-foreground">Evidence: “{c.evidence_texts[0]}”</p>
+                        ) : null}
                       </div>
                     ))}
                   </div>

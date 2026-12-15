@@ -41,6 +41,8 @@ export function AlertsView() {
   const [op, setOp] = useState('lt');
   const [threshold, setThreshold] = useState('0.8');
   const [windowMinutes, setWindowMinutes] = useState('60');
+  const [cooldownMinutes, setCooldownMinutes] = useState('60');
+  const [severity, setSeverity] = useState('high');
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [lastEval, setLastEval] = useState<AlertEvaluateResponse | null>(null);
@@ -65,9 +67,10 @@ export function AlertsView() {
     e.preventDefault(); setError(null); setNotice(null);
     const thresholdValue = Number(threshold);
     const windowValue = Number(windowMinutes);
-    if (Number.isNaN(thresholdValue) || Number.isNaN(windowValue)) { setError('Threshold and window must be numbers'); return; }
+    const cooldownValue = Number(cooldownMinutes);
+    if (Number.isNaN(thresholdValue) || Number.isNaN(windowValue) || Number.isNaN(cooldownValue)) { setError('Threshold, window, and cooldown must be numbers'); return; }
     try {
-      const rule = await createAlertRule(projectId, { name: name.trim(), metric, operator: op, threshold: thresholdValue, window_minutes: windowValue, severity: 'high' });
+      const rule = await createAlertRule(projectId, { name: name.trim(), metric, operator: op, threshold: thresholdValue, window_minutes: windowValue, cooldown_minutes: cooldownValue, severity });
       setName('');
       setNotice(`Alert “${rule.name}” created: ${rule.metric} ${rule.operator} ${rule.threshold}.`);
       await invalidate();
@@ -132,7 +135,16 @@ export function AlertsView() {
                 </div>
                 <div><Label htmlFor="al-threshold">Threshold</Label><Input id="al-threshold" required value={threshold} onChange={(e) => setThreshold(e.target.value)} placeholder="0.8" /></div>
               </div>
-              <div><Label htmlFor="al-window">Window (minutes)</Label><Input id="al-window" value={windowMinutes} onChange={(e) => setWindowMinutes(e.target.value)} /></div>
+              <div className="grid grid-cols-3 gap-2">
+                <div><Label htmlFor="al-window">Window (minutes)</Label><Input id="al-window" value={windowMinutes} onChange={(e) => setWindowMinutes(e.target.value)} /></div>
+                <div><Label htmlFor="al-cooldown">Cooldown (min)</Label><Input id="al-cooldown" value={cooldownMinutes} onChange={(e) => setCooldownMinutes(e.target.value)} /></div>
+                <div>
+                  <Label htmlFor="al-severity">Severity</Label>
+                  <select id="al-severity" className="mt-1 h-9 w-full rounded-md border bg-background px-2 text-sm" value={severity} onChange={(e) => setSeverity(e.target.value)}>
+                    <option value="low">low</option><option value="medium">medium</option><option value="high">high</option><option value="critical">critical</option>
+                  </select>
+                </div>
+              </div>
               <Button type="submit" size="sm" disabled={!canWrite}><Plus className="mr-1 h-3.5 w-3.5" /> Create rule</Button>
             </form>
           </CardContent>
@@ -179,27 +191,39 @@ export function AlertsView() {
             ))}
           </div>
           <div className="space-y-1.5">
-            <p className="text-xs font-semibold">Incidents</p>
+            <p className="text-xs font-semibold">Incidents &amp; delivery history</p>
             {incidentsQuery.isLoading ? <LoadingPanel rows={2} /> : incidents.length === 0 ? <p className="text-xs text-muted-foreground">No incidents fired yet.</p> : null}
             {incidents.map((inc) => (
-              <div key={inc.id} className="flex items-center justify-between rounded-md border px-3 py-2 text-xs">
-                <span>
-                  <Badge variant={severityVariant(inc.severity)}>{inc.severity}</Badge>{' '}
-                  {String((inc.payload as Record<string, unknown> | null)?.metric ?? 'metric')} = {inc.metric_value ?? '—'} (threshold {inc.threshold ?? '—'}) · {formatTimestamp(inc.fired_at)}
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <Badge variant={inc.status === 'resolved' ? 'success' : inc.status === 'acknowledged' ? 'warning' : 'destructive'}>
-                    {inc.status}
-                  </Badge>
-                  {canWrite && inc.status === 'firing' ? (
-                    <Button type="button" size="sm" variant="outline" onClick={() => handleAck(inc.id)}>
-                      <Check className="mr-1 h-3.5 w-3.5" /> Acknowledge
-                    </Button>
-                  ) : null}
-                  {canWrite && inc.status !== 'resolved' ? (
-                    <Button type="button" size="sm" variant="outline" onClick={() => handleResolve(inc.id)}>Resolve</Button>
-                  ) : null}
-                </span>
+              <div key={inc.id} className="space-y-1 rounded-md border px-3 py-2 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span>
+                    <Badge variant={severityVariant(inc.severity)}>{inc.severity}</Badge>{' '}
+                    {String((inc.payload as Record<string, unknown> | null)?.metric ?? 'metric')} = {inc.metric_value ?? '—'} (threshold {inc.threshold ?? '—'}) · {formatTimestamp(inc.fired_at)}
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    {typeof (inc.payload as Record<string, unknown> | null)?.notification_status === 'string' ? (
+                      <Badge variant="outline">
+                        delivery: {String((inc.payload as Record<string, unknown>).notification_status)}
+                      </Badge>
+                    ) : null}
+                    <Badge variant={inc.status === 'resolved' ? 'success' : inc.status === 'acknowledged' ? 'warning' : 'destructive'}>
+                      {inc.status}
+                    </Badge>
+                    {canWrite && inc.status === 'firing' ? (
+                      <Button type="button" size="sm" variant="outline" onClick={() => handleAck(inc.id)}>
+                        <Check className="mr-1 h-3.5 w-3.5" /> Acknowledge
+                      </Button>
+                    ) : null}
+                    {canWrite && inc.status !== 'resolved' ? (
+                      <Button type="button" size="sm" variant="outline" onClick={() => handleResolve(inc.id)}>Resolve</Button>
+                    ) : null}
+                  </span>
+                </div>
+                {typeof (inc.payload as Record<string, unknown> | null)?.notification_error === 'string' ? (
+                  <p className="text-[11px] text-destructive">
+                    Delivery error: {String((inc.payload as Record<string, unknown>).notification_error)}
+                  </p>
+                ) : null}
               </div>
             ))}
           </div>

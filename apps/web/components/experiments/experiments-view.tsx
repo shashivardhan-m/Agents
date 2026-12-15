@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { FlaskConical, GitCompareArrows, Play, Plus } from 'lucide-react';
+import { FlaskConical, GitCompareArrows, Play, Plus, XCircle } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -11,7 +11,17 @@ import { Label } from '@/components/ui/label';
 import { EmptyStatePanel, ErrorStatePanel, LoadingPanel } from '@/components/common/state-panels';
 import { ApiError } from '@/lib/api-client';
 import { formatTimestamp } from '@/lib/format';
-import { compareRegression, createExperiment, createExperimentRun, listEvaluators, listExperimentRuns, listExperiments, listRegressions } from '@/lib/phase2-api';
+import {
+  cancelExperimentRun,
+  compareRegression,
+  createExperiment,
+  createExperimentRun,
+  listEvaluators,
+  listExperimentRuns,
+  listExperiments,
+  listPrompts,
+  listRegressions,
+} from '@/lib/phase2-api';
 import { useWorkspace } from '@/lib/workspace-context';
 
 export function ExperimentsView() {
@@ -23,6 +33,9 @@ export function ExperimentsView() {
   const [datasetVersionId, setDatasetVersionId] = useState('');
   const [selectedExperimentId, setSelectedExperimentId] = useState<string | null>(null);
   const [variantName, setVariantName] = useState('candidate-v2');
+  const [modelName, setModelName] = useState('deterministic-fixture-v1');
+  const [executionProvenance, setExecutionProvenance] = useState<'offline_evaluation' | 'deterministic_fixture' | 'live_provider'>('offline_evaluation');
+  const [promptVersionId, setPromptVersionId] = useState('');
   const [baselineRunId, setBaselineRunId] = useState('');
   const [evaluators, setEvaluators] = useState<string[]>(['grounding', 'task_completion', 'context_precision']);
   const [error, setError] = useState<string | null>(null);
@@ -33,6 +46,7 @@ export function ExperimentsView() {
 
   const experimentsQuery = useQuery({ queryKey: ['experiments', projectId], enabled: Boolean(projectId), queryFn: () => listExperiments(projectId) });
   const catalogQuery = useQuery({ queryKey: ['evaluators-x', projectId], enabled: Boolean(projectId), queryFn: () => listEvaluators(projectId) });
+  const promptsQuery = useQuery({ queryKey: ['prompts-x', projectId], enabled: Boolean(projectId), queryFn: () => listPrompts(projectId).catch(() => []) });
   const runsQuery = useQuery({
     queryKey: ['experiment-runs', projectId, selectedExperimentId],
     enabled: Boolean(projectId && selectedExperimentId),
@@ -49,6 +63,7 @@ export function ExperimentsView() {
   const runs = runsQuery.data ?? [];
   const regressions = regressionsQuery.data ?? [];
   const catalog = catalogQuery.data ?? [];
+  const prompts = promptsQuery.data ?? [];
 
   const toggle = (name: string) => setEvaluators((p) => (p.includes(name) ? p.filter((n) => n !== name) : [...p, name]));
 
@@ -68,15 +83,30 @@ export function ExperimentsView() {
     try {
       const run = await createExperimentRun(projectId, selectedExperimentId, {
         variant_name: variantName.trim(),
+        model: modelName.trim() || null,
+        prompt_version_id: promptVersionId.trim() || null,
         dataset_version_id: datasetVersionId.trim() || null,
         baseline_experiment_run_id: baselineRunId.trim() || null,
         evaluator_types: evaluators,
+        config: { execution_provenance: executionProvenance },
         execution_mode: 'inline',
       });
       setNotice(`Variant “${run.variant_name}” finished (${run.status}).${run.comparison ? ` Regression verdict: ${String((run.comparison as Record<string, unknown>).verdict ?? '')}` : ''}`);
       await queryClient.invalidateQueries({ queryKey: ['experiment-runs', projectId, selectedExperimentId] });
       await queryClient.invalidateQueries({ queryKey: ['regressions', projectId] });
     } catch (err) { setError(err instanceof ApiError ? err.message : 'Failed to create experiment run'); }
+  };
+
+  const handleCancelRun = async (runId: string) => {
+    if (!selectedExperimentId) return;
+    setError(null);
+    try {
+      await cancelExperimentRun(projectId, selectedExperimentId, runId);
+      setNotice(`Run ${runId.slice(0, 8)}… cancellation requested.`);
+      await queryClient.invalidateQueries({ queryKey: ['experiment-runs', projectId, selectedExperimentId] });
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Failed to cancel run');
+    }
   };
 
   const handleCompare = async (e: React.FormEvent) => {
@@ -120,7 +150,41 @@ export function ExperimentsView() {
               ))}
             </div>
             <form onSubmit={handleCreateRun} className="space-y-3">
-              <div><Label htmlFor="run-variant">Variant name</Label><Input id="run-variant" required value={variantName} onChange={(e) => setVariantName(e.target.value)} /></div>
+              <div className="grid gap-2 sm:grid-cols-2">
+                <div><Label htmlFor="run-variant">Variant name</Label><Input id="run-variant" required value={variantName} onChange={(e) => setVariantName(e.target.value)} /></div>
+                <div><Label htmlFor="run-model">Model config</Label><Input id="run-model" value={modelName} onChange={(e) => setModelName(e.target.value)} placeholder="gpt-4o-mini / fixture" /></div>
+              </div>
+              <div className="grid gap-2 sm:grid-cols-2">
+                <div>
+                  <Label htmlFor="run-provenance">Execution provenance</Label>
+                  <select
+                    id="run-provenance"
+                    value={executionProvenance}
+                    onChange={(e) => setExecutionProvenance(e.target.value as 'offline_evaluation' | 'deterministic_fixture' | 'live_provider')}
+                    className="mt-1 h-9 w-full rounded-md border bg-background px-2 text-xs"
+                  >
+                    <option value="offline_evaluation">Offline Evaluation (stored outputs)</option>
+                    <option value="deterministic_fixture">Deterministic Local Execution</option>
+                    <option value="live_provider">Genuine Provider Execution</option>
+                  </select>
+                </div>
+                <div>
+                  <Label htmlFor="run-prompt-ver">Prompt template (optional)</Label>
+                  <select
+                    id="run-prompt-ver"
+                    value={promptVersionId}
+                    onChange={(e) => setPromptVersionId(e.target.value)}
+                    className="mt-1 h-9 w-full rounded-md border bg-background px-2 text-xs"
+                  >
+                    <option value="">None / Dataset default</option>
+                    {prompts.map((pr) => (
+                      <option key={pr.id} value={pr.id}>
+                        {pr.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
               <div><Label htmlFor="run-baseline">Baseline experiment-run ID (optional, for regression)</Label><Input id="run-baseline" value={baselineRunId} onChange={(e) => setBaselineRunId(e.target.value)} /></div>
               <Button type="submit" size="sm" disabled={!canWrite || !selectedExperimentId || evaluators.length === 0}><Play className="mr-1 h-3.5 w-3.5" /> Run variant</Button>
               {!selectedExperimentId ? <span className="ml-2 text-xs text-muted-foreground">Select an experiment below first.</span> : null}
@@ -149,9 +213,20 @@ export function ExperimentsView() {
               {runsQuery.isLoading ? <LoadingPanel rows={2} /> : runs.length === 0 ? <p className="text-xs text-muted-foreground">No runs yet.</p> : null}
               {runs.map((run) => (
                 <div key={run.id} className="rounded-md border px-3 py-2 text-xs">
-                  <div className="flex items-center justify-between">
-                    <span><span className="font-medium">{run.variant_name}</span> <span className="font-mono text-muted-foreground">{run.id}</span></span>
-                    <Badge variant={run.status === 'succeeded' ? 'success' : run.status === 'failed' ? 'destructive' : 'warning'}>{run.status}</Badge>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="flex flex-wrap items-center gap-1.5">
+                      <span className="font-medium">{run.variant_name}</span>
+                      {run.model ? <Badge variant="outline">{run.model}</Badge> : null}
+                      <span className="font-mono text-muted-foreground">{run.id}</span>
+                    </span>
+                    <span className="flex items-center gap-1.5">
+                      {canWrite && (run.status === 'queued' || run.status === 'running') ? (
+                        <Button type="button" size="sm" variant="ghost" onClick={() => void handleCancelRun(run.id)}>
+                          <XCircle className="mr-1 h-3.5 w-3.5" /> Cancel
+                        </Button>
+                      ) : null}
+                      <Badge variant={run.status === 'succeeded' ? 'success' : run.status === 'failed' ? 'destructive' : 'warning'}>{run.status}</Badge>
+                    </span>
                   </div>
                   {run.comparison ? <p className="mt-1 text-muted-foreground">Regression vs baseline: {String((run.comparison as Record<string, unknown>).verdict ?? '—')}</p> : null}
                   {run.metrics ? <p className="mt-0.5 text-muted-foreground">Metrics: {JSON.stringify(run.metrics).slice(0, 220)}</p> : null}
@@ -162,8 +237,8 @@ export function ExperimentsView() {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader><CardTitle className="text-sm">Manual regression comparison</CardTitle><CardDescription>Compare any two completed eval runs (IDs from the Evaluations page).</CardDescription></CardHeader>
+      <Card id="regressions">
+        <CardHeader><CardTitle className="text-sm">Manual regression &amp; side-by-side comparison</CardTitle><CardDescription>Compare any two completed eval runs (IDs from the Evaluations page). Highlights quality delta, cost/latency, and threshold regressions.</CardDescription></CardHeader>
         <CardContent className="space-y-4">
           <form onSubmit={handleCompare} className="grid gap-3 md:grid-cols-3">
             <div><Label htmlFor="cmp-base">Baseline eval-run ID</Label><Input id="cmp-base" required value={cmpBaseline} onChange={(e) => setCmpBaseline(e.target.value)} /></div>

@@ -1,17 +1,19 @@
 'use client';
 
 import { useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Database, Plus, Trash2 } from 'lucide-react';
+import { Database, Download, Plus, Trash2, Upload } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { EmptyStatePanel, ErrorStatePanel, LoadingPanel } from '@/components/common/state-panels';
-import { ApiError } from '@/lib/api-client';
+import { ApiError, apiRequest, proxyPath } from '@/lib/api-client';
 import { formatTimestamp } from '@/lib/format';
 import { createDataset, createDatasetVersion, deleteDataset, getDatasetVersion, listDatasets, listDatasetVersions } from '@/lib/phase2-api';
+import type { TraceListResponse } from '@/lib/types';
 import { useWorkspace } from '@/lib/workspace-context';
 
 const SAMPLE_ITEMS = JSON.stringify([
@@ -31,7 +33,60 @@ const SAMPLE_ITEMS = JSON.stringify([
   },
 ], null, 2);
 
+function parseCsvLine(line: string): string[] {
+  const out: string[] = [];
+  let cur = '';
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i += 1) {
+    const ch = line[i];
+    if (ch === '"') {
+      if (inQuotes && line[i + 1] === '"') {
+        cur += '"';
+        i += 1;
+      } else {
+        inQuotes = !inQuotes;
+      }
+    } else if (ch === ',' && !inQuotes) {
+      out.push(cur.trim());
+      cur = '';
+    } else {
+      cur += ch;
+    }
+  }
+  out.push(cur.trim());
+  return out;
+}
+
+function parseDatasetText(raw: string, filename: string): Record<string, unknown>[] {
+  const trimmed = raw.trim();
+  if (!trimmed) throw new Error('Uploaded file is empty');
+  const lower = filename.toLowerCase();
+  if (lower.endsWith('.jsonl') || lower.endsWith('.ndjson')) {
+    return trimmed
+      .split(/\r?\n/)
+      .filter((l) => l.trim().length > 0)
+      .map((l) => JSON.parse(l) as Record<string, unknown>);
+  }
+  if (lower.endsWith('.csv')) {
+    const lines = trimmed.split(/\r?\n/).filter((l) => l.trim().length > 0);
+    if (lines.length < 2) throw new Error('CSV must include header row and at least one item row');
+    const headers = parseCsvLine(lines[0]);
+    return lines.slice(1).map((line) => {
+      const cells = parseCsvLine(line);
+      const row: Record<string, unknown> = {};
+      headers.forEach((h, idx) => {
+        if (h) row[h] = cells[idx] ?? '';
+      });
+      return row;
+    });
+  }
+  const parsed = JSON.parse(trimmed);
+  if (!Array.isArray(parsed)) throw new Error('JSON file must contain an array of dataset items');
+  return parsed as Record<string, unknown>[];
+}
+
 export function DatasetsView() {
+  const searchParams = useSearchParams();
   const queryClient = useQueryClient();
   const { activeProject, organizations, projects, canWrite, canAdmin, orgsLoading, projectsLoading } = useWorkspace();
   const projectId = activeProject?.id ?? '';
@@ -43,11 +98,21 @@ export function DatasetsView() {
   const [selectedDatasetId, setSelectedDatasetId] = useState<string | null>(null);
   const [selectedVersionId, setSelectedVersionId] = useState<string | null>(null);
   const [itemsJson, setItemsJson] = useState(SAMPLE_ITEMS);
+  const [captureTraceId, setCaptureTraceId] = useState(() => searchParams.get('from_trace') ?? '');
 
   const datasetsQuery = useQuery({
     queryKey: ['datasets', projectId],
     enabled: Boolean(projectId),
     queryFn: () => listDatasets(projectId),
+  });
+  const recentTracesQuery = useQuery({
+    queryKey: ['dataset-trace-candidates', projectId],
+    enabled: Boolean(projectId),
+    queryFn: () =>
+      apiRequest<TraceListResponse>(proxyPath(`projects/${projectId}/traces?limit=20&offset=0`)).catch(() => ({
+        data: [],
+        meta: { total: 0, page: 1, page_size: 20, has_next: false, has_prev: false },
+      })),
   });
   const versionsQuery = useQuery({
     queryKey: ['dataset-versions', projectId, selectedDatasetId],
@@ -110,6 +175,62 @@ export function DatasetsView() {
     }
   };
 
+  const recentTraces = recentTracesQuery.data?.data ?? [];
+
+  const handleFileImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    setError(null);
+    setNotice(null);
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = parseDatasetText(text, file.name);
+      if (parsed.length === 0) throw new Error('No dataset items found in file');
+      setItemsJson(JSON.stringify(parsed, null, 2));
+      setNotice(`Imported and validated ${parsed.length} item(s) from ${file.name}.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to parse uploaded dataset file');
+    } finally {
+      e.target.value = '';
+    }
+  };
+
+  const handleCaptureTrace = () => {
+    setError(null);
+    const targetId = captureTraceId.trim();
+    if (!targetId) return;
+    const match = recentTraces.find((t) => t.trace_id === targetId);
+    let current: Record<string, unknown>[] = [];
+    try {
+      const parsed = JSON.parse(itemsJson);
+      if (Array.isArray(parsed)) current = parsed as Record<string, unknown>[];
+    } catch {
+      current = [];
+    }
+    const nextItem: Record<string, unknown> = {
+      external_id: `trace-${targetId.slice(0, 8)}`,
+      trace_id: targetId,
+      input_text: match?.name ? `Captured execution: ${match.name}` : `Captured trace ${targetId}`,
+      expected_output: '',
+      context_text: '',
+      metadata: { source_trace_id: targetId, provenance: match?.provenance ?? 'user_submitted' },
+    };
+    setItemsJson(JSON.stringify([...current, nextItem], null, 2));
+    setNotice(`Appended trace ${targetId.slice(0, 8)}… draft item to JSON editor.`);
+  };
+
+  const handleExportJsonl = () => {
+    if (!detail) return;
+    const jsonl = detail.items.map((item) => JSON.stringify(item)).join('\n');
+    const blob = new Blob([jsonl], { type: 'application/x-ndjson' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `dataset-v${detail.version}-${detail.id.slice(0, 8)}.jsonl`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className="space-y-6">
       <div>
@@ -140,8 +261,37 @@ export function DatasetsView() {
         </Card>
 
         <Card>
-          <CardHeader><CardTitle className="text-sm">Add immutable version (JSON items)</CardTitle><CardDescription>Each item: input_text, expected_output, actual_output, context_text/contexts, tags, metadata.</CardDescription></CardHeader>
-          <CardContent>
+          <CardHeader><CardTitle className="text-sm">Add immutable version (JSON / JSONL / CSV)</CardTitle><CardDescription>Upload CSV/JSON/JSONL, capture from a trace, or edit JSON items directly (`input_text`, `expected_output`, `actual_output`, `context_text`, `expected_tool_calls`).</CardDescription></CardHeader>
+          <CardContent className="space-y-3">
+            <div className="flex flex-wrap items-center gap-2 rounded-md border bg-muted/20 p-2 text-xs">
+              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded border bg-background px-2.5 py-1 hover:bg-accent">
+                <Upload className="h-3.5 w-3.5" />
+                <span>Import CSV/JSON/JSONL</span>
+                <input
+                  type="file"
+                  accept=".json,.jsonl,.ndjson,.csv"
+                  aria-label="Upload dataset file"
+                  className="sr-only"
+                  onChange={(e) => void handleFileImport(e)}
+                />
+              </label>
+              <select
+                aria-label="Capture trace to dataset"
+                value={captureTraceId}
+                onChange={(e) => setCaptureTraceId(e.target.value)}
+                className="h-7 max-w-[200px] rounded border bg-background px-2 text-xs"
+              >
+                <option value="">Select recent trace…</option>
+                {recentTraces.map((t) => (
+                  <option key={t.trace_id} value={t.trace_id}>
+                    {(t.name || t.trace_id).slice(0, 28)} ({t.status})
+                  </option>
+                ))}
+              </select>
+              <Button type="button" size="sm" variant="outline" onClick={handleCaptureTrace} disabled={!captureTraceId.trim()}>
+                Capture trace
+              </Button>
+            </div>
             <form onSubmit={handleCreateVersion} className="space-y-3">
               <textarea aria-label="Dataset items JSON" className="w-full rounded-md border bg-background p-2 font-mono text-xs" rows={10} value={itemsJson} onChange={(e) => setItemsJson(e.target.value)} />
               <Button type="submit" size="sm" disabled={!canWrite || !selectedDatasetId}><Plus className="mr-1 h-3.5 w-3.5" /> Create version</Button>
@@ -183,7 +333,12 @@ export function DatasetsView() {
               ))}
               {detail ? (
                 <div className="space-y-1.5">
-                  <p className="text-xs font-semibold">Items in v{detail.version} <span className="font-normal text-muted-foreground">(use this version ID {detail.id} in Evaluations / Experiments)</span></p>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-xs font-semibold">Items in v{detail.version} <span className="font-normal text-muted-foreground">(use this version ID {detail.id} in Evaluations / Experiments)</span></p>
+                    <Button type="button" size="sm" variant="outline" onClick={handleExportJsonl}>
+                      <Download className="mr-1 h-3.5 w-3.5" /> Export JSONL
+                    </Button>
+                  </div>
                   {detail.items.map((item) => (
                     <div key={item.id} className="rounded-md border px-3 py-2 text-xs">
                       <p><span className="font-medium">Input:</span> {item.input_text ?? '—'}</p>

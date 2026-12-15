@@ -50,6 +50,8 @@ export function TraceExplorerView() {
   );
   const [startDate, setStartDate] = useState(searchParams.get('start_date') ?? '');
   const [endDate, setEndDate] = useState(searchParams.get('end_date') ?? '');
+  const [minDurationMs, setMinDurationMs] = useState('');
+  const [minCostUsd, setMinCostUsd] = useState('');
   const [sortBy, setSortBy] = useState<'start_time' | 'duration_ms'>(
     searchParams.get('sort_by') === 'duration_ms' ? 'duration_ms' : 'start_time',
   );
@@ -147,6 +149,22 @@ export function TraceExplorerView() {
       apiRequest<ProjectMetrics>(proxyPath(`projects/${activeProject!.id}/analytics`)),
   });
 
+  const minDurNum = minDurationMs.trim() ? Number(minDurationMs) : null;
+  const minCostNum = minCostUsd.trim() ? Number(minCostUsd) : null;
+  const traces = useMemo(() => {
+    const rawTraces = tracesQuery.data?.data ?? [];
+    return rawTraces.filter((t) => {
+      if (minDurNum !== null && Number.isFinite(minDurNum) && (t.duration_ms ?? 0) < minDurNum) {
+        return false;
+      }
+      if (minCostNum !== null && Number.isFinite(minCostNum)) {
+        const usd = Number(t.cost_by_currency?.USD ?? 0);
+        if (usd < minCostNum) return false;
+      }
+      return true;
+    });
+  }, [tracesQuery.data, minDurNum, minCostNum]);
+
   if (orgsLoading || projectsLoading) {
     return <LoadingPanel rows={6} />;
   }
@@ -187,8 +205,8 @@ export function TraceExplorerView() {
 
   const availableModels = filterMetaQuery.data?.available_models ?? [];
   const availableProviders = filterMetaQuery.data?.available_providers ?? [];
-  const traces = tracesQuery.data?.data ?? [];
   const meta = tracesQuery.data?.meta;
+  const graphMode = searchParams.get('view') === 'graph';
 
   return (
     <div className="space-y-4">
@@ -210,6 +228,12 @@ export function TraceExplorerView() {
           Refresh
         </Button>
       </div>
+
+      {graphMode ? (
+        <div className="rounded-md border bg-card px-3 py-2 text-xs text-muted-foreground">
+          <strong>Execution Graph Mode:</strong> Select any trace below to open its interactive Execution DAG &amp; Waterfall visualizer.
+        </div>
+      ) : null}
 
       {/* Filters Toolbar */}
       <Card>
@@ -320,6 +344,25 @@ export function TraceExplorerView() {
                 }}
                 className="h-8 w-auto text-xs"
               />
+              <Input
+                aria-label="Minimum latency ms"
+                type="number"
+                min={0}
+                placeholder="Min ms"
+                value={minDurationMs}
+                onChange={(e) => setMinDurationMs(e.target.value)}
+                className="h-8 w-24 text-xs"
+              />
+              <Input
+                aria-label="Minimum cost USD"
+                type="number"
+                min={0}
+                step="0.0001"
+                placeholder="Min $"
+                value={minCostUsd}
+                onChange={(e) => setMinCostUsd(e.target.value)}
+                className="h-8 w-24 text-xs"
+              />
             </div>
 
             <div className="flex items-center gap-2">
@@ -340,7 +383,9 @@ export function TraceExplorerView() {
               providerFilter ||
               provenanceFilter ||
               startDate ||
-              endDate) ? (
+              endDate ||
+              minDurationMs ||
+              minCostUsd) ? (
                 <Button
                   type="button"
                   size="sm"
@@ -354,6 +399,8 @@ export function TraceExplorerView() {
                     setProvenanceFilter('');
                     setStartDate('');
                     setEndDate('');
+                    setMinDurationMs('');
+                    setMinCostUsd('');
                     setSortBy('start_time');
                     setSortOrder('desc');
                     setPage(1);

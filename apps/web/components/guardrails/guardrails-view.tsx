@@ -93,6 +93,12 @@ export function GuardrailsView() {
         <h1 className="text-xl font-semibold tracking-tight">Security Guardrails</h1>
         <p className="text-sm text-muted-foreground">Prompt-injection, jailbreak, PII, secret, toxicity, blocklist and length rules. Scans persist hash-only decisions — raw inputs are never stored.</p>
       </div>
+      <div id="policies" className="grid gap-2 rounded-md border bg-card p-3 text-xs sm:grid-cols-4">
+        <div><Badge variant="destructive">block</Badge> <span className="ml-1 text-muted-foreground">Enforces halt on violation</span></div>
+        <div><Badge variant="warning">redact</Badge> <span className="ml-1 text-muted-foreground">Masks sensitive PII/secrets</span></div>
+        <div><Badge variant="warning">warn</Badge> <span className="ml-1 text-muted-foreground">Logs warning &amp; passes</span></div>
+        <div><Badge variant="success">allow</Badge> <span className="ml-1 text-muted-foreground">Monitor-only observation</span></div>
+      </div>
       {error ? <p className="text-xs text-destructive">{error}</p> : null}
       {notice ? <p className="text-xs text-emerald-600 dark:text-emerald-400">{notice}</p> : null}
 
@@ -172,15 +178,42 @@ export function GuardrailsView() {
               </div>
             ))}
           </div>
-          <div className="space-y-1.5">
-            <p className="text-xs font-semibold">Recent decisions</p>
+          <div id="incidents" className="space-y-1.5">
+            <p className="text-xs font-semibold">Recent decisions &amp; security incidents</p>
             {decisionsQuery.isLoading ? <LoadingPanel rows={2} /> : decisions.length === 0 ? <p className="text-xs text-muted-foreground">No scans recorded yet.</p> : null}
             {decisions.slice(0, 10).map((d) => (
-              <div key={d.id} className="flex items-center justify-between rounded-md border px-3 py-2 text-xs">
-                <span>{formatTimestamp(d.created_at)} · hash {(d.input_hash ?? '').slice(0, 10)}…</span>
-                <Badge variant={actionVariant(d.action_taken)}>{d.action_taken}</Badge>
+              <div key={d.id} className="space-y-1 rounded-md border px-3 py-2 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span>
+                    {formatTimestamp(d.created_at)} · hash {(d.input_hash ?? '').slice(0, 10)}…
+                    {d.score !== null && d.score !== undefined ? ` · risk ${d.score.toFixed(2)}` : ''}
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[11px] text-muted-foreground">
+                      {d.action_taken === 'block'
+                        ? 'Enforced halt'
+                        : d.action_taken === 'redact'
+                          ? 'Sensitive data redacted'
+                          : d.action_taken === 'warn'
+                            ? 'Warning recorded (allowed)'
+                            : 'Monitor-only'}
+                    </span>
+                    <Badge variant={actionVariant(d.action_taken)}>{d.action_taken}</Badge>
+                  </div>
+                </div>
+                {d.redacted_text ? (
+                  <p className="rounded bg-muted/40 px-2 py-1 font-mono text-[11px] text-muted-foreground">
+                    Evidence: {d.redacted_text}
+                  </p>
+                ) : null}
               </div>
             ))}
+          </div>
+          <div id="tool-permissions" className="space-y-2 border-t pt-3 text-xs">
+            <p className="font-semibold">Tool Permissions &amp; Budget Policy Reference</p>
+            <p className="text-muted-foreground">
+              SDK &amp; worker execution enforces allow/deny tool ACLs and max execution step budgets before invoking unauthorized tools. Configure rule enforcement actions above.
+            </p>
           </div>
         </CardContent>
       </Card>

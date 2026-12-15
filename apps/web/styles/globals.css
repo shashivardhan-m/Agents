@@ -9,35 +9,37 @@
     --card: 0 0% 100%;
     --card-foreground: 222 47% 11%;
     --muted: 210 20% 96%;
-    --muted-foreground: 215 16% 45%;
+    /* >= 4.5:1 AA contrast on white/muted surfaces */
+    --muted-foreground: 215 18% 36%;
     --accent: 210 20% 94%;
     --accent-foreground: 222 47% 11%;
-    --border: 214 20% 89%;
-    --input: 214 20% 89%;
-    --ring: 221 83% 53%;
-    --primary: 221 83% 53%;
+    --border: 214 20% 87%;
+    --input: 214 20% 87%;
+    --ring: 221 83% 50%;
+    --primary: 221 83% 48%;
     --primary-foreground: 210 40% 98%;
-    --destructive: 0 72% 51%;
+    --destructive: 0 74% 46%;
     --destructive-foreground: 210 40% 98%;
     --radius: 6px;
   }
 
   .dark {
     --background: 222 24% 7%;
-    --foreground: 210 20% 94%;
+    --foreground: 210 20% 95%;
     --card: 222 22% 10%;
-    --card-foreground: 210 20% 94%;
+    --card-foreground: 210 20% 95%;
     --muted: 220 18% 15%;
-    --muted-foreground: 215 15% 60%;
+    /* >= 4.5:1 AA contrast on dark card/background surfaces */
+    --muted-foreground: 215 16% 68%;
     --accent: 220 18% 17%;
-    --accent-foreground: 210 20% 94%;
-    --border: 220 16% 18%;
-    --input: 220 16% 20%;
-    --ring: 217 91% 60%;
+    --accent-foreground: 210 20% 95%;
+    --border: 220 16% 20%;
+    --input: 220 16% 22%;
+    --ring: 217 91% 62%;
     --primary: 217 91% 60%;
     --primary-foreground: 222 47% 11%;
-    --destructive: 0 68% 55%;
-    --destructive-foreground: 210 40% 98%;
+    --destructive: 0 72% 58%;
+    --destructive-foreground: 222 47% 11%;
   }
 }
 
@@ -48,5 +50,22 @@
 body {
   color: hsl(var(--foreground));
   background-color: hsl(var(--background));
-  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

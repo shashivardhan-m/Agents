@@ -114,6 +114,9 @@ export interface CreateExperimentRunPayload {
 export const createExperimentRun = (projectId: string, experimentId: string, body: CreateExperimentRunPayload) =>
   post<ExperimentRun>(projectId, `experiments/${experimentId}/runs`, body);
 
+export const cancelExperimentRun = (projectId: string, experimentId: string, runId: string) =>
+  post<ExperimentRun>(projectId, `experiments/${experimentId}/runs/${runId}/cancel`, {});
+
 export const listRegressions = (projectId: string) =>
   apiRequest<RegressionComparison[]>(p(projectId, 'experiments/regressions'));
 

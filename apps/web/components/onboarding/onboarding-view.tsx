@@ -43,6 +43,8 @@ export function OnboardingView() {
   const [keyError, setKeyError] = useState<string | null>(null);
   const [creatingKey, setCreatingKey] = useState(false);
   const [revealedKey, setRevealedKey] = useState<string | null>(null);
+  const [integrationTab, setIntegrationTab] = useState<'python' | 'langchain' | 'langgraph' | 'crewai' | 'otlp'>('python');
+  const [creatingDemo, setCreatingDemo] = useState(false);
 
   const keysQuery = useQuery({
     queryKey: ['api-keys', activeProject?.id ?? null],
@@ -73,21 +75,87 @@ export function OnboardingView() {
     process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1'
   ).replace(/\/api\/v1\/?$/, '');
 
-  const sdkInstallCmd = 'pip install -e ./packages/python-sdk';
-  const sdkKeyPlaceholder = revealedKey ?? '<YOUR_PROJECT_API_KEY>';
-  const deterministicExample = `from agent_reliability import Client
+  const sdkInstallCmd =
+    integrationTab === 'otlp'
+      ? 'pip install opentelemetry-sdk opentelemetry-exporter-otlp-proto-http'
+      : integrationTab === 'langgraph'
+        ? 'pip install -e "./packages/python-sdk[langgraph]"'
+        : integrationTab === 'crewai'
+          ? 'pip install -e "./packages/python-sdk[crewai]"'
+          : integrationTab === 'langchain'
+            ? 'pip install -e "./packages/python-sdk[langchain]"'
+            : 'pip install -e ./packages/python-sdk';
 
-# Deterministic integration example (no paid LLM API key required)
-with Client(
-    api_key="${sdkKeyPlaceholder}",
-    base_url="${publicApiBase}",
-) as client:
-    with client.trace("onboarding-deterministic-agent", environment="${activeProject?.environment ?? 'development'}") as trace:
+  const sdkKeyPlaceholder = revealedKey ?? '<YOUR_PROJECT_API_KEY>';
+  const snippets: Record<typeof integrationTab, string> = {
+    python: `from agent_reliability import Client
+
+with Client(api_key="${sdkKeyPlaceholder}", base_url="${publicApiBase}") as client:
+    with client.trace("onboarding-agent", environment="${activeProject?.environment ?? 'development'}") as trace:
         with client.span("plan-step", span_type="agent"):
             with client.span("deterministic-llm", span_type="llm") as llm:
                 llm.set_provider("deterministic-fixture", "mock-gpt-4o")
                 llm.set_cost(input_tokens=120, output_tokens=60, cost=0.0018)
-    print("Submitted trace:", trace.trace_id)`;
+    print("Submitted trace:", trace.trace_id)`,
+    langchain: `from agent_reliability import Client
+from agent_reliability.langchain_integration import LangChainTracingHandler
+
+client = Client(api_key="${sdkKeyPlaceholder}", base_url="${publicApiBase}", capture_content=True)
+handler = LangChainTracingHandler(client=client, name="langchain-agent")
+# Pass config={"callbacks": [handler]} to chain.invoke(...)`,
+    langgraph: `from agent_reliability import Client
+from agent_reliability.langgraph_integration import LangGraphTracingHandler
+
+client = Client(api_key="${sdkKeyPlaceholder}", base_url="${publicApiBase}", capture_content=True)
+tracer = LangGraphTracingHandler(client, name="langgraph-workflow", auto_flush=True)
+# result = compiled_graph.invoke({"input": "..."}, config={"callbacks": [tracer]})`,
+    crewai: `import os
+from agent_reliability import Client
+from agent_reliability.crewai_integration import CrewAITracingListener
+
+os.environ["CREWAI_DISABLE_TELEMETRY"] = "true"
+client = Client(api_key="${sdkKeyPlaceholder}", base_url="${publicApiBase}", capture_content=True)
+listener = CrewAITracingListener(client, name="crewai-run", auto_flush=True)
+# crew.kickoff() automatically emits crew/task/agent/tool/delegation spans`,
+    otlp: `from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
+from opentelemetry.sdk.resources import Resource
+from opentelemetry.sdk.trace import TracerProvider
+from opentelemetry.sdk.trace.export import SimpleSpanProcessor
+
+provider = TracerProvider(resource=Resource.create({"service.name": "my-agent-service"}))
+provider.add_span_processor(SimpleSpanProcessor(
+    OTLPSpanExporter(
+        endpoint="${publicApiBase}/api/v1/traces/otlp",
+        headers={"X-API-Key": "${sdkKeyPlaceholder}"},
+    )
+))`,
+  };
+  const deterministicExample = snippets[integrationTab];
+
+  const handleProvisionDemo = async () => {
+    if (!activeOrg) return;
+    setCreatingDemo(true);
+    setProjError(null);
+    try {
+      const created = await apiRequest<{ id: string }>(
+        proxyPath(`organizations/${activeOrg.id}/projects`),
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            name: 'Demo Sandbox Project',
+            description: 'Isolated demonstration workspace separated from production metrics.',
+            environment: 'development',
+          }),
+        },
+      );
+      await queryClient.invalidateQueries({ queryKey: ['projects', activeOrg.id] });
+      selectProject(created.id);
+    } catch (err) {
+      setProjError(err instanceof ApiError ? err.message : 'Failed to create demo project');
+    } finally {
+      setCreatingDemo(false);
+    }
+  };
 
   const handleCreateOrg = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -183,7 +251,7 @@ with Client(
     { label: 'Create organization', done: hasOrg },
     { label: 'Create project', done: hasProject },
     { label: 'Generate project API key', done: hasApiKey },
-    { label: 'Install & configure Python SDK', done: hasApiKey },
+    { label: 'Select integration & install SDK', done: hasApiKey },
     { label: 'Submit & detect first trace', done: hasFirstTrace },
   ];
 
@@ -335,9 +403,17 @@ with Client(
                   <option value="production">production</option>
                 </select>
               </div>
-              <div className="flex items-end">
+              <div className="flex flex-wrap items-end gap-2">
                 <Button type="submit" disabled={creatingProj} className="w-full sm:w-auto">
                   {creatingProj ? 'Creating…' : hasProject ? 'Create Another Project' : 'Create Project'}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={creatingDemo || creatingProj}
+                  onClick={() => void handleProvisionDemo()}
+                >
+                  {creatingDemo ? 'Provisioning…' : 'Create Demo Sandbox'}
                 </Button>
               </div>
             </form>
@@ -405,36 +481,59 @@ with Client(
       </Card>
 
       {/* Steps 5-8: SDK Installation, Deterministic Trace, Detection */}
-      <Card>
+      <Card className="min-w-0">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Terminal className="h-4 w-4" />
-            5–7. Install SDK & Submit Deterministic Integration Trace
+            <Terminal className="h-4 w-4 shrink-0" />
+            5–7. Install SDK &amp; Submit Deterministic Integration Trace
           </CardTitle>
           <CardDescription>
             Deterministic integration fixture (no live LLM provider key required).
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <div>
-            <div className="mb-1.5 flex items-center justify-between">
-              <span className="text-xs font-medium">Install Python SDK</span>
+        <CardContent className="min-w-0 space-y-4">
+          <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="SDK Integration selector">
+            {(
+              [
+                { id: 'python', label: 'Plain Python' },
+                { id: 'langchain', label: 'LangChain' },
+                { id: 'langgraph', label: 'LangGraph' },
+                { id: 'crewai', label: 'CrewAI' },
+                { id: 'otlp', label: 'OpenTelemetry (OTLP)' },
+              ] as const
+            ).map((tab) => (
+              <Button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={integrationTab === tab.id}
+                size="sm"
+                variant={integrationTab === tab.id ? 'default' : 'outline'}
+                onClick={() => setIntegrationTab(tab.id)}
+              >
+                {tab.label}
+              </Button>
+            ))}
+          </div>
+          <div className="min-w-0">
+            <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-medium">Install SDK / Dependencies</span>
               <CopyButton value={sdkInstallCmd} label="Copy install" />
             </div>
-            <pre className="overflow-x-auto rounded-md border bg-muted/50 p-3 font-mono text-xs">
+            <pre className="w-full max-w-full overflow-x-auto rounded-md border bg-muted/50 p-3 font-mono text-xs">
               {sdkInstallCmd}
             </pre>
           </div>
 
-          <div>
-            <div className="mb-1.5 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-medium">Configure SDK & Send First Trace</span>
+          <div className="min-w-0">
+            <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-medium">Configure SDK &amp; Send First Trace</span>
                 <Badge variant="secondary">Deterministic Integration Example</Badge>
               </div>
               <CopyButton value={deterministicExample} label="Copy snippet" />
             </div>
-            <pre className="overflow-x-auto rounded-md border bg-muted/50 p-3 font-mono text-xs leading-relaxed">
+            <pre className="w-full max-w-full overflow-x-auto rounded-md border bg-muted/50 p-3 font-mono text-xs leading-relaxed">
               {deterministicExample}
             </pre>
           </div>
@@ -472,6 +571,20 @@ with Client(
                   </Link>
                 </Button>
               ) : null}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border px-3 py-2 text-xs">
+            <span className="text-muted-foreground">
+              Next steps after detecting your first trace:
+            </span>
+            <div className="flex flex-wrap gap-2">
+              <Button asChild size="sm" variant="outline">
+                <Link href="/evaluations">Run First Evaluation</Link>
+              </Button>
+              <Button asChild size="sm" variant="outline">
+                <Link href="/alerts">Configure Alert Rule</Link>
+              </Button>
             </div>
           </div>
         </CardContent>
