@@ -1,0 +1,22 @@
+{
+  "opentelemetry": {
+    "official_otlp_exporter_protobuf": true,
+    "traceparent_propagated": "00-6cd1049e0a8b769c7a8abd006561b398-2eb1eaa39432dbc3-03",
+    "trace_id": "6cd1049e-0a8b-769c-7a8a-bd006561b398",
+    "span_count": 2,
+    "services": [
+      "rag-worker",
+      "gateway-service"
+    ],
+    "environment": "staging",
+    "root_span": "gateway.invoke_agent",
+    "root_span_type": "agent",
+    "child_span": "rag-worker.synthesize",
+    "child_span_type": "llm",
+    "child_provider": "openai",
+    "child_model": "gpt-4o-mini",
+    "child_total_tokens": 112,
+    "child_events_count": 1,
+    "child_links_count": 1
+  }
+}

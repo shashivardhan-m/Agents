@@ -22,6 +22,12 @@ from agent_reliability.providers import (
 )
 from agent_reliability.span import Span
 from agent_reliability.trace import Trace
+from agent_reliability.trace_context import (
+    extract_trace_context,
+    format_traceparent,
+    inject_trace_headers,
+    parse_traceparent,
+)
 
 __version__ = "0.1.0"
 __all__ = [
@@ -45,4 +51,8 @@ __all__ = [
     "Span",
     "TelemetryStats",
     "Trace",
+    "extract_trace_context",
+    "format_traceparent",
+    "inject_trace_headers",
+    "parse_traceparent",
 ]

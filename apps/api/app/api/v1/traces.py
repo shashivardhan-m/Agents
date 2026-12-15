@@ -39,6 +39,7 @@ from app.schemas import (
 from app.schemas import (
     TraceStatus as TraceStatusEnum,
 )
+from app.services.otlp import parse_otlp_payload
 from app.services.project import ProjectService
 from app.services.trace import TraceService
 
@@ -351,6 +352,66 @@ async def ingest_traces_batch(
         )
     finally:
         sem.release()
+
+
+@router.post(
+    "/otlp",
+    status_code=status.HTTP_200_OK,
+    summary="Ingest OpenTelemetry traces via OTLP/HTTP JSON or protobuf",
+)
+async def ingest_otlp_traces(
+    request: Request,
+    response: Response,
+    _body_limit: Annotated[None, Depends(_enforce_ingest_body_size)],
+    db: Annotated[AsyncSession, Depends(get_db)],
+    project_id: Annotated[uuid.UUID, Depends(require_api_key_project)],
+):
+    """Ingest OTLP/HTTP JSON (`application/json`) or protobuf (`application/x-protobuf`) spans."""
+    await check_rate_limit(request, response, "trace_ingest")
+    raw_body = await request.body()
+    content_type = request.headers.get("content-type", "application/json")
+    decoded_traces = parse_otlp_payload(raw_body, content_type=content_type)
+
+    org_id_raw = getattr(request.state, "org_id", None)
+    if org_id_raw:
+        org_uuid = uuid.UUID(str(org_id_raw))
+    else:
+        project_service = ProjectService(db)
+        project = await project_service.get_project(project_id)
+        if not project:
+            raise NotFoundError("Project not found")
+        org_uuid = uuid.UUID(str(project.org_id))
+
+    sem = get_ingest_semaphore()
+    try:
+        await asyncio.wait_for(sem.acquire(), timeout=2.0)
+    except TimeoutError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Ingestion concurrency limit reached; retry shortly",
+            headers={"Retry-After": "1"},
+        ) from exc
+
+    try:
+        trace_service = get_trace_service(db)
+        summary = await trace_service.ingest_otlp_traces(
+            project_id=project_id,
+            decoded_traces=decoded_traces,
+            org_id=org_uuid,
+        )
+    finally:
+        sem.release()
+
+    ctype_base = content_type.split(";")[0].strip().lower()
+    if ctype_base in {"application/x-protobuf", "application/protobuf"}:
+        # ExportTraceServiceResponse{} with empty partialSuccess
+        return Response(content=b"", media_type="application/x-protobuf", status_code=200)
+    return {
+        "partialSuccess": {"rejectedSpans": 0},
+        "accepted_spans": summary["accepted_spans"],
+        "duplicate_spans": summary["duplicate_spans"],
+        "traces_affected": summary["traces_affected"],
+    }
 
 
 @router.get("/", response_model=TraceListResponse)

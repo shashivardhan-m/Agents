@@ -25,6 +25,7 @@ from agent_reliability._telemetry import (
 )
 from agent_reliability.span import Span
 from agent_reliability.trace import Trace
+from agent_reliability.trace_context import extract_trace_context, inject_trace_headers
 
 logger = logging.getLogger(__name__)
 
@@ -130,17 +131,37 @@ class Client:
         environment: str = "development",
         metadata: dict[str, Any] | None = None,
         provenance: str = "user_submitted",
+        trace_id: str | None = None,
+        parent_span_id: str | None = None,
+        traceparent: str | None = None,
     ) -> Trace:
-        """Create a new trace context manager."""
-        return Trace(
+        """Create a new trace context manager (optionally continuing distributed context)."""
+        resolved_trace_id = trace_id
+        resolved_parent = parent_span_id
+        resolved_meta = dict(metadata) if metadata is not None else None
+        if traceparent:
+            parsed = extract_trace_context({"traceparent": traceparent})
+            if parsed:
+                resolved_trace_id = resolved_trace_id or parsed["trace_id"]
+                resolved_parent = resolved_parent or parsed.get("parent_span_id") or None
+        if trace_id or parent_span_id or traceparent:
+            resolved_meta = dict(resolved_meta or {})
+            resolved_meta.setdefault("distributed_trace", True)
+        tr = Trace(
             client=self,
-            trace_id=str(uuid.uuid4()),
+            trace_id=resolved_trace_id or str(uuid.uuid4()),
             name=name,
             environment=environment,
             start_time=datetime.now(timezone.utc),
-            metadata=metadata,
+            metadata=resolved_meta,
             provenance=provenance,
         )
+        tr._remote_parent_span_id = resolved_parent
+        return tr
+
+    def inject_headers(self, headers: dict[str, str] | None = None) -> dict[str, str]:
+        """Inject W3C traceparent and ARP context headers from active trace/span."""
+        return inject_trace_headers(headers, client=self)
 
     @contextmanager
     def trace_ctx(
@@ -150,10 +171,19 @@ class Client:
         environment: str = "development",
         metadata: dict[str, Any] | None = None,
         provenance: str = "user_submitted",
+        trace_id: str | None = None,
+        parent_span_id: str | None = None,
+        traceparent: str | None = None,
     ) -> Iterator[Trace]:
         """Create a trace context manager (explicit context style)."""
         with self.trace(
-            name, environment=environment, metadata=metadata, provenance=provenance
+            name,
+            environment=environment,
+            metadata=metadata,
+            provenance=provenance,
+            trace_id=trace_id,
+            parent_span_id=parent_span_id,
+            traceparent=traceparent,
         ) as trace:
             yield trace
 
@@ -168,7 +198,11 @@ class Client:
         if active_trace is None:
             raise RuntimeError("span() must be called within a trace context")
 
-        resolved_parent = parent_span_id or self._get_current_parent_span_id()
+        resolved_parent = (
+            parent_span_id
+            or self._get_current_parent_span_id()
+            or getattr(active_trace, "_remote_parent_span_id", None)
+        )
         return Span(
             client=self,
             trace_id=active_trace.trace_id,

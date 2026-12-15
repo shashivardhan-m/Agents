@@ -256,12 +256,17 @@ class TraceService:
         self.audit_repo = AuditRepository(db)
 
     @staticmethod
-    def _validate_span_graph(spans: list[Span], max_depth: int = MAX_SPAN_DEPTH) -> None:
+    def _validate_span_graph(
+        spans: list[Span],
+        max_depth: int = MAX_SPAN_DEPTH,
+        *,
+        allow_external_parents: bool = False,
+    ) -> None:
         """Validate the complete span DAG/forest iteratively in O(N) time and space.
 
         Supports multiple roots and arbitrary input order while rejecting:
         - self-referencing spans
-        - missing or external parent references
+        - missing or external parent references (unless allow_external_parents=True for OTLP)
         - cycles of any length (2-node or N-node)
         - hierarchies exceeding max_depth
         """
@@ -272,11 +277,14 @@ class TraceService:
         children_by_parent: dict[str | None, list[str]] = {}
 
         for span in spans:
-            if span.parent_span_id is not None and span.parent_span_id not in span_ids:
-                raise ValidationError(
-                    f"Span {span.span_id} references missing or external parent span"
-                )
-            children_by_parent.setdefault(span.parent_span_id, []).append(span.span_id)
+            parent_id = span.parent_span_id
+            if parent_id is not None and parent_id not in span_ids:
+                if not allow_external_parents:
+                    raise ValidationError(
+                        f"Span {span.span_id} references missing or external parent span"
+                    )
+                parent_id = None
+            children_by_parent.setdefault(parent_id, []).append(span.span_id)
 
         roots = children_by_parent.get(None, [])
         if not roots:
@@ -303,6 +311,8 @@ class TraceService:
         self,
         trace_id: str,
         spans_data: list[dict[str, Any]],
+        *,
+        allow_external_parents: bool = False,
     ) -> list[Span]:
         """Validate all spans and their complete hierarchy before persisting any records."""
         seen_span_ids: set[str] = set()
@@ -459,8 +469,214 @@ class TraceService:
                 )
             )
 
-        self._validate_span_graph(spans, max_depth=settings.MAX_SPAN_DEPTH)
+        self._validate_span_graph(
+            spans,
+            max_depth=settings.MAX_SPAN_DEPTH,
+            allow_external_parents=allow_external_parents,
+        )
         return spans
+
+    async def ingest_otlp_traces(
+        self,
+        project_id: uuid.UUID,
+        decoded_traces: list[Any],
+        *,
+        org_id: uuid.UUID | None = None,
+    ) -> dict[str, int]:
+        """Ingest OTLP decoded traces supporting multi-service distributed span merging."""
+        normalized_project_id = _parse_uuid(project_id, "project_id")
+        accepted_spans = 0
+        duplicate_spans = 0
+        traces_affected = 0
+
+        for item in decoded_traces:
+            trace_id = _parse_uuid(item.trace_id, "trace_id")
+            status = _parse_enum(TraceStatus, item.status, "status", default=TraceStatus.ENDED)
+            environment = _parse_enum(
+                Environment, item.environment, "environment", default=Environment.DEVELOPMENT
+            )
+            spans = self._build_validated_spans(
+                trace_id,
+                item.spans,
+                allow_external_parents=True,
+            )
+            if len(spans) > settings.MAX_SPANS_PER_TRACE:
+                raise ValidationError(
+                    f"OTLP trace {trace_id} exceeds max spans limit "
+                    f"({settings.MAX_SPANS_PER_TRACE})"
+                )
+
+            try:
+                bind = self.db.get_bind()
+                dialect_name = bind.dialect.name if bind is not None else "postgresql"
+                canonical_hash = compute_canonical_trace_hash(
+                    trace_id=trace_id,
+                    name=item.name,
+                    status=status,
+                    start_time=item.start_time,
+                    end_time=item.end_time,
+                    duration_ms=item.duration_ms,
+                    environment=environment,
+                    provenance="user_submitted",
+                    metadata=item.metadata,
+                    spans=spans,
+                )
+
+                inserted_trace_id: str | None = None
+                if dialect_name == "postgresql":
+                    stmt = (
+                        pg_insert(Trace)
+                        .values(
+                            trace_id=trace_id,
+                            project_id=normalized_project_id,
+                            name=item.name,
+                            status=status,
+                            start_time=item.start_time,
+                            end_time=item.end_time,
+                            duration_ms=item.duration_ms,
+                            environment=environment,
+                            provenance="user_submitted",
+                            trace_metadata=item.metadata,
+                            payload_hash=canonical_hash,
+                        )
+                        .on_conflict_do_nothing(index_elements=[Trace.trace_id])
+                        .returning(Trace.trace_id)
+                    )
+                    inserted_trace_id = (await self.db.execute(stmt)).scalar_one_or_none()
+                else:
+                    existing_check = await self.trace_repo.get_by_id_unscoped(trace_id)
+                    if existing_check is None:
+                        self.db.add(
+                            Trace(
+                                trace_id=trace_id,
+                                project_id=normalized_project_id,
+                                name=item.name,
+                                status=status,
+                                start_time=item.start_time,
+                                end_time=item.end_time,
+                                duration_ms=item.duration_ms,
+                                environment=environment,
+                                provenance="user_submitted",
+                                trace_metadata=item.metadata,
+                                payload_hash=canonical_hash,
+                            )
+                        )
+                        await self.db.flush()
+                        inserted_trace_id = trace_id
+
+                if inserted_trace_id is None:
+                    existing_trace = await self.trace_repo.get_by_id_unscoped(trace_id)
+                    if existing_trace is None:
+                        await self.db.rollback()
+                        raise ConflictError("OTLP trace ingestion conflict")
+                    if str(existing_trace.project_id) != normalized_project_id:
+                        await self.db.rollback()
+                        raise ConflictError("Trace ID belongs to another project")
+
+                    existing_ids = {s.span_id for s in (existing_trace.spans or [])}
+                    new_spans = [s for s in spans if s.span_id not in existing_ids]
+                    dup_count = len(spans) - len(new_spans)
+                    duplicate_spans += dup_count
+                    if new_spans:
+                        self.db.add_all(new_spans)
+                        if status == TraceStatus.ERROR:
+                            existing_trace.status = TraceStatus.ERROR
+                        if item.start_time < existing_trace.start_time:
+                            existing_trace.start_time = item.start_time
+                        if item.end_time is not None and (
+                            existing_trace.end_time is None
+                            or item.end_time > existing_trace.end_time
+                        ):
+                            existing_trace.end_time = item.end_time
+                        if existing_trace.end_time is not None:
+                            existing_trace.duration_ms = round(
+                                (
+                                    existing_trace.end_time - existing_trace.start_time
+                                ).total_seconds()
+                                * 1000.0,
+                                4,
+                            )
+                        merged_meta = dict(existing_trace.trace_metadata or {})
+                        services = list(merged_meta.get("services") or [])
+                        for svc in item.metadata.get("services") or []:
+                            if svc not in services:
+                                services.append(svc)
+                        merged_meta["services"] = services
+                        existing_trace.trace_metadata = merged_meta
+                        accepted_spans += len(new_spans)
+                        traces_affected += 1
+                    await self.db.commit()
+                    if new_spans:
+                        SPANS_INGESTED_TOTAL.inc(len(new_spans))
+                    if dup_count:
+                        TRACES_INGESTED_TOTAL.labels(outcome="duplicate", source="otlp").inc()
+                    if new_spans:
+                        TRACES_INGESTED_TOTAL.labels(outcome="accepted", source="otlp").inc()
+                else:
+                    if spans:
+                        self.db.add_all(spans)
+                        await self.db.flush()
+                    resolved_org_id = str(org_id) if org_id is not None else None
+                    if resolved_org_id is None and bind is not None:
+                        project = await self.project_repo.get_by_id(
+                            uuid.UUID(normalized_project_id)
+                        )
+                        if project is not None:
+                            resolved_org_id = str(project.org_id)
+                    if resolved_org_id is not None:
+                        req_id = request_id_var.get()
+                        job_id = str(uuid.uuid4())
+                        self.db.add(
+                            BackgroundJob(
+                                id=job_id,
+                                org_id=resolved_org_id,
+                                project_id=normalized_project_id,
+                                trace_id=trace_id,
+                                job_type="trace.process",
+                                status=JobStatus.PENDING,
+                                max_attempts=settings.WORKER_MAX_ATTEMPTS,
+                                idempotency_key=f"trace.process:{trace_id}",
+                                correlation_id=req_id,
+                                job_metadata={
+                                    "trace_id": trace_id,
+                                    "project_id": normalized_project_id,
+                                    "span_count": len(spans),
+                                    "source": "otlp",
+                                },
+                            )
+                        )
+                        self.db.add(
+                            OutboxEvent(
+                                id=str(uuid.uuid4()),
+                                job_id=job_id,
+                                task_name="app.workers.tasks.process_trace_job",
+                                payload={
+                                    "job_id": job_id,
+                                    "trace_id": trace_id,
+                                    "project_id": normalized_project_id,
+                                    "org_id": resolved_org_id,
+                                    "correlation_id": req_id,
+                                },
+                                status=OutboxStatus.PENDING,
+                            )
+                        )
+                    await self.db.commit()
+                    accepted_spans += len(spans)
+                    traces_affected += 1
+                    TRACES_INGESTED_TOTAL.labels(outcome="accepted", source="otlp").inc()
+                    if spans:
+                        SPANS_INGESTED_TOTAL.inc(len(spans))
+            except ConflictError:
+                raise
+            except Exception:
+                await self.db.rollback()
+                raise
+
+        return {
+            "accepted_spans": accepted_spans,
+            "duplicate_spans": duplicate_spans,
+            "traces_affected": traces_affected,
+        }
 
     async def ingest_trace_with_status(
         self,
@@ -515,7 +731,12 @@ class TraceService:
         if not isinstance(spans_data, list):
             raise ValidationError("Trace spans must be a list")
 
-        spans = self._build_validated_spans(trace_id, spans_data)
+        is_distributed = isinstance(metadata, dict) and metadata.get("distributed_trace") is True
+        spans = self._build_validated_spans(
+            trace_id,
+            spans_data,
+            allow_external_parents=is_distributed,
+        )
         canonical_hash = compute_canonical_trace_hash(
             trace_id=trace_id,
             name=name,
@@ -583,6 +804,39 @@ class TraceService:
                 if str(existing_trace.project_id) != normalized_project_id:
                     await self.db.rollback()
                     raise ConflictError("Trace ID already exists")
+
+                if (
+                    is_distributed
+                    and isinstance(existing_trace.trace_metadata, dict)
+                    and existing_trace.trace_metadata.get("distributed_trace") is True
+                ):
+                    existing_ids = {s.span_id for s in (existing_trace.spans or [])}
+                    new_spans = [s for s in spans if s.span_id not in existing_ids]
+                    if new_spans:
+                        self.db.add_all(new_spans)
+                        if status == TraceStatus.ERROR:
+                            existing_trace.status = TraceStatus.ERROR
+                        if end_time is not None and (
+                            existing_trace.end_time is None or end_time > existing_trace.end_time
+                        ):
+                            existing_trace.end_time = end_time
+                            existing_trace.duration_ms = round(
+                                (
+                                    existing_trace.end_time - existing_trace.start_time
+                                ).total_seconds()
+                                * 1000.0,
+                                4,
+                            )
+                        await self.db.commit()
+                        TRACES_INGESTED_TOTAL.labels(outcome="accepted", source=source).inc()
+                        SPANS_INGESTED_TOTAL.inc(len(new_spans))
+                        reloaded = await self.trace_repo.get_by_id_with_spans(
+                            trace_id, uuid.UUID(normalized_project_id)
+                        )
+                        return reloaded or existing_trace, "accepted"
+                    await self.db.commit()
+                    TRACES_INGESTED_TOTAL.labels(outcome="duplicate", source=source).inc()
+                    return existing_trace, "duplicate"
 
                 existing_hash = existing_trace.payload_hash or compute_canonical_trace_hash(
                     trace_id=existing_trace.trace_id,

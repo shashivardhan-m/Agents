@@ -51,6 +51,7 @@ class Trace:
         self._spans_lock = threading.Lock()
         self._trace_token: Token | None = None
         self._stack_token: Token | None = None
+        self._remote_parent_span_id: str | None = None
 
     @property
     def trace_id(self) -> str:

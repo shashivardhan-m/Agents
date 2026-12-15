@@ -42,6 +42,14 @@ with Client(api_key="arp-key", base_url="http://localhost:8000") as client:
 
 Both `Client` and `AsyncClient` use `contextvars.ContextVar` with immutable span stacks and token-based restoration (`reset()`), isolating concurrent threads and `asyncio.Task`s sharing a single client instance.
 
+## Framework Integrations & Distributed Tracing
+
+- **LangChain**: `from agent_reliability import LangChainTracingHandler`
+- **LangGraph**: `from agent_reliability.langgraph_integration import LangGraphTracingHandler` (supports sync `invoke`, async `ainvoke`, streaming `stream`, conditional router branch tags, subgraphs, and error attribution)
+- **CrewAI**: `from agent_reliability.crewai_integration import CrewAITracingListener` (subscribes to CrewAI's native `BaseEventListener` bus for sequential and hierarchical crews, task/agent/tool spans, and delegation; set `CREWAI_DISABLE_TELEMETRY=true` in CI/non-interactive shells)
+- **W3C Distributed Propagation**: `inject_trace_headers`, `extract_trace_context`, `format_traceparent`, `parse_traceparent` propagate `traceparent` + `x-arp-trace-id` / `x-arp-parent-span-id` across independent HTTP services
+- **OpenTelemetry OTLP**: Configure official OTLP/HTTP exporters (`OTLPSpanExporter`) to target `POST /api/v1/traces/otlp` (`application/json` or `application/x-protobuf`) with `X-API-Key` authentication; see [`../../docs/integrations/README.md`](../../docs/integrations/README.md)
+
 ## Delivery Guarantees & Observability
 
 - **Best-effort at-least-once delivery** for buffered traces within `buffer_size` and `max_retries`.

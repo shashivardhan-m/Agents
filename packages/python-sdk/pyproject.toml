@@ -40,6 +40,21 @@ dev = [
 async = [
     "anyio>=4.0.0",
 ]
+langchain = [
+    "langchain-core>=0.3.0",
+]
+langgraph = [
+    "langgraph>=0.2.0",
+    "langchain-core>=0.3.0",
+]
+crewai = [
+    "crewai>=1.0.0",
+]
+opentelemetry = [
+    "opentelemetry-api>=1.25.0",
+    "opentelemetry-sdk>=1.25.0",
+    "opentelemetry-exporter-otlp-proto-http>=1.25.0",
+]
 
 [tool.hatch.build.targets.wheel]
 packages = ["agent_reliability"]
@@ -57,7 +72,11 @@ select = ["E", "F", "W", "I", "UP", "B", "C4"]
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
-module = "agent_reliability.langchain_integration"
+module = [
+    "agent_reliability.langchain_integration",
+    "agent_reliability.langgraph_integration",
+    "agent_reliability.crewai_integration",
+]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
