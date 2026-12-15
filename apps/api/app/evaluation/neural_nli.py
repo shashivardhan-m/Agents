@@ -339,8 +339,18 @@ class NeuralNLIEngine:
         return best
 
     def infer_batch(self, premises: list[str], hypotheses: list[str]) -> list[NLIResult]:
-        """Run batched inference on multiple premise-hypothesis pairs."""
-        return self._infer_batch(premises, hypotheses)
+        """Run chunked batched inference on multiple premise-hypothesis pairs."""
+        if not premises or not hypotheses:
+            return []
+        if len(premises) != len(hypotheses):
+            raise ValueError("premises and hypotheses must have same length")
+        bs = max(1, self.config.batch_size)
+        if len(premises) <= bs:
+            return self._infer_batch(premises, hypotheses)
+        out: list[NLIResult] = []
+        for i in range(0, len(premises), bs):
+            out.extend(self._infer_batch(premises[i : i + bs], hypotheses[i : i + bs]))
+        return out
 
     def get_model_info(self) -> ModelInfo | None:
         """Return model identity and version information."""

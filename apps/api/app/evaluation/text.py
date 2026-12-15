@@ -20,7 +20,7 @@ STOPWORDS = frozenset(
 )
 
 _TOKEN_RE = re.compile(r"[a-z0-9]+(?:\.[0-9]+)?")
-_SENTENCE_RE = re.compile(r"(?<=[.!?])\s+|\n+")
+_SENTENCE_RE = re.compile(r"(?<=[.!?])\s+|(?<=[a-z0-9\"')][.!?])(?=[A-Z\"'])|\n+")
 _NUMBER_RE = re.compile(r"-?\d+(?:\.\d+)?")
 _ENTITY_RE = re.compile(r"\b[A-Z][a-zA-Z0-9_-]{1,30}(?:\s+[A-Z][a-zA-Z0-9_-]{1,30})*\b")
 

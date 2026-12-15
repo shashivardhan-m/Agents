@@ -1,0 +1,165 @@
+{
+  "halueval_heldout": {
+    "heldout_row_count": 500,
+    "heldout_pair_count": 1000,
+    "disjoint_from_phase4_seed42": true,
+    "disjoint_from_dev_cal_300": true,
+    "sampling_seed": 2026,
+    "approaches": {
+      "lexical_baseline": {
+        "n": 1000,
+        "accuracy": 0.606,
+        "macro_f1": 0.5745,
+        "faithful_precision": 0.7325,
+        "faithful_recall": 0.334,
+        "hallucinated_precision": 0.5687,
+        "hallucinated_recall": 0.878,
+        "false_positive_rate": 0.122,
+        "false_negative_rate": 0.666,
+        "confusion": {
+          "tp": 167,
+          "fn": 333,
+          "tn": 439,
+          "fp": 61
+        },
+        "ece_10bin": 0.4088,
+        "coverage": 1.0,
+        "abstention_rate": 0.0,
+        "mean_latency_ms": 0.181,
+        "p95_latency_ms": 0.418,
+        "duration_seconds": 0.181
+      },
+      "neural_grounding_baseline": {
+        "n": 1000,
+        "accuracy": 0.525,
+        "macro_f1": 0.4318,
+        "faithful_precision": 0.6316,
+        "faithful_recall": 0.12,
+        "hallucinated_precision": 0.5138,
+        "hallucinated_recall": 0.93,
+        "false_positive_rate": 0.07,
+        "false_negative_rate": 0.88,
+        "confusion": {
+          "tp": 60,
+          "fn": 440,
+          "tn": 465,
+          "fp": 35
+        },
+        "ece_10bin": 0.48,
+        "coverage": 1.0,
+        "abstention_rate": 0.0,
+        "mean_latency_ms": 51.046,
+        "p95_latency_ms": 141.39,
+        "duration_seconds": 51.053
+      },
+      "neural_grounding_qa_aware": {
+        "n": 1000,
+        "accuracy": 0.63,
+        "macro_f1": 0.624,
+        "faithful_precision": 0.6738,
+        "faithful_recall": 0.504,
+        "hallucinated_precision": 0.6038,
+        "hallucinated_recall": 0.756,
+        "false_positive_rate": 0.244,
+        "false_negative_rate": 0.496,
+        "confusion": {
+          "tp": 252,
+          "fn": 248,
+          "tn": 378,
+          "fp": 122
+        },
+        "ece_10bin": 0.3817,
+        "coverage": 1.0,
+        "abstention_rate": 0.0,
+        "mean_latency_ms": 220.464,
+        "p95_latency_ms": 495.646,
+        "duration_seconds": 220.481
+      },
+      "hybrid_qa_grounding": {
+        "n": 1000,
+        "accuracy": 0.828,
+        "macro_f1": 0.8279,
+        "faithful_precision": 0.8166,
+        "faithful_recall": 0.846,
+        "hallucinated_precision": 0.8402,
+        "hallucinated_recall": 0.81,
+        "false_positive_rate": 0.19,
+        "false_negative_rate": 0.154,
+        "confusion": {
+          "tp": 423,
+          "fn": 77,
+          "tn": 405,
+          "fp": 95
+        },
+        "ece_10bin": 0.1837,
+        "coverage": 1.0,
+        "abstention_rate": 0.0,
+        "mean_latency_ms": 287.413,
+        "p95_latency_ms": 547.069,
+        "duration_seconds": 287.43
+      }
+    }
+  },
+  "fever_normalization": {
+    "raw_evidence_neural": {
+      "n": 500,
+      "accuracy": 0.648,
+      "macro_f1": 0.64
+    },
+    "title_ptb_normalized_neural": {
+      "n": 500,
+      "accuracy": 0.778,
+      "macro_f1": 0.7698
+    }
+  },
+  "non_regression": {
+    "snli_test_1000": {
+      "n": 1000,
+      "accuracy": 0.914,
+      "macro_f1": 0.9136
+    },
+    "multinli_matched_500": {
+      "n": 500,
+      "accuracy": 0.886,
+      "macro_f1": 0.8849
+    }
+  },
+  "diagnostics": {
+    "numeric_year": {
+      "passed": true,
+      "expected": true,
+      "ok": true,
+      "conversion": "initial_wh_copula"
+    },
+    "numeric_wrong": {
+      "passed": false,
+      "expected": false,
+      "ok": true,
+      "conversion": "initial_wh_copula"
+    },
+    "quantity": {
+      "passed": true,
+      "expected": true,
+      "ok": true,
+      "conversion": "initial_wh_copula"
+    },
+    "boolean_yes": {
+      "passed": true,
+      "expected": true,
+      "ok": true,
+      "conversion": "boolean_yes"
+    },
+    "abstention": {
+      "passed": false,
+      "expected": false,
+      "ok": true,
+      "conversion": "passthrough_sentence"
+    },
+    "mode_separation": {
+      "gold_support_mode": "gold_support",
+      "external_mode": "external_verification",
+      "ok": true
+    }
+  },
+  "llm_judge_status": "BLOCKED_DEFERRED (no authorized external LLM provider credentials in environment)"
+}

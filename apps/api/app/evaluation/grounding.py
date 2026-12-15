@@ -10,8 +10,15 @@ from app.evaluation.nli import (
     NLIEngine,
     NLIResult,
     best_nli_for_claim,
+    default_nli_engine,
     get_nli_engine,
     infer_claim_against_evidences,
+)
+from app.evaluation.qa_grounding import (
+    build_evidence_windows,
+    convert_qa_to_claim,
+    factual_anchor_alignment,
+    looks_like_question,
 )
 from app.evaluation.text import (
     ClaimFeatures,
@@ -20,6 +27,8 @@ from app.evaluation.text import (
     extract_claims_with_features,
     split_sentences,
 )
+
+EVALUATOR_VERSION = "phase5-qa-grounding-v2"
 
 _BRACKET_CITATION_RE = re.compile(r"\s*\[\d+(?:,\s*\d+)*\]")
 
@@ -171,16 +180,35 @@ def assess_claims(
     *,
     support_threshold: float = 0.5,
     nli_engine: NLIEngine | None = None,
+    question: str | None = None,
+    question_aware: bool = False,
+    include_multi_hop_windows: bool = False,
 ) -> list[ClaimOutcome]:
-    claims = extract_claims(output_text)
-    claim_features_list = extract_claims_with_features(output_text)
+    qa_conv = convert_qa_to_claim(question, output_text) if question_aware else None
+    if qa_conv and qa_conv.is_abstention:
+        return []
 
-    # Flatten evidence to sentences for finer-grained matching, keep chunk provenance.
-    sentence_evidence: list[str] = []
-    for chunk in evidence_chunks:
-        sentence_evidence.extend(split_sentences(chunk) or [chunk])
-    if not sentence_evidence:
-        sentence_evidence = list(evidence_chunks)
+    qa_rewrote = bool(
+        qa_conv and qa_conv.conversion_type not in {"passthrough_sentence", "empty_answer"}
+    )
+    claim_source_text = qa_conv.generated_claim if qa_rewrote and qa_conv else output_text
+    if qa_rewrote and claim_source_text and claim_source_text.strip():
+        # Keep synthesized single QA proposition intact rather than splitting album titles/clauses
+        claims = [claim_source_text.strip()]
+        claim_features_list = [analyze_claim(claims[0])]
+    else:
+        claims = extract_claims(claim_source_text)
+        claim_features_list = extract_claims_with_features(claim_source_text)
+
+    if include_multi_hop_windows:
+        sentence_evidence, multi_hop_windows = build_evidence_windows(evidence_chunks)
+    else:
+        sentence_evidence = []
+        for chunk in evidence_chunks:
+            sentence_evidence.extend(split_sentences(chunk) or [chunk])
+        if not sentence_evidence:
+            sentence_evidence = list(evidence_chunks)
+        multi_hop_windows = []
 
     outcomes: list[ClaimOutcome] = []
     for idx, claim in enumerate(claims):
@@ -188,11 +216,27 @@ def assess_claims(
         best, ev_results = infer_claim_against_evidences(
             clean_claim, sentence_evidence, engine=nli_engine
         )
+        # Multi-hop supplement: only query 2-sentence windows when single sentences did not entail
+        if multi_hop_windows and (
+            best is None
+            or not (best.label == "entailment" and best.entailment >= support_threshold)
+        ):
+            win_best, win_results = infer_claim_against_evidences(
+                clean_claim, multi_hop_windows, engine=nli_engine
+            )
+            if win_best is not None and (
+                best is None
+                or (win_best.label == "entailment" and win_best.entailment > best.entailment)
+            ):
+                best = win_best
+                ev_results.update(win_results)
+
         features = (
             claim_features_list[idx]
             if idx < len(claim_features_list)
             else analyze_claim(clean_claim)
         )
+        # Merge single sentences and multi-hop windows for support classification.
         status, score, rationale, evidence_texts = _classify_claim_support(
             clean_claim,
             best,
@@ -202,6 +246,11 @@ def assess_claims(
             nli_engine,
             evidence_results=ev_results,
         )
+        if qa_conv and qa_conv.conversion_type not in {"passthrough_sentence", "empty_answer"}:
+            rationale = (
+                f"{rationale} [qa_conversion={qa_conv.conversion_type}, "
+                f"answer_kind={qa_conv.answer_kind}]"
+            )
         outcomes.append(
             ClaimOutcome(
                 claim_text=claim,
@@ -237,14 +286,79 @@ def _resolve_nli_engine(config: dict[str, Any] | None, evaluator: str) -> NLIEng
     return None
 
 
+def _grounding_mode(inp: EvalInput, cfg: dict[str, Any]) -> str:
+    mode = cfg.get("grounding_mode") or inp.metadata.get("grounding_mode")
+    if mode in {
+        "context_faithfulness",
+        "gold_support",
+        "external_verification",
+        "unverifiable_check",
+    }:
+        return str(mode)
+    if inp.evidence_chunks():
+        return "context_faithfulness"
+    if inp.expected_output:
+        return "gold_support"
+    return "unverifiable_check"
+
+
+def _model_provenance(nli_engine: NLIEngine | None) -> tuple[str, str | None]:
+    eng = nli_engine or default_nli_engine
+    cfg_obj = getattr(eng, "config", None)
+    if cfg_obj is not None:
+        return str(getattr(cfg_obj, "model_id", "neural")), str(getattr(cfg_obj, "revision", None))
+    return str(getattr(eng, "name", "lexical-nli-v1")), None
+
+
 def evaluate_grounding(inp: EvalInput, config: dict[str, Any] | None = None) -> EvalOutcome:
     cfg = _cfg(config, "grounding")
     support_threshold = float(cfg.get("support_threshold", 0.5))
     pass_threshold = float(cfg.get("pass_threshold", 0.7))
     nli_engine = _resolve_nli_engine(config, "grounding")
+    question_aware = bool(cfg.get("question_aware", looks_like_question(inp.input_text)))
+    multi_hop = bool(cfg.get("multi_hop_windows", question_aware))
+    mode = _grounding_mode(inp, cfg)
+    model_id, model_rev = _model_provenance(nli_engine)
+
     output = inp.output_for_eval()
+    evidence_chunks = (
+        [inp.expected_output]
+        if (mode == "gold_support" and inp.expected_output and not inp.evidence_chunks())
+        else inp.evidence_chunks()
+    )
+    qa_conv = convert_qa_to_claim(inp.input_text, output) if question_aware else None
+
+    if qa_conv and qa_conv.is_abstention:
+        # Distinguish genuine abstention rather than misclassifying it as a hallucinated claim
+        return EvalOutcome(
+            "grounding",
+            None,
+            False,
+            "fail",
+            f"Model abstained ({qa_conv.abstention_reason}): {qa_conv.original_answer}",
+            evidence={
+                "claims": [],
+                "original_question": inp.input_text,
+                "original_answer": output,
+                "generated_claims": [],
+                "grounding_mode": mode,
+                "abstention": True,
+                "abstention_reason": qa_conv.abstention_reason,
+                "evaluator_version": EVALUATOR_VERSION,
+                "model_id": model_id,
+                "model_revision": model_rev,
+            },
+            metrics={"claim_count": 0, "abstained": 1},
+        )
+
     claims = assess_claims(
-        output, inp.evidence_chunks(), support_threshold=support_threshold, nli_engine=nli_engine
+        output,
+        evidence_chunks,
+        support_threshold=support_threshold,
+        nli_engine=nli_engine,
+        question=inp.input_text,
+        question_aware=question_aware,
+        include_multi_hop_windows=multi_hop,
     )
     if not claims:
         return EvalOutcome(
@@ -254,7 +368,15 @@ def evaluate_grounding(inp: EvalInput, config: dict[str, Any] | None = None) -> 
             "fail",
             "No checkable claims found in the output "
             "(empty or trivial answers cannot be grounded).",
-            evidence={"claims": []},
+            evidence={
+                "claims": [],
+                "original_question": inp.input_text,
+                "original_answer": output,
+                "grounding_mode": mode,
+                "evaluator_version": EVALUATOR_VERSION,
+                "model_id": model_id,
+                "model_revision": model_rev,
+            },
             metrics={"claim_count": 0},
         )
     supported = sum(1 for c in claims if c.support_status == SUPPORT_STATUS_SUPPORTED)
@@ -265,6 +387,22 @@ def evaluate_grounding(inp: EvalInput, config: dict[str, Any] | None = None) -> 
     score = round(supported / len(claims), 6)
     passed = score >= pass_threshold and contradicted == 0 and conflicting == 0
     verdict = "pass" if passed else "fail"
+    supporting_ev = list(
+        dict.fromkeys(
+            ev
+            for c in claims
+            if c.support_status == SUPPORT_STATUS_SUPPORTED
+            for ev in c.evidence_texts
+        )
+    )
+    contradicting_ev = list(
+        dict.fromkeys(
+            ev
+            for c in claims
+            if c.support_status in {SUPPORT_STATUS_CONTRADICTED, SUPPORT_STATUS_CONFLICTING}
+            for ev in c.evidence_texts
+        )
+    )
     return EvalOutcome(
         "grounding",
         score,
@@ -274,9 +412,22 @@ def evaluate_grounding(inp: EvalInput, config: dict[str, Any] | None = None) -> 
         f"{unsupported} unsupported, {conflicting} conflicting, {unverifiable} unverifiable "
         f"(pass_threshold={pass_threshold}).",
         evidence={
+            "original_question": inp.input_text,
+            "original_answer": output,
+            "generated_claims": [c.claim_text for c in claims],
+            "qa_conversion": qa_conv.conversion_type if qa_conv else None,
+            "grounding_mode": mode,
+            "supporting_evidence": supporting_ev,
+            "contradicting_evidence": contradicting_ev,
+            "unverifiable_claims": [
+                c.claim_text for c in claims if c.support_status == SUPPORT_STATUS_UNVERIFIABLE
+            ],
             "unsupported_claims": [
                 c.claim_text for c in claims if c.support_status != SUPPORT_STATUS_SUPPORTED
-            ]
+            ],
+            "evaluator_version": EVALUATOR_VERSION,
+            "model_id": model_id,
+            "model_revision": model_rev,
         },
         metrics={
             "claim_count": len(claims),
@@ -288,6 +439,163 @@ def evaluate_grounding(inp: EvalInput, config: dict[str, Any] | None = None) -> 
             "mean_support_score": round(sum(c.support_score for c in claims) / len(claims), 6),
         },
         claims=claims,
+    )
+
+
+def evaluate_hybrid_grounding(inp: EvalInput, config: dict[str, Any] | None = None) -> EvalOutcome:
+    """Hybrid question-aware Neural NLI + factual anchor grounding evaluator."""
+    cfg = _cfg(config, "hybrid_grounding")
+    base_cfg = dict(config or {})
+    g_cfg = dict(_cfg(base_cfg, "grounding"))
+    g_cfg.setdefault("question_aware", True)
+    g_cfg.setdefault("multi_hop_windows", True)
+    g_cfg.setdefault("support_threshold", float(cfg.get("support_threshold", 0.5)))
+    base_cfg["grounding"] = g_cfg
+    if "nli_engine" in cfg:
+        g_cfg["nli_engine"] = cfg["nli_engine"]
+    if "nli_backend" in cfg:
+        g_cfg["nli_backend"] = cfg["nli_backend"]
+
+    base = evaluate_grounding(inp, base_cfg)
+    if base.metrics.get("claim_count", 0) == 0:
+        return EvalOutcome(
+            "hybrid_grounding",
+            base.score,
+            base.passed,
+            base.verdict,
+            base.rationale,
+            evidence=base.evidence,
+            metrics=base.metrics,
+            claims=base.claims,
+        )
+
+    output = inp.output_for_eval() or ""
+    evidence_str = "\n".join(inp.evidence_chunks())
+    anchor = factual_anchor_alignment(output, evidence_str, question=inp.input_text)
+    from app.evaluation.text import content_tokens
+
+    novel_tokens = content_tokens(output) - (
+        content_tokens(inp.input_text or "") | content_tokens(evidence_str)
+    )
+    nli_engine = _resolve_nli_engine(base_cfg, "grounding") or default_nli_engine
+    full_ctx_res = nli_engine.infer(
+        evidence_str[:1500],
+        (base.evidence.get("generated_claims") or [output])[0],
+    )
+
+    adjusted_claims = list(base.claims)
+    contradicted_cnt = base.metrics.get("contradicted", 0) + base.metrics.get(
+        "conflicting_evidence", 0
+    )
+    ans_kind = anchor["answer_kind"]
+    nums_ok = anchor["number_subset_match"] is not False
+    if len(adjusted_claims) == 1:
+        c0 = adjusted_claims[0]
+        if ans_kind in {"year", "number", "date", "quantity", "entity_or_phrase"}:
+            # Verify short entity/numeric answers using anchor recall + NLI check.
+            is_supported_short = (
+                full_ctx_res.contradiction < 0.65
+                and nums_ok
+                and (anchor["token_recall_in_evidence"] >= 0.99 or full_ctx_res.entailment >= 0.55)
+                and (full_ctx_res.label != "contradiction" or anchor["exact_phrase_in_evidence"])
+            )
+            if is_supported_short and c0.support_status != SUPPORT_STATUS_SUPPORTED:
+                hybrid_score = round(
+                    max(float(c0.support_score), 0.55 + 0.45 * full_ctx_res.entailment), 6
+                )
+                adjusted_claims[0] = ClaimOutcome(
+                    claim_text=c0.claim_text,
+                    claim_index=c0.claim_index,
+                    support_status=SUPPORT_STATUS_SUPPORTED,
+                    support_score=hybrid_score,
+                    nli_label=c0.nli_label,
+                    nli_scores=c0.nli_scores,
+                    evidence_texts=c0.evidence_texts or [evidence_str[:300]],
+                    rationale=(
+                        f"{c0.rationale} [hybrid_anchor=short_verified, "
+                        f"tok_recall={anchor['token_recall_in_evidence']}, "
+                        f"full_contra={full_ctx_res.contradiction:.2f}]"
+                    ),
+                )
+            elif not is_supported_short and c0.support_status == SUPPORT_STATUS_SUPPORTED:
+                adjusted_claims[0] = ClaimOutcome(
+                    claim_text=c0.claim_text,
+                    claim_index=c0.claim_index,
+                    support_status=SUPPORT_STATUS_CONTRADICTED
+                    if full_ctx_res.label == "contradiction"
+                    else SUPPORT_STATUS_UNSUPPORTED,
+                    support_score=round(float(full_ctx_res.entailment), 6),
+                    nli_label=full_ctx_res.label,
+                    nli_scores=full_ctx_res.scores,
+                    evidence_texts=c0.evidence_texts,
+                    rationale=f"{c0.rationale} [hybrid_guard=short_anchor_failed]",
+                )
+        elif ans_kind == "full_sentence":
+            # Guard full-sentence paraphrases against extrinsic novel content / fabricated modifiers
+            entail_ok = (
+                full_ctx_res.label == "entailment"
+                and full_ctx_res.entailment >= 0.55
+                and full_ctx_res.contradiction < 0.35
+                and nums_ok
+                and contradicted_cnt == 0
+                and (
+                    len(novel_tokens) == 0
+                    or (full_ctx_res.entailment >= 0.92 and len(novel_tokens) <= 1)
+                )
+            )
+            if not entail_ok and c0.support_status == SUPPORT_STATUS_SUPPORTED:
+                adjusted_claims[0] = ClaimOutcome(
+                    claim_text=c0.claim_text,
+                    claim_index=c0.claim_index,
+                    support_status=SUPPORT_STATUS_UNSUPPORTED,
+                    support_score=round(min(0.45, float(c0.support_score)), 6),
+                    nli_label=c0.nli_label,
+                    nli_scores=c0.nli_scores,
+                    evidence_texts=c0.evidence_texts,
+                    rationale=(
+                        f"{c0.rationale} [hybrid_guard=extrinsic_tokens({len(novel_tokens)}) "
+                        f"or weak_full_entail({full_ctx_res.entailment:.2f})]"
+                    ),
+                )
+
+    supported = sum(1 for c in adjusted_claims if c.support_status == SUPPORT_STATUS_SUPPORTED)
+    contradicted = sum(
+        1 for c in adjusted_claims if c.support_status == SUPPORT_STATUS_CONTRADICTED
+    )
+    conflicting = sum(1 for c in adjusted_claims if c.support_status == SUPPORT_STATUS_CONFLICTING)
+    score = round(supported / len(adjusted_claims), 6)
+    pass_threshold = float(cfg.get("pass_threshold", 0.7))
+    passed = score >= pass_threshold and contradicted == 0 and conflicting == 0
+    return EvalOutcome(
+        "hybrid_grounding",
+        score,
+        passed,
+        "pass" if passed else "fail",
+        f"Hybrid grounding: {supported}/{len(adjusted_claims)} supported, "
+        f"{contradicted} contradicted, exact_anchor={anchor['exact_phrase_in_evidence']}, "
+        f"novel_tokens={len(novel_tokens)}.",
+        evidence={
+            **base.evidence,
+            "anchor_signals": anchor,
+            "novel_ungrounded_tokens": sorted(novel_tokens)[:15],
+            "full_context_nli": {
+                "label": full_ctx_res.label,
+                "entailment": full_ctx_res.entailment,
+                "contradiction": full_ctx_res.contradiction,
+            },
+            "evaluator_version": f"{EVALUATOR_VERSION}-hybrid",
+        },
+        metrics={
+            "claim_count": len(adjusted_claims),
+            "supported": supported,
+            "contradicted": contradicted,
+            "conflicting_evidence": conflicting,
+            "novel_token_count": len(novel_tokens),
+            "mean_support_score": round(
+                sum(c.support_score for c in adjusted_claims) / len(adjusted_claims), 6
+            ),
+        },
+        claims=adjusted_claims,
     )
 
 

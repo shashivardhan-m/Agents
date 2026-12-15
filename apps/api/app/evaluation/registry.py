@@ -7,7 +7,12 @@ from dataclasses import dataclass
 from typing import Any
 
 from app.evaluation.core import EvalInput, EvalOutcome
-from app.evaluation.grounding import evaluate_faithfulness, evaluate_grounding, evaluate_nli
+from app.evaluation.grounding import (
+    evaluate_faithfulness,
+    evaluate_grounding,
+    evaluate_hybrid_grounding,
+    evaluate_nli,
+)
 from app.evaluation.llm_judge import register_llm_judge_evaluators
 from app.evaluation.rag import (
     evaluate_abstention_quality,
@@ -89,6 +94,15 @@ registry.register(
         "grounding",
     ),
     evaluate_grounding,
+)
+registry.register(
+    EvaluatorSpec(
+        "hybrid_grounding",
+        "Question-aware neural NLI + factual anchor grounding evaluator.",
+        ("output", "context"),
+        "grounding",
+    ),
+    evaluate_hybrid_grounding,
 )
 registry.register(
     EvaluatorSpec(
