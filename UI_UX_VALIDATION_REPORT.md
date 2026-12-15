@@ -1,17 +1,17 @@
 # UI/UX Validation Report (Phase 5 — Sections 5.4–5.12 & 5.16)
 
 **Verified Baseline Commit**: `dfe61b4bba0a87c1865782da5caefebaac77f683`
-**Machine-Readable Evidence**: [`docs/validation/phase5/5_12_ui_a11y_responsive.json`](file:///Users/shashivardhanreddymallepally/Downloads/Agents-main/docs/validation/phase5/5_12_ui_a11y_responsive.json)
-**Browser Verification Script**: [`scripts/phase5_browser_suite.mjs`](file:///Users/shashivardhanreddymallepally/Downloads/Agents-main/scripts/phase5_browser_suite.mjs)
-**Full-Stack E2E Spec**: [`apps/web/e2e/full-workflow.spec.ts`](file:///Users/shashivardhanreddymallepally/Downloads/Agents-main/apps/web/e2e/full-workflow.spec.ts) (`1 passed (10.0s)` against `arp_phase5`)
+**Machine-Readable Evidence**: [`docs/validation/phase5/5_12_ui_a11y_responsive.json`](docs/validation/phase5/5_12_ui_a11y_responsive.json)
+**Browser Verification Script**: [`scripts/phase5_browser_suite.mjs`](scripts/phase5_browser_suite.mjs)
+**Full-Stack E2E Spec**: [`apps/web/e2e/full-workflow.spec.ts`](apps/web/e2e/full-workflow.spec.ts) (`1 passed (10.0s)` against `arp_phase5`)
 
 ---
 
 ## 1. Design System & Application Shell Refinements
 
-- **Consistent Dual-Theme Tokens** ([`apps/web/styles/globals.css`](file:///Users/shashivardhanreddymallepally/Downloads/Agents-main/apps/web/styles/globals.css)): Crisp surface/border hierarchy, `:focus-visible` indicator styling, `prefers-reduced-motion` safeguards, and high-contrast light-mode status badge tokens (`-800` palette shades in [`apps/web/components/ui/badge.tsx`](file:///Users/shashivardhanreddymallepally/Downloads/Agents-main/apps/web/components/ui/badge.tsx)).
-- **Shared Interaction Primitives**: Added accessible `ToastProvider` ([`apps/web/components/ui/toast.tsx`](file:///Users/shashivardhanreddymallepally/Downloads/Agents-main/apps/web/components/ui/toast.tsx)) and `ConfirmDialog` ([`apps/web/components/ui/confirm-dialog.tsx`](file:///Users/shashivardhanreddymallepally/Downloads/Agents-main/apps/web/components/ui/confirm-dialog.tsx)) wired in [`apps/web/app/layout.tsx`](file:///Users/shashivardhanreddymallepally/Downloads/Agents-main/apps/web/app/layout.tsx).
-- **Five-Section Developer Navigation** ([`apps/web/components/layout/dashboard-shell.tsx`](file:///Users/shashivardhanreddymallepally/Downloads/Agents-main/apps/web/components/layout/dashboard-shell.tsx)):
+- **Consistent Dual-Theme Tokens** ([`apps/web/styles/globals.css`](apps/web/styles/globals.css)): Crisp surface/border hierarchy, `:focus-visible` indicator styling, `prefers-reduced-motion` safeguards, and high-contrast light-mode status badge tokens (`-800` palette shades in [`apps/web/components/ui/badge.tsx`](apps/web/components/ui/badge.tsx)).
+- **Shared Interaction Primitives**: Added accessible `ToastProvider` ([`apps/web/components/ui/toast.tsx`](apps/web/components/ui/toast.tsx)) and `ConfirmDialog` ([`apps/web/components/ui/confirm-dialog.tsx`](apps/web/components/ui/confirm-dialog.tsx)) wired in [`apps/web/app/layout.tsx`](apps/web/app/layout.tsx).
+- **Five-Section Developer Navigation** ([`apps/web/components/layout/dashboard-shell.tsx`](apps/web/components/layout/dashboard-shell.tsx)):
   - **OBSERVABILITY**: Overview (`/`), Traces (`/traces`), Execution Graphs (`/traces?view=graph`), Analytics (`/#analytics`).
   - **EVALUATION**: Evaluations (`/evaluations`), Evaluators (`/evaluations#evaluators`), Datasets (`/datasets`), Experiments (`/experiments`), Regression Testing (`/experiments#regression`), Prompts (`/prompts`).
   - **SECURITY**: Guardrails (`/guardrails`), Security Incidents (`/guardrails#incidents`), Tool Permissions (`/guardrails#permissions`), Policies (`/guardrails#policies`).
@@ -46,13 +46,13 @@ Tested across 5 breakpoints (`375x812` mobile, `768x1024` tablet, `1024x768` lap
 
 All 11 screenshots were captured directly from the live Chromium browser session against running backend services:
 
-- Overview (Light): [`overview-light.png`](file:///Users/shashivardhanreddymallepally/Downloads/Agents-main/docs/screenshots/phase5/overview-light.png)
-- Overview (Dark): [`overview-dark.png`](file:///Users/shashivardhanreddymallepally/Downloads/Agents-main/docs/screenshots/phase5/overview-dark.png)
-- Trace Waterfall (Light & Dark): [`trace-waterfall.png`](file:///Users/shashivardhanreddymallepally/Downloads/Agents-main/docs/screenshots/phase5/trace-waterfall.png), [`trace-waterfall-dark.png`](file:///Users/shashivardhanreddymallepally/Downloads/Agents-main/docs/screenshots/phase5/trace-waterfall-dark.png)
-- Execution Graph: [`execution-graph.png`](file:///Users/shashivardhanreddymallepally/Downloads/Agents-main/docs/screenshots/phase5/execution-graph.png)
-- Claim-Level Evaluation: [`claim-evaluation.png`](file:///Users/shashivardhanreddymallepally/Downloads/Agents-main/docs/screenshots/phase5/claim-evaluation.png)
-- Dataset Management: [`dataset-management.png`](file:///Users/shashivardhanreddymallepally/Downloads/Agents-main/docs/screenshots/phase5/dataset-management.png)
-- Experiment Comparison: [`experiment-comparison.png`](file:///Users/shashivardhanreddymallepally/Downloads/Agents-main/docs/screenshots/phase5/experiment-comparison.png)
-- Guardrails & Policies: [`guardrails.png`](file:///Users/shashivardhanreddymallepally/Downloads/Agents-main/docs/screenshots/phase5/guardrails.png)
-- Alert Management: [`alerts.png`](file:///Users/shashivardhanreddymallepally/Downloads/Agents-main/docs/screenshots/phase5/alerts.png)
-- Developer Onboarding: [`onboarding.png`](file:///Users/shashivardhanreddymallepally/Downloads/Agents-main/docs/screenshots/phase5/onboarding.png)
+- Overview (Light): [`overview-light.png`](docs/screenshots/phase5/overview-light.png)
+- Overview (Dark): [`overview-dark.png`](docs/screenshots/phase5/overview-dark.png)
+- Trace Waterfall (Light & Dark): [`trace-waterfall.png`](docs/screenshots/phase5/trace-waterfall.png), [`trace-waterfall-dark.png`](docs/screenshots/phase5/trace-waterfall-dark.png)
+- Execution Graph: [`execution-graph.png`](docs/screenshots/phase5/execution-graph.png)
+- Claim-Level Evaluation: [`claim-evaluation.png`](docs/screenshots/phase5/claim-evaluation.png)
+- Dataset Management: [`dataset-management.png`](docs/screenshots/phase5/dataset-management.png)
+- Experiment Comparison: [`experiment-comparison.png`](docs/screenshots/phase5/experiment-comparison.png)
+- Guardrails & Policies: [`guardrails.png`](docs/screenshots/phase5/guardrails.png)
+- Alert Management: [`alerts.png`](docs/screenshots/phase5/alerts.png)
+- Developer Onboarding: [`onboarding.png`](docs/screenshots/phase5/onboarding.png)

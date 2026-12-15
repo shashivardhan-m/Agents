@@ -1,10 +1,10 @@
 # Accessibility Validation Report (Phase 5 — Section 5.12)
 
 **Standard Target**: WCAG 2.2 Level AA (`wcag2a`, `wcag2aa`, `wcag21aa` automated ruleset + Lighthouse Accessibility + manual keyboard/focus checks)
-**Automated Runner**: `@axe-core/playwright` via [`scripts/phase5_browser_suite.mjs`](file:///Users/shashivardhanreddymallepally/Downloads/Agents-main/scripts/phase5_browser_suite.mjs) & Chrome Lighthouse via [`scripts/phase5_lighthouse.mjs`](file:///Users/shashivardhanreddymallepally/Downloads/Agents-main/scripts/phase5_lighthouse.mjs)
+**Automated Runner**: `@axe-core/playwright` via [`scripts/phase5_browser_suite.mjs`](scripts/phase5_browser_suite.mjs) & Chrome Lighthouse via [`scripts/phase5_lighthouse.mjs`](scripts/phase5_lighthouse.mjs)
 **Evidence Files**:
-- [`docs/validation/phase5/5_12_ui_a11y_responsive.json`](file:///Users/shashivardhanreddymallepally/Downloads/Agents-main/docs/validation/phase5/5_12_ui_a11y_responsive.json)
-- [`docs/validation/phase5/5_13_lighthouse.json`](file:///Users/shashivardhanreddymallepally/Downloads/Agents-main/docs/validation/phase5/5_13_lighthouse.json)
+- [`docs/validation/phase5/5_12_ui_a11y_responsive.json`](docs/validation/phase5/5_12_ui_a11y_responsive.json)
+- [`docs/validation/phase5/5_13_lighthouse.json`](docs/validation/phase5/5_13_lighthouse.json)
 
 ---
 

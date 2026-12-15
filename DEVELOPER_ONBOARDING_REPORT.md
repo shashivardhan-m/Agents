@@ -1,29 +1,43 @@
-# Phase 4 — External Developer Usability & Onboarding Report (Section 4.9)
+# External Developer Usability & Onboarding Report (Phase 4–6)
 
-> Simulated clean-environment developer onboarding executed from a fresh Python `venv` against the live isolated `arp_phase4` stack (`scripts/phase4_onboarding.py`). Raw evidence: `docs/validation/phase4/4_9_onboarding.json`.
->
-> **Independent Human Usability Status**: `PENDING_INDEPENDENT_HUMAN_FEEDBACK` (simulated developer validation does not substitute for independent external human testing).
+> **Independent Human Usability Status**: `PENDING` — Simulated clean-environment developer onboarding and Phase 5 Playwright UI onboarding verification completed, while **live uninvolved external human developer testing remains pending** until cloud staging access is approved.
+> Simulated Phase 4 evidence: `docs/validation/phase4/4_9_onboarding.json`.
 
-## 1. Onboarding Timings & Core Workflow Verification
+---
 
-| Metric / Workflow Step | Measured Result |
-| :--- | :--- |
-| Clean `venv` SDK installation (`pip install ./packages/python-sdk`) | `5.004 s` |
-| Time to first trace (register -> org -> project -> API key -> trace persisted) | `0.181 s` |
-| Time to first inline evaluation run | `0.055 s` |
-| Core workflows (`evaluation`, `experiment`, `alert_rule`) | `evaluation_status="succeeded"`, `experiment_status="succeeded"`, `alert_rule_created=true` |
+## 1. Automated Clean-Environment & Framework Matrix
 
-## 2. Framework & Protocol Integration Matrix
+| Metric / Integration | Status | Verification Details |
+|---|---|---|
+| Clean `venv` SDK installation (`pip install ./packages/python-sdk`) | `VERIFIED_RUNTIME` | `5.004 s` |
+| Time to first trace (register -> org -> project -> API key -> trace) | `VERIFIED_RUNTIME` | `0.181 s` |
+| Time to first inline evaluation run | `VERIFIED_RUNTIME` | `0.055 s` |
+| Plain Python SDK (`agent_reliability.Client`), LangChain, LangGraph `1.1.6`, CrewAI `1.15.52`, OpenTelemetry OTLP (JSON + protobuf) | `VERIFIED_RUNTIME` | See [`INTEGRATION_VALIDATION_REPORT.md`](INTEGRATION_VALIDATION_REPORT.md) |
 
-| Integration | Status | Runtime Verification Details |
-| :--- | :---: | :--- |
-| Plain Python SDK (`agent_reliability.Client`) | `VERIFIED_RUNTIME` | Ingested `onboarding-demo` (`trace_id=f3f5914a-4509-48cb-a191-1bd088891614`, `span_count=1`) |
-| LangChain (`LangChainTracingHandler` + `langchain-core` `RunnableLambda`) | `VERIFIED_RUNTIME` | Fixed `ARP-P4-010` (`super().__init__()` + valid `TraceProvenance.USER_SUBMITTED`); `traces_captured=1`, output `"Answer grounded: What is ARP?"` |
-| LangGraph | `NOT_IMPLEMENTED_IN_SDK` | No LangGraph-specific instrumentation module in `packages/python-sdk` |
-| CrewAI | `NOT_IMPLEMENTED_IN_SDK` | No CrewAI-specific instrumentation module in `packages/python-sdk` |
-| OpenTelemetry OTLP (`/api/v1/traces/otlp`) | `NOT_IMPLEMENTED` | Only stub comments in `apps/api/app/api/v1/traces.py`; live POST probe returned HTTP `405` |
+---
 
-## 3. Documentation Gaps Identified & Remediated
+## 2. Independent Developer Usability Testing Guide (Phase 6 — Section 6.15)
 
-1. **Stale `orjson` claim (`README.md` line 43)** — **Fixed**: `README.md` listed `orjson` under SDK Tech Stack even though `orjson` was removed from `packages/python-sdk/pyproject.toml` during dependency remediation; updated to `stdlib json`.
-2. **CLI vs SDK Authentication Model (`4_9_onboarding.json`)**: API endpoints used by the UI and CLI require JWT Bearer tokens via `POST /api/v1/auth/login` (OAuth2 form fields `username`/`password`), whereas trace ingestion uses `X-API-Key` (`arp_*`).
+Use this exact 11-step protocol when an uninvolved external developer tests the deployed staging URL (`https://<staging-domain>`):
+
+1. Open the deployed platform URL (`https://<staging-domain>`) in a fresh browser profile.
+2. Sign up (with the provided invite code if `ALLOW_PUBLIC_REGISTRATION=false`) or sign in using test credentials.
+3. Create a new workspace organization and project.
+4. Generate a project API key (`/api-keys` or `/onboarding`).
+5. Create a clean virtualenv (`python -m venv /tmp/dev_test && source /tmp/dev_test/bin/activate`) and install the SDK (`pip install agent-reliability-sdk` / wheel).
+6. Connect a minimal Python, LangGraph, or OpenTelemetry agent targeting `base_url="https://<staging-domain>"` and your `X-API-Key`.
+7. Execute the agent and record wall-clock **Time to First Trace**.
+8. Open **Traces -> Execution Graph** in the browser and inspect span attributes and cost/token breakdown.
+9. Run a claim-grounding evaluation (**Evaluations**) and record **Time to First Evaluation**.
+10. Create/compare baseline vs candidate experiment variants (**Experiments**).
+11. Configure an alert rule (**Alerts**) matching latency/grounding thresholds.
+
+### Observation Sheet (To Be Completed Live by Independent Evaluator — Never Fabricated)
+
+- **Tester Profile**: `[pending]`
+- **Completion Rate (`x / 11` steps)**: `[pending]`
+- **Time to First Trace**: `[pending]`
+- **Time to First Evaluation**: `[pending]`
+- **Documentation / Setup Friction Points**: `[pending]`
+- **Configuration Failures**: `[pending]`
+- **Raw Developer Feedback**: `[pending]`

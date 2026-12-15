@@ -1,8 +1,8 @@
 # Frontend Performance Report (Phase 5 — Section 5.13)
 
 **Test Environment**: macOS `27.2.1`, Apple M3 (8 CPUs, 16 GiB RAM), Next.js `16.5.1` (Turbopack production build in `arp_p5_web` container) backed by live FastAPI + PostgreSQL 16 + Redis
-**Lighthouse Runner**: [`scripts/phase5_lighthouse.mjs`](file:///Users/shashivardhanreddymallepally/Downloads/Agents-main/scripts/phase5_lighthouse.mjs) (Headless Chrome, desktop preset against authenticated session)
-**Machine-Readable Evidence**: [`docs/validation/phase5/5_13_lighthouse.json`](file:///Users/shashivardhanreddymallepally/Downloads/Agents-main/docs/validation/phase5/5_13_lighthouse.json)
+**Lighthouse Runner**: [`scripts/phase5_lighthouse.mjs`](scripts/phase5_lighthouse.mjs) (Headless Chrome, desktop preset against authenticated session)
+**Machine-Readable Evidence**: [`docs/validation/phase5/5_13_lighthouse.json`](docs/validation/phase5/5_13_lighthouse.json)
 
 ---
 

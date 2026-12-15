@@ -1,12 +1,14 @@
-# Phase 5 Release Readiness Checklist
+# Phase 6 Release & Cloud Deployment Readiness Checklist
 
-- [x] **5.1** QA-aware `hybrid_grounding` delivered (**`82.8%`** held-out HaluEval accuracy `n=1,000`, `0.8279` F1; FEVER **`77.8%`**; SNLI `91.4%` & MultiNLI `88.6%` preserved)
-- [x] **5.2** Live runtime integrations verified: LangGraph `1.1.6`, CrewAI `1.15.52`, OTLP/HTTP JSON & protobuf (`POST /api/v1/traces/otlp`), 2-service W3C propagation
-- [~] **5.3** Genuine external LLM provider execution (`BLOCKED_DEFERRED`: no live API keys provisioned)
-- [x] **5.4–5.11** Design system, 5-section developer navigation, overview, trace waterfall & execution DAG, claim evaluation, dataset capture/import, experiment comparison, guardrails/alerts/ops, and guided onboarding (`Demo Sandbox`) built and runtime-verified
-- [x] **5.12** Responsive design (`30/30` checks across `375..1920px`, `ARP-P5-002` fixed) & WCAG 2.2 AA accessibility (`0` `@axe-core/playwright` violations across 6 routes, `ARP-P5-003` fixed)
-- [x] **5.13** Frontend Lighthouse performance verified cleanly (`Perf 98–100`, `A11y 98–100`, `BP 100`, `CLS 0`, `TBT <= 19ms`)
-- [~] **5.14** Load testing (`90.02s` sustained multi-key `7,663` reqs / `5,954` persisted / `p95=33.56ms`; full 30-min soak deferred `PARTIAL`) & container/package scans (`0` fixed HIGH/CRITICAL CVEs, `47` unfixed Debian 13 OS CVEs disclosed, `0` pip/npm vulns, `0` leaks in Phase 5 diff)
-- [x] **5.15** Full regression suites (`103` backend unit, `20` PG/Redis integration+security, `76` SDK unit + `4` live framework tests, `25` Vitest, Playwright E2E) & defect fixes (`ARP-P5-001`..`003`) verified
-- [x] **5.16–5.17** All Phase 5 reports, API/SDK/architecture docs, `11` real light/dark screenshots, and 26 acceptance gates documented accurately
-- [ ] **5.18** Commit changes cleanly, obtain explicit push approval, verify remote push, and confirm all 7 GitHub Actions CI jobs pass
+- [x] **6.1** Production configuration audited & strict secret checks (`STRICT_PRODUCTION_SECRETS`, `REDIS_PASSWORD`, `METRICS_TOKEN`, non-localhost HTTPS `ALLOWED_ORIGINS`) enforced
+- [x] **6.2** AWS single-region Terraform VPC/EC2/EBS/IAM/SSM/S3/CloudWatch/Route53 definitions validated statically (`terraform validate` clean)
+- [~] **6.3–6.5** `docker-compose.production.yml`, Caddy HTTPS proxy (`HSTS`, `CSP`, `X-Frame-Options`, `max_size 5MB`, `/metrics` 403 block), private DB/Redis, split `worker-ops`/`worker-neural`, and AES-256 encrypted backups verified **locally**; AWS live cloud provisioning awaits user cost approval
+- [x] **6.6** All 47 unfixed Debian 13 OS CVEs audited per-CVE + `python:3.13-slim-bookworm` evaluated (`21 fixed / 36 unfiltered` vs `0 fixed` on Trixie); `pip-audit` (`0`), `npm audit` (`0`), Trivy fixed (`0`), Gitleaks on Phase 6 diff (`0`)
+- [x] **6.7** `.github/workflows/deploy-staging.yml` added with OIDC AWS auth, Trivy gate, immutable `sha-*` tags, manual `staging` Environment approval, and rollback path (7 existing CI jobs preserved)
+- [x] **6.8–6.9** Authenticated Prometheus + 8 platform alert rules, Grafana Phase 6 dashboard, and AES-256 encrypted backup + 19-table disposable restore (`4.59s` measured RTO, `0` data loss) verified live
+- [~] **6.10** External live LLM provider validation (`BLOCKED_DEFERRED`: no paid API keys configured; demo paid provider calls blocked with `403`)
+- [ ] **6.11–6.13** Live AWS EC2 staging deploy (`terraform apply`), 30-minute cloud sustained load, & cloud failure injection (**STOPPED AT APPROVAL BOUNDARY**)
+- [x] **6.14** `ALLOW_PUBLIC_REGISTRATION=false` invite gate & `DEMO_RESTRICTED_MODE=true` paid-provider/budget limits verified live
+- [~] **6.15** Independent external developer usability testing guide written (`PENDING` uninvolved human feedback)
+- [x] **6.16–6.17** All 14 Phase 6 documents written with portable relative links (`0` `file:///` links) and 27 acceptance gates tracked
+- [ ] **6.18** Commit changes, obtain approval before pushing / before any `terraform apply` or paid resource creation, verify 7/7 remote CI jobs

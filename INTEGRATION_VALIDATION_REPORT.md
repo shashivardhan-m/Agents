@@ -1,11 +1,11 @@
 # Integration Validation Report (Phase 5 — Section 5.2)
 
 **Baseline Commit**: `dfe61b4bba0a87c1865782da5caefebaac77f683`
-**Machine-Readable Evidence**: [`docs/validation/phase5/5_2_integrations.json`](file:///Users/shashivardhanreddymallepally/Downloads/Agents-main/docs/validation/phase5/5_2_integrations.json)
-**Validation Harness**: [`scripts/phase5_integrations_validation.py`](file:///Users/shashivardhanreddymallepally/Downloads/Agents-main/scripts/phase5_integrations_validation.py)
+**Machine-Readable Evidence**: [`docs/validation/phase5/5_2_integrations.json`](docs/validation/phase5/5_2_integrations.json)
+**Validation Harness**: [`scripts/phase5_integrations_validation.py`](scripts/phase5_integrations_validation.py)
 **Integration Tests**:
-- [`packages/python-sdk/tests/test_phase5_integrations.py`](file:///Users/shashivardhanreddymallepally/Downloads/Agents-main/packages/python-sdk/tests/test_phase5_integrations.py)
-- [`apps/api/tests/unit/test_phase5_otlp.py`](file:///Users/shashivardhanreddymallepally/Downloads/Agents-main/apps/api/tests/unit/test_phase5_otlp.py)
+- [`packages/python-sdk/tests/test_phase5_integrations.py`](packages/python-sdk/tests/test_phase5_integrations.py)
+- [`apps/api/tests/unit/test_phase5_otlp.py`](apps/api/tests/unit/test_phase5_otlp.py)
 
 ---
 
@@ -14,10 +14,10 @@
 | Integration | Scope Verified | Status | Evidence & Test Commands |
 |---|---|---|---|
 | **OpenTelemetry OTLP/HTTP JSON** | `POST /api/v1/traces/otlp` with `resourceSpans`, `scopeSpans`, GenAI semantic attributes, span events, span links, error status + redaction, payload size limits, idempotent replay | `VERIFIED_RUNTIME` | `pytest apps/api/tests/unit/test_phase5_otlp.py -v` (`3 passed`) |
-| **OpenTelemetry OTLP/HTTP Protobuf** | Stdlib zero-dependency protobuf wire decoder in [`apps/api/app/services/otlp.py`](file:///Users/shashivardhanreddymallepally/Downloads/Agents-main/apps/api/app/services/otlp.py) verified against official `opentelemetry-exporter-otlp-proto-http` 1.x bytes & malformed wire rejection (`422`) | `VERIFIED_RUNTIME` | `scripts/phase5_integrations_validation.py` + `test_parse_otlp_protobuf_and_reject_malformed` |
+| **OpenTelemetry OTLP/HTTP Protobuf** | Stdlib zero-dependency protobuf wire decoder in [`apps/api/app/services/otlp.py`](apps/api/app/services/otlp.py) verified against official `opentelemetry-exporter-otlp-proto-http` 1.x bytes & malformed wire rejection (`422`) | `VERIFIED_RUNTIME` | `scripts/phase5_integrations_validation.py` + `test_parse_otlp_protobuf_and_reject_malformed` |
 | **Distributed Tracing (2 Services)** | W3C `traceparent` + `x-arp-trace-id` / `x-arp-parent-span-id` across independent HTTP services (`gateway-service` -> `rag-worker`), same-project distributed span merge, cross-tenant conflict rejection (`409`) | `VERIFIED_RUNTIME` | `5_2_integrations.json` (`span_count=2`, child nested under parent) + `test_w3c_traceparent_roundtrip_and_client_propagation` |
 | **LangGraph (`1.1.6`)** | Graph root, node spans, state snapshots, conditional routing branch decisions (`langgraph.route_decision`), tool calls, nested subgraphs, sync (`invoke`), async (`ainvoke`), streaming (`stream`), error attribution | `VERIFIED_RUNTIME` | `test_langgraph_sync_routing_nested_subgraph_and_stream`, `test_langgraph_async_and_error_attribution` |
-| **CrewAI (`1.15.52`)** | `BaseEventListener` ([`crewai_integration.py`](file:///Users/shashivardhanreddymallepally/Downloads/Agents-main/packages/python-sdk/agent_reliability/crewai_integration.py)): sequential crew kickoff, tasks, agents, `@tool` calls, hierarchical manager + coworker delegation (`crewai.delegation`), unrecoverable error attribution | `VERIFIED_RUNTIME` | `test_crewai_sequential_hierarchical_and_failure` |
+| **CrewAI (`1.15.52`)** | `BaseEventListener` ([`crewai_integration.py`](packages/python-sdk/agent_reliability/crewai_integration.py)): sequential crew kickoff, tasks, agents, `@tool` calls, hierarchical manager + coworker delegation (`crewai.delegation`), unrecoverable error attribution | `VERIFIED_RUNTIME` | `test_crewai_sequential_hierarchical_and_failure` |
 | **LangChain** | `LangChainTracingHandler` chain/LLM/tool callbacks + streaming token callbacks | `VERIFIED_RUNTIME` | Existing `packages/python-sdk/tests/` (`73 passed`) |
 
 ---

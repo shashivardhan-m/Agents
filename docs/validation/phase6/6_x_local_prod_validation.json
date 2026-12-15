@@ -1,0 +1,83 @@
+{
+  "missing_compose_secrets_rejected": true,
+  "missing_api_strict_secrets_rejected": true,
+  "non_root_uids": {
+    "arp-api:prod-local": 1000,
+    "arp-worker-ops:prod-local": 1000,
+    "arp-worker-neural:prod-local": 1000,
+    "arp-web:prod-local": 1001
+  },
+  "neural_cache_preseeded": true,
+  "readiness": {
+    "status": "ready",
+    "dependencies": {
+      "postgres": "up",
+      "redis": "up",
+      "migrations": "head",
+      "worker": "up",
+      "dispatcher": "up"
+    },
+    "queue_backlog": {
+      "outbox_pending": 0,
+      "jobs": {
+        "pending": 0,
+        "dispatched": 0,
+        "running": 0,
+        "retry_scheduled": 0,
+        "succeeded": 0,
+        "failed": 0,
+        "dead_lettered": 0,
+        "cancelled": 0
+      }
+    }
+  },
+  "caddy_security_headers": {
+    "hsts": "max-age=31536000; includeSubDomains; preload",
+    "x_frame_options": "DENY",
+    "nosniff": "nosniff",
+    "csp_present": true,
+    "server_header_hidden": true
+  },
+  "external_metrics_blocked_403": true,
+  "private_db_redis_verified": true,
+  "public_registration_blocked_403": true,
+  "https_trace_ingested_id": "ce5ec4c6-7833-4b10-bde7-bf2987d6d227",
+  "demo_paid_provider_blocked_403": true,
+  "split_worker_queued_eval_status": "succeeded",
+  "prometheus_target_up": true,
+  "prometheus_alert_rules_loaded": 8,
+  "grafana_health": {
+    "database": "ok",
+    "version": "11.5.2",
+    "commit": "598e0338d5374d6bc404b02a58094132c5eeceb8"
+  },
+  "encrypted_backup_restore": {
+    "backup_bytes": 94960,
+    "backup_duration_s": 0.301,
+    "restore_duration_s": 4.59,
+    "openssl_aes256_pbkdf2_verified": true,
+    "restore_passed": true,
+    "backup_log_line": "Encrypted backup completed in 1s: /var/folders/jw/wzkp1vrs17b6n367q0vccbr40000gn/T/arp_p6_l1axslo3/backups/arp_backup_20261215T104253Z.dump.enc (94960 bytes)",
+    "restore_summary_lines": [
+      "users: source=1 restored=1",
+      "organizations: source=1 restored=1",
+      "projects: source=1 restored=1",
+      "api_keys: source=1 restored=1",
+      "traces: source=1 restored=1",
+      "spans: source=1 restored=1",
+      "datasets: source=1 restored=1",
+      "dataset_versions: source=1 restored=1",
+      "eval_runs: source=1 restored=1",
+      "eval_results: source=1 restored=1",
+      "claim_assessments: source=1 restored=1",
+      "experiments: source=1 restored=1",
+      "experiment_runs: source=0 restored=0",
+      "prompt_templates: source=0 restored=0",
+      "prompt_versions: source=0 restored=0",
+      "guardrail_rules: source=0 restored=0",
+      "alert_rules: source=0 restored=0",
+      "background_jobs: source=2 restored=2",
+      "audit_logs: source=9 restored=9"
+    ]
+  }
+}

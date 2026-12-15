@@ -1,0 +1,18 @@
+{
+  "pip_audit_api": {
+    "dependencies": 70,
+    "vuln_packages": 0
+  },
+  "pip_audit_worker_neural": {
+    "dependencies": 101,
+    "vuln_packages": 0
+  },
+  "npm_audit_prod": {
+    "info": 0,
+    "low": 0,
+    "moderate": 0,
+    "high": 0,
+    "critical": 0,
+    "total": 0
+  }
+}
