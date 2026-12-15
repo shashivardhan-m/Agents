@@ -243,3 +243,60 @@ async def list_experiment_runs(
     await check_rate_limit(request, response, "management_read")
     rows = await ExperimentService(db).list_experiment_runs(str(project.id), str(experiment_id))
     return [ExperimentRunResponse.model_validate(r) for r in rows]
+
+
+@router.get(
+    "/{project_id}/experiments/{experiment_id}/runs/{run_id}",
+    response_model=ExperimentRunResponse,
+)
+async def get_experiment_run(
+    experiment_id: uuid.UUID,
+    run_id: uuid.UUID,
+    request: Request,
+    response: Response,
+    project: Annotated[Project, Depends(require_path_project_read_access)],
+    db: Annotated[AsyncSession, Depends(get_db)],
+):
+    await check_rate_limit(request, response, "management_read")
+    run = await ExperimentService(db).get_experiment_run(str(project.id), str(run_id))
+    if str(run.experiment_id) != str(experiment_id):
+        from app.core.exceptions import NotFoundError
+
+        raise NotFoundError("Experiment run not found")
+    return ExperimentRunResponse.model_validate(run)
+
+
+@router.post(
+    "/{project_id}/experiments/{experiment_id}/runs/{run_id}/cancel",
+    response_model=ExperimentRunResponse,
+)
+async def cancel_experiment_run(
+    experiment_id: uuid.UUID,
+    run_id: uuid.UUID,
+    request: Request,
+    response: Response,
+    project: Annotated[Project, Depends(require_path_project_write_access)],
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[AsyncSession, Depends(get_db)],
+):
+    await check_rate_limit(request, response, "management_write")
+    run = await ExperimentService(db).cancel_experiment_run(
+        project_id=str(project.id),
+        experiment_id=str(experiment_id),
+        run_id=str(run_id),
+    )
+    AuditService(db).add_event(
+        action="experiment.run_cancelled",
+        resource_type="experiment_run",
+        resource_id=run.id,
+        org_id=project.org_id,
+        project_id=project.id,
+        actor_type="user",
+        actor_id=current_user.id,
+        outcome="success",
+        request_id=request_id_var.get(),
+        sanitized_metadata={"experiment_id": str(experiment_id), "status": run.status},
+    )
+    await db.commit()
+    await db.refresh(run)
+    return ExperimentRunResponse.model_validate(run)

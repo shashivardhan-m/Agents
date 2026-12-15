@@ -392,15 +392,23 @@ class AlertService:
                             "threshold": float(rule.threshold),
                         },
                     )
-                    # Fire and forget - don't block alert evaluation
                     try:
-                        await self.notification_service.send_notification(
+                        delivery = await self.notification_service.send_notification(
                             notification_payload,
                             rule.channels or [{"type": "in_app"}],
                         )
-                    except Exception:
-                        # Log but don't fail the alert
-                        pass
+                        payload_copy = dict(incident.payload or {})
+                        payload_copy["notification_delivery"] = delivery
+                        incident.payload = payload_copy
+                        await self.db.flush()
+                    except Exception as exc:
+                        payload_copy = dict(incident.payload or {})
+                        payload_copy["notification_delivery"] = {
+                            "all_succeeded": False,
+                            "error": str(exc),
+                        }
+                        incident.payload = payload_copy
+                        await self.db.flush()
         return {
             "checked": checked,
             "fired": fired,

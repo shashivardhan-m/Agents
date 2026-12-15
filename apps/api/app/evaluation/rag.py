@@ -45,7 +45,7 @@ def _semantic_similarity(text1: str, text2: str) -> float:
     model = _get_embedding_model()
     emb1 = model.encode([text1], normalize_embeddings=True)
     emb2 = model.encode([text2], normalize_embeddings=True)
-    return float(emb1 @ emb2.T)[0][0]
+    return float((emb1 @ emb2.T)[0, 0])
 
 
 def _semantic_similarity_batch(texts1: list[str], texts2: list[str]) -> list[float]:
@@ -99,29 +99,15 @@ def evaluate_context_precision(
     relevant = 0
     for i, chunk in enumerate(chunks):
         if use_semantic:
-            try:
-                sim = _semantic_similarity(target, chunk)
-                is_rel = sim >= semantic_threshold
-                per_chunk.append(
-                    {
-                        "index": i,
-                        "semantic_similarity": round(sim, 6),
-                        "relevant": is_rel,
-                    }
-                )
-            except RuntimeError:
-                # Fallback to lexical
-                ov = token_overlap(target, chunk)
-                is_rel = ov.f1 >= relevance_min or ov.recall >= 0.3
-                per_chunk.append(
-                    {
-                        "index": i,
-                        "f1": ov.f1,
-                        "precision": ov.precision,
-                        "recall": ov.recall,
-                        "relevant": is_rel,
-                    }
-                )
+            sim = _semantic_similarity(target, chunk)
+            is_rel = sim >= semantic_threshold
+            per_chunk.append(
+                {
+                    "index": i,
+                    "semantic_similarity": round(sim, 6),
+                    "relevant": is_rel,
+                }
+            )
         else:
             ov = token_overlap(target, chunk)
             is_rel = ov.f1 >= relevance_min or ov.recall >= 0.3
@@ -172,23 +158,20 @@ def evaluate_context_recall(
         )
 
     if use_semantic:
-        try:
-            # Semantic recall: how well the chunks cover the reference semantically
-            sims = _semantic_similarity_batch([reference] * len(chunks), chunks)
-            max_sim = max(sims) if sims else 0.0
-            score = round(max_sim, 6)
-            passed, verdict = _verdict(score, threshold)
-            return EvalOutcome(
-                "context_recall",
-                score,
-                passed,
-                verdict,
-                f"Max semantic similarity between reference and chunks: {max_sim:.3f}.",
-                evidence={"similarities": [round(s, 6) for s in sims]},
-                metrics={"max_similarity": max_sim, "num_chunks": len(chunks)},
-            )
-        except RuntimeError:
-            pass  # Fallback to lexical
+        # Semantic recall: how well the chunks cover the reference semantically
+        sims = _semantic_similarity_batch([reference] * len(chunks), chunks)
+        max_sim = max(sims) if sims else 0.0
+        score = round(max_sim, 6)
+        passed, verdict = _verdict(score, threshold)
+        return EvalOutcome(
+            "context_recall",
+            score,
+            passed,
+            verdict,
+            f"Max semantic similarity between reference and chunks: {max_sim:.3f}.",
+            evidence={"similarities": [round(s, 6) for s in sims]},
+            metrics={"max_similarity": max_sim, "num_chunks": len(chunks)},
+        )
 
     # Lexical fallback
     ref_tokens = content_tokens(reference)
@@ -237,20 +220,17 @@ def evaluate_answer_relevance(
         )
 
     if use_semantic:
-        try:
-            sim = _semantic_similarity(inp.input_text, output)
-            score = round(sim, 6)
-            passed, verdict = _verdict(score, threshold)
-            return EvalOutcome(
-                "answer_relevance",
-                score,
-                passed,
-                verdict,
-                f"Answer semantic relevance vs input: {sim:.3f}.",
-                metrics={"semantic_similarity": sim},
-            )
-        except RuntimeError:
-            pass  # Fallback to lexical
+        sim = _semantic_similarity(inp.input_text, output)
+        score = round(sim, 6)
+        passed, verdict = _verdict(score, threshold)
+        return EvalOutcome(
+            "answer_relevance",
+            score,
+            passed,
+            verdict,
+            f"Answer semantic relevance vs input: {sim:.3f}.",
+            metrics={"semantic_similarity": sim},
+        )
 
     # Lexical fallback
     ov = token_overlap(inp.input_text, output)
@@ -300,20 +280,17 @@ def evaluate_answer_correctness(
         )
 
     if use_semantic:
-        try:
-            sim = _semantic_similarity(expected, output)
-            score = round(sim, 6)
-            passed, verdict = _verdict(score, threshold)
-            return EvalOutcome(
-                "answer_correctness",
-                score,
-                passed,
-                verdict,
-                f"Answer semantic correctness vs expected: {sim:.3f}.",
-                metrics={"semantic_similarity": sim},
-            )
-        except RuntimeError:
-            pass  # Fallback to lexical
+        sim = _semantic_similarity(expected, output)
+        score = round(sim, 6)
+        passed, verdict = _verdict(score, threshold)
+        return EvalOutcome(
+            "answer_correctness",
+            score,
+            passed,
+            verdict,
+            f"Answer semantic correctness vs expected: {sim:.3f}.",
+            metrics={"semantic_similarity": sim},
+        )
 
     # Lexical fallback
     ov = token_overlap(expected, output)
@@ -364,6 +341,7 @@ def evaluate_retrieval_metrics(
     semantic_threshold = float(cfg.get("semantic_threshold", 0.3))
 
     chunks = inp.evidence_chunks()
+    raw_contexts = inp.contexts or []
     if not chunks:
         return EvalOutcome(
             "retrieval_metrics",
@@ -376,6 +354,7 @@ def evaluate_retrieval_metrics(
     # Get reference relevant items
     reference = inp.expected_output or inp.context_text or ""
     relevant_ids = inp.metadata.get("relevant_doc_ids") if inp.metadata else None
+    relevant_id_set = set(relevant_ids) if relevant_ids is not None else None
 
     if not reference.strip() and not relevant_ids:
         return EvalOutcome(
@@ -387,23 +366,23 @@ def evaluate_retrieval_metrics(
             "or relevant_doc_ids in metadata.",
         )
 
-    # Compute relevance of each retrieved chunk
+    # Compute relevance of each retrieved chunk (preserve raw dict IDs before string flattening)
     relevances = []
-    for chunk in chunks:
-        if relevant_ids is not None and isinstance(chunk, dict):
+    source_items = raw_contexts if raw_contexts else chunks
+    for idx, chunk in enumerate(source_items):
+        chunk_text = (
+            chunks[idx]
+            if idx < len(chunks)
+            else (chunk.get("text", "") if isinstance(chunk, dict) else str(chunk))
+        )
+        if relevant_id_set is not None and isinstance(chunk, dict):
             chunk_id = chunk.get("id") or chunk.get("doc_id")
-            is_relevant = chunk_id in relevant_ids if chunk_id else False
+            is_relevant = chunk_id in relevant_id_set if chunk_id else False
         elif use_semantic:
-            try:
-                sim = _semantic_similarity(
-                    reference, chunk if isinstance(chunk, str) else str(chunk)
-                )
-                is_relevant = sim >= semantic_threshold
-            except RuntimeError:
-                ov = token_overlap(reference, chunk if isinstance(chunk, str) else str(chunk))
-                is_relevant = ov.f1 >= 0.1
+            sim = _semantic_similarity(reference, chunk_text)
+            is_relevant = sim >= semantic_threshold
         else:
-            ov = token_overlap(reference, chunk if isinstance(chunk, str) else str(chunk))
+            ov = token_overlap(reference, chunk_text)
             is_relevant = ov.f1 >= 0.1 or ov.recall >= 0.3
         relevances.append(1.0 if is_relevant else 0.0)
 
@@ -414,7 +393,7 @@ def evaluate_retrieval_metrics(
         rel_at_k = relevances[:k_actual]
 
         # Recall@K
-        total_relevant = sum(relevances)
+        total_relevant = len(relevant_id_set) if relevant_id_set else sum(relevances)
         recall_at_k = sum(rel_at_k) / total_relevant if total_relevant > 0 else 0.0
 
         # Precision@K
@@ -613,7 +592,7 @@ def evaluate_abstention_quality(
         r"unable to answer",
         r"insufficient information",
         r"not enough information",
-        r"don'?t have enough",
+        r"(?:don'?t|do not) have enough",
         r"no information",
         r"unknown",
         r"uncertain",

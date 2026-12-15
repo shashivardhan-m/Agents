@@ -1,5 +1,7 @@
 FROM python:3.13-slim AS builder
 
+ARG INSTALL_NEURAL=false
+
 WORKDIR /build
 
 RUN python -m venv /opt/venv
@@ -10,7 +12,11 @@ COPY apps/api/app ./app
 COPY apps/api/migrations ./migrations
 
 RUN pip install --no-cache-dir --upgrade pip \
-    && pip install --no-cache-dir . \
+    && if [ "$INSTALL_NEURAL" = "true" ]; then \
+        pip install --no-cache-dir --extra-index-url https://download.pytorch.org/whl/cpu ".[neural]"; \
+    else \
+        pip install --no-cache-dir .; \
+    fi \
     && rm -rf /opt/venv/lib/python3.13/site-packages/app \
               /opt/venv/lib/python3.13/site-packages/pip* \
               /opt/venv/lib/python3.13/site-packages/setuptools* \

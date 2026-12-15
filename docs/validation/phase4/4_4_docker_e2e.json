@@ -1,0 +1,422 @@
+{
+  "api_url": "http://127.0.0.1:28000",
+  "web_url": "http://127.0.0.1:23000",
+  "steps": {
+    "step_01_register_user": {
+      "passed": true,
+      "user_id": "f9cf7ae4-a6d3-4396-9890-a0a5b8edc4ce",
+      "email": "p4-owner-6151b475@example.com"
+    },
+    "step_02_authenticate": {
+      "passed": true,
+      "token_type": "bearer",
+      "redacted": "***"
+    },
+    "step_03_create_organization": {
+      "passed": true,
+      "org_id": "d85915bd-fdb9-4bfb-a415-36c15ffb0772",
+      "slug": "p4-org-6151b475"
+    },
+    "step_04_create_project": {
+      "passed": true,
+      "project_id": "4e64d604-54e0-4e70-9b2d-47cf0892bc9b",
+      "name": "Phase4 Agent App 6151b475"
+    },
+    "step_05_generate_api_key": {
+      "passed": true,
+      "key_id": "a06735f9-bdd5-4c96-afbd-bae6c41dd62c",
+      "key_prefix": "05gaxgcP",
+      "full_key": "***REDACTED***"
+    },
+    "step_06_install_sdk_clean_venv": {
+      "passed": true,
+      "venv_python": "/var/folders/jw/wzkp1vrs17b6n367q0vccbr40000gn/T/arp_p4_sdk_3wkngxuv/venv/bin/python",
+      "package": "agent-reliability-sdk"
+    },
+    "step_07_connect_example_agent": {
+      "passed": true,
+      "example": "examples/rag-agent/main.py"
+    },
+    "step_08_execute_example_agent": {
+      "passed": true,
+      "stdout_excerpt": "{\n  \"trace_id\": \"7d5071e6-067e-4eac-901d-51ade20cb68d\",\n  \"provenance\": \"deterministic_fixture\",\n  \"question\": \"How does the transactional outbox survive Redis outages?\",\n  \"answer\": \"Transactional outbox persistence commits work inside the"
+    },
+    "step_09_ingest_nested_traces": {
+      "passed": true,
+      "trace_id": "909e6c24-0242-41c4-afb7-e1094ccab81f"
+    },
+    "step_10_verify_postgres_persistence": {
+      "passed": true,
+      "pg_counts": {
+        "users": 24,
+        "organizations": 7,
+        "projects": 7,
+        "api_keys": 7,
+        "traces": 14,
+        "spans": 49,
+        "datasets": 5,
+        "dataset_versions": 10,
+        "eval_runs": 26,
+        "eval_results": 86,
+        "claim_assessments": 100,
+        "experiments": 5,
+        "experiment_runs": 10,
+        "guardrail_decisions": 4,
+        "alert_incidents": 3,
+        "background_jobs": 40
+      },
+      "traces_in_api": 2
+    },
+    "step_11_verify_background_processing": {
+      "passed": true,
+      "eval_run_id": "73f878b3-f204-4fbe-8e9a-d31119f1f26a",
+      "job_id": "c8541072-2dab-4cd0-a834-c1c5a5c8966e",
+      "status": "succeeded"
+    },
+    "step_13_create_dataset_from_trace": {
+      "passed": true,
+      "dataset_id": "34c748a2-5fc5-4c6e-a084-35ba2c936327",
+      "version_1_id": "c2d57dcf-ba38-4abc-b394-4d0227f6a221"
+    },
+    "step_14_import_labeled_benchmark_examples": {
+      "passed": true,
+      "item_count": 2
+    },
+    "step_15_create_dataset_version": {
+      "passed": true,
+      "dataset_version_id": "3e2bd1a7-e765-4a76-a1a6-006251b305c0",
+      "content_hash": "6249e389c072100e273f634b8f49c4b3b75a4d345a867aa74c7571498dc58966"
+    },
+    "step_16_execute_lexical_evaluation": {
+      "passed": true,
+      "eval_run_id": "6f2c8a72-9dd2-4c9d-ac6a-139898912911",
+      "aggregate_metrics": {
+        "grounding": {
+          "count": 2,
+          "failed": 1,
+          "passed": 1,
+          "score_ci": {
+            "lower": -5.855,
+            "upper": 6.855
+          },
+          "max_score": 1.0,
+          "min_score": 0.0,
+          "pass_rate": 0.5,
+          "mean_score": 0.5,
+          "stdev_score": 0.707107,
+          "scored_count": 2
+        },
+        "faithfulness": {
+          "count": 2,
+          "failed": 1,
+          "passed": 1,
+          "score_ci": {
+            "lower": -5.855,
+            "upper": 6.855
+          },
+          "max_score": 1.0,
+          "min_score": 0.0,
+          "pass_rate": 0.5,
+          "mean_score": 0.5,
+          "stdev_score": 0.707107,
+          "scored_count": 2
+        }
+      }
+    },
+    "step_17_execute_neural_nli_evaluation": {
+      "passed": true,
+      "eval_run_id": "bf2bcf64-ff9a-45a7-8a25-f535ef24c0b5",
+      "minimal_api_neural_rejection_status": 422,
+      "aggregate_metrics": {
+        "grounding": {
+          "count": 2,
+          "failed": 1,
+          "passed": 1,
+          "score_ci": {
+            "lower": -5.855,
+            "upper": 6.855
+          },
+          "max_score": 1.0,
+          "min_score": 0.0,
+          "pass_rate": 0.5,
+          "mean_score": 0.5,
+          "stdev_score": 0.707107,
+          "scored_count": 2
+        },
+        "faithfulness": {
+          "count": 2,
+          "failed": 1,
+          "passed": 1,
+          "score_ci": {
+            "lower": -5.855,
+            "upper": 6.855
+          },
+          "max_score": 1.0,
+          "min_score": 0.0,
+          "pass_rate": 0.5,
+          "mean_score": 0.5,
+          "stdev_score": 0.707107,
+          "scored_count": 2
+        }
+      }
+    },
+    "step_18_inspect_claim_level_evidence": {
+      "passed": true,
+      "claim_count": 4,
+      "sample_claim": {
+        "claim_text": "The server does not use any rate limit at all.",
+        "claim_index": 0,
+        "support_status": "contradicted",
+        "support_score": 0.000125,
+        "nli_label": "contradiction",
+        "nli_scores": {
+          "neutral": 9.820049308473244e-05,
+          "entailment": 2.6631376385921612e-05,
+          "contradiction": 0.9998751878738403
+        },
+        "evidence_texts": [
+          "Production configuration sets an API rate limit of 100 requests per minute."
+        ],
+        "rationale": "Evidence contradicts the claim (contradiction=1.00, overlap_f1=0.31); features={'model_id': 'cross-encoder/nli-deberta-v3-small', 'revision': 'fa2804872c3b4bd748f38c0185cc85775361e735', 'device': 'cpu', 'inference_time_ms': 225.73, 'batch_size': 1}."
+      }
+    },
+    "step_19_create_prompt_versions": {
+      "passed": true,
+      "prompt_id": "a47970eb-3db4-44de-b900-541ba403ce46",
+      "pv1_id": "252efec1-fd93-400f-b6ef-0fd30516b812",
+      "pv2_id": "1035e50e-ba4e-4831-ad2a-fc3c5028bf25"
+    },
+    "step_20_execute_baseline_and_candidate_experiments": {
+      "passed": true,
+      "baseline_run_id": "9d30303e-6dad-4e70-a144-e8c9f7ec0f20",
+      "candidate_run_id": "d34dfa41-f47c-44ec-852c-6e79498f133b"
+    },
+    "step_21_compare_experiment_results": {
+      "passed": true,
+      "comparison_id": "a03ed5ff-3472-443f-8aa3-5cd3b2937d20",
+      "verdict": "regression"
+    },
+    "step_22_trigger_regression_failure": {
+      "passed": true,
+      "regressions": [
+        {
+          "reasons": [
+            "mean_score dropped by 1.0000 > 0.05",
+            "pass_rate dropped by 1.0000 > 0.1"
+          ],
+          "delta_ci": {
+            "lower": -1.0,
+            "upper": -1.0
+          },
+          "evaluator_type": "faithfulness",
+          "pass_rate_delta": -1.0,
+          "mean_score_delta": -1.0,
+          "baseline_score_ci": {
+            "lower": 1.0,
+            "upper": 1.0
+          },
+          "baseline_pass_rate": 1.0,
+          "candidate_score_ci": {
+            "lower": 0.0,
+            "upper": 0.0
+          },
+          "baseline_mean_score": 1.0,
+          "candidate_pass_rate": 0.0,
+          "candidate_mean_score": 0.0
+        },
+        {
+          "reasons": [
+            "mean_score dropped by 1.0000 > 0.05",
+            "pass_rate dropped by 1.0000 > 0.1"
+          ],
+          "delta_ci": {
+            "lower": -1.0,
+            "upper": -1.0
+          },
+          "evaluator_type": "grounding",
+          "pass_rate_delta": -1.0,
+          "mean_score_delta": -1.0,
+          "baseline_score_ci": {
+            "lower": 1.0,
+            "upper": 1.0
+          },
+          "baseline_pass_rate": 1.0,
+          "candidate_score_ci": {
+            "lower": 0.0,
+            "upper": 0.0
+          },
+          "baseline_mean_score": 1.0,
+          "candidate_pass_rate": 0.0,
+          "candidate_mean_score": 0.0
+        }
+      ]
+    },
+    "step_23_verify_cli_failure_exit_codes": {
+      "passed": true,
+      "returncode": 1
+    },
+    "step_24_create_guardrail_policy": {
+      "passed": true,
+      "rule_id": "da696aa6-0e05-472d-9a19-4cae91ea4e52",
+      "action": "block"
+    },
+    "step_25_execute_policy_violating_request": {
+      "passed": true,
+      "action": "block",
+      "blocked": true,
+      "allowed": false
+    },
+    "step_26_verify_guardrail_enforcement_and_persistence": {
+      "passed": true,
+      "decision_id": "5bd3348a-83c2-44a1-965c-07a2984f819c"
+    },
+    "step_27_create_alert_rule": {
+      "passed": true,
+      "rule_id": "297b13ea-befe-4b04-92c1-ad00d2166ce3"
+    },
+    "step_28_trigger_alert": {
+      "passed": true,
+      "fired_count": 1,
+      "incident_id": "19c2f2ee-ca2c-49e7-a09f-388265880975"
+    },
+    "step_29_verify_webhook_delivery": {
+      "passed": true,
+      "received_count": 1,
+      "alert_id": "19c2f2ee-ca2c-49e7-a09f-388265880975",
+      "hmac_present": true
+    },
+    "step_12_inspect_traces_frontend": {
+      "passed": true,
+      "traces_list_matched": true,
+      "trace_detail_matched": true,
+      "trace_id": "909e6c24-0242-41c4-afb7-e1094ccab81f"
+    },
+    "step_30_inspect_all_frontend_pages": {
+      "passed": true,
+      "pages": {
+        "overview": {
+          "route": "/",
+          "matched": true,
+          "expectedText": null
+        },
+        "traces": {
+          "route": "/traces",
+          "matched": true,
+          "expectedText": "p4_e2e_rag_workflow"
+        },
+        "trace_detail": {
+          "route": "/traces/909e6c24-0242-41c4-afb7-e1094ccab81f",
+          "matched": true,
+          "expectedText": "agent_plan"
+        },
+        "datasets": {
+          "route": "/datasets",
+          "matched": true,
+          "expectedText": "Phase4 Dataset"
+        },
+        "evaluations": {
+          "route": "/evaluations",
+          "matched": true,
+          "expectedText": "grounding, faithfulness"
+        },
+        "experiments": {
+          "route": "/experiments",
+          "matched": true,
+          "expectedText": "Phase4 Docker Exp"
+        },
+        "prompts": {
+          "route": "/prompts",
+          "matched": true,
+          "expectedText": "Prompts"
+        },
+        "guardrails": {
+          "route": "/guardrails",
+          "matched": true,
+          "expectedText": "Block Injection"
+        },
+        "alerts": {
+          "route": "/alerts",
+          "matched": true,
+          "expectedText": "Block Rate Spike"
+        },
+        "api_keys": {
+          "route": "/api-keys",
+          "matched": true,
+          "expectedText": "API Keys"
+        }
+      },
+      "screenshots": {
+        "overview": "/Users/shashivardhanreddymallepally/Downloads/Agents-main/docs/validation/phase4/screenshots/overview.png",
+        "traces": "/Users/shashivardhanreddymallepally/Downloads/Agents-main/docs/validation/phase4/screenshots/traces.png",
+        "trace_detail": "/Users/shashivardhanreddymallepally/Downloads/Agents-main/docs/validation/phase4/screenshots/trace_detail.png",
+        "datasets": "/Users/shashivardhanreddymallepally/Downloads/Agents-main/docs/validation/phase4/screenshots/datasets.png",
+        "evaluations": "/Users/shashivardhanreddymallepally/Downloads/Agents-main/docs/validation/phase4/screenshots/evaluations.png",
+        "experiments": "/Users/shashivardhanreddymallepally/Downloads/Agents-main/docs/validation/phase4/screenshots/experiments.png",
+        "prompts": "/Users/shashivardhanreddymallepally/Downloads/Agents-main/docs/validation/phase4/screenshots/prompts.png",
+        "guardrails": "/Users/shashivardhanreddymallepally/Downloads/Agents-main/docs/validation/phase4/screenshots/guardrails.png",
+        "alerts": "/Users/shashivardhanreddymallepally/Downloads/Agents-main/docs/validation/phase4/screenshots/alerts.png",
+        "api_keys": "/Users/shashivardhanreddymallepally/Downloads/Agents-main/docs/validation/phase4/screenshots/api_keys.png"
+      }
+    },
+    "step_31_verify_role_based_permissions": {
+      "passed": true,
+      "viewer_read_status": 200,
+      "viewer_write_status": 403
+    },
+    "step_32_revoke_api_key": {
+      "passed": true,
+      "key_id": "a06735f9-bdd5-4c96-afbd-bae6c41dd62c",
+      "status_code": 204
+    },
+    "step_33_verify_revoked_key_rejection": {
+      "passed": true,
+      "status_code": 401
+    },
+    "step_34_verify_cross_tenant_denied": {
+      "passed": true,
+      "project_status": 403,
+      "traces_status": 403,
+      "evals_status": 403
+    }
+  },
+  "runtime_verification": {
+    "non_root_containers": {
+      "arp_p4_api": {
+        "uid": "1000",
+        "non_root": true
+      },
+      "arp_p4_worker": {
+        "uid": "1000",
+        "non_root": true
+      },
+      "arp_p4_dispatcher": {
+        "uid": "1000",
+        "non_root": true
+      },
+      "arp_p4_web": {
+        "uid": "1001",
+        "non_root": true
+      }
+    },
+    "worker_neural_deps": "2.15.0+cpu 5.27.1"
+  },
+  "pg_final_counts": {
+    "users": 24,
+    "organizations": 7,
+    "projects": 7,
+    "api_keys": 7,
+    "traces": 14,
+    "spans": 49,
+    "datasets": 6,
+    "dataset_versions": 12,
+    "eval_runs": 31,
+    "eval_results": 103,
+    "claim_assessments": 120,
+    "experiments": 6,
+    "experiment_runs": 12,
+    "guardrail_decisions": 5,
+    "alert_incidents": 4,
+    "background_jobs": 45
+  },
+  "total_steps_passed": 34
+}

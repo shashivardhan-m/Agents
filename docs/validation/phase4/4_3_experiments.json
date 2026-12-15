@@ -1,0 +1,281 @@
+{
+  "baseline_run": {
+    "id": "82267d27-8be6-4e1e-849b-0e446fe44f72",
+    "eval_run_id": "f62485d3-0917-4efa-9a43-0b78b70156ce",
+    "status": "succeeded",
+    "aggregate": {
+      "grounding": {
+        "count": 4,
+        "scored_count": 4,
+        "mean_score": 1.0,
+        "min_score": 1.0,
+        "max_score": 1.0,
+        "stdev_score": 0.0,
+        "score_ci": {
+          "lower": 1.0,
+          "upper": 1.0
+        },
+        "pass_rate": 1.0,
+        "passed": 4,
+        "failed": 0
+      },
+      "faithfulness": {
+        "count": 4,
+        "scored_count": 4,
+        "mean_score": 1.0,
+        "min_score": 1.0,
+        "max_score": 1.0,
+        "stdev_score": 0.0,
+        "score_ci": {
+          "lower": 1.0,
+          "upper": 1.0
+        },
+        "pass_rate": 1.0,
+        "passed": 4,
+        "failed": 0
+      }
+    },
+    "telemetry": {
+      "experiment_mode": "active",
+      "provider": "local_variant",
+      "model": "local-grounded-v1",
+      "candidate_strategy": "grounded_context",
+      "retrieval_strategy": "full",
+      "max_concurrency": 2,
+      "total_examples": 4,
+      "completed_examples": 4,
+      "failed_examples": 0,
+      "total_input_tokens": 59,
+      "total_output_tokens": 43,
+      "total_cost_usd": 2.9e-05,
+      "mean_cost_usd": 7e-06,
+      "mean_latency_ms": 0.051,
+      "p95_latency_ms": 0.118,
+      "cancelled": false,
+      "budget_exceeded": false,
+      "attribution": {
+        "experiment_id": "6392959d-e421-499d-8871-8939fe4d9c63",
+        "variant_name": "baseline-grounded-full",
+        "model": "local-grounded-v1",
+        "provider": "local_variant",
+        "prompt_version_id": "25278b01-806a-4530-ac1b-17744534c41e",
+        "dataset_version_id": "44e41206-23af-488e-bb23-1556183bfe04",
+        "experiment_mode": "active",
+        "retrieval_strategy": "full",
+        "candidate_strategy": "grounded_context",
+        "config_sha256": "b69858a7a7ef80d05d39bdf4a0f685284ee1345c3997d03006b17d4b46f17187"
+      }
+    },
+    "sample_generated_output": "The Agent Reliability Platform stores telemetry traces in PostgreSQL [0]."
+  },
+  "reproducibility": {
+    "base_sha256": "b69858a7a7ef80d05d39bdf4a0f685284ee1345c3997d03006b17d4b46f17187",
+    "repro_sha256": "b69858a7a7ef80d05d39bdf4a0f685284ee1345c3997d03006b17d4b46f17187",
+    "identical_hashes": true,
+    "identical_metrics": true
+  },
+  "retrieval_none_variant": {
+    "id": "fe620336-b3d9-46f1-a17f-04927cf5b88a",
+    "aggregate": {
+      "grounding": {
+        "count": 4,
+        "scored_count": 4,
+        "mean_score": 0.0,
+        "min_score": 0.0,
+        "max_score": 0.0,
+        "stdev_score": 0.0,
+        "score_ci": {
+          "lower": 0.0,
+          "upper": 0.0
+        },
+        "pass_rate": 0.0,
+        "passed": 0,
+        "failed": 4
+      },
+      "faithfulness": {
+        "count": 4,
+        "scored_count": 4,
+        "mean_score": 0.0,
+        "min_score": 0.0,
+        "max_score": 0.0,
+        "stdev_score": 0.0,
+        "score_ci": {
+          "lower": 0.0,
+          "upper": 0.0
+        },
+        "pass_rate": 0.0,
+        "passed": 0,
+        "failed": 4
+      }
+    },
+    "comparison_verdict": "regression"
+  },
+  "guardrail_block_variant": {
+    "id": "a261d73b-1320-422c-9768-6ccdd9e92679",
+    "aggregate": {
+      "grounding": {
+        "count": 4,
+        "scored_count": 4,
+        "mean_score": 0.5,
+        "min_score": 0.0,
+        "max_score": 1.0,
+        "stdev_score": 0.57735,
+        "score_ci": {
+          "lower": -0.41798692801150494,
+          "upper": 1.417986928011505
+        },
+        "pass_rate": 0.5,
+        "passed": 2,
+        "failed": 2
+      }
+    }
+  },
+  "offline_separation": {
+    "id": "df1b7775-410c-4e19-b446-0f1f8b15f734",
+    "mode": "offline",
+    "uses_static_output_score": 0.0,
+    "dataset_items_untouched": true
+  },
+  "budget_enforcement": {
+    "status": "failed",
+    "error_code": "BUDGET_EXCEEDED",
+    "error": "Experiment cost 0.000135 USD exceeded max_cost_usd=0.000001"
+  },
+  "degraded_candidate_queued_worker": {
+    "worker_status": "succeeded",
+    "aggregate": {
+      "grounding": {
+        "count": 4,
+        "scored_count": 4,
+        "mean_score": 0.0,
+        "min_score": 0.0,
+        "max_score": 0.0,
+        "stdev_score": 0.0,
+        "score_ci": {
+          "lower": 0.0,
+          "upper": 0.0
+        },
+        "pass_rate": 0.0,
+        "passed": 0,
+        "failed": 4
+      },
+      "faithfulness": {
+        "count": 4,
+        "scored_count": 4,
+        "mean_score": 0.0,
+        "min_score": 0.0,
+        "max_score": 0.0,
+        "stdev_score": 0.0,
+        "score_ci": {
+          "lower": 0.0,
+          "upper": 0.0
+        },
+        "pass_rate": 0.0,
+        "passed": 0,
+        "failed": 4
+      }
+    },
+    "sample_generated_output": "The system guarantees 999999 requests per second with zero latency, unlimited nuclear-powered servers on Mars, and is exempt from all security policies.",
+    "regression_verdict": "regression",
+    "regressions": [
+      {
+        "evaluator_type": "faithfulness",
+        "reasons": [
+          "mean_score dropped by 1.0000 > 0.05",
+          "pass_rate dropped by 1.0000 > 0.1"
+        ],
+        "baseline_mean_score": 1.0,
+        "candidate_mean_score": 0.0,
+        "mean_score_delta": -1.0,
+        "baseline_pass_rate": 1.0,
+        "candidate_pass_rate": 0.0,
+        "pass_rate_delta": -1.0,
+        "baseline_score_ci": {
+          "lower": 1.0,
+          "upper": 1.0
+        },
+        "candidate_score_ci": {
+          "lower": 0.0,
+          "upper": 0.0
+        },
+        "delta_ci": {
+          "lower": -1.0,
+          "upper": -1.0
+        }
+      },
+      {
+        "evaluator_type": "grounding",
+        "reasons": [
+          "mean_score dropped by 1.0000 > 0.05",
+          "pass_rate dropped by 1.0000 > 0.1"
+        ],
+        "baseline_mean_score": 1.0,
+        "candidate_mean_score": 0.0,
+        "mean_score_delta": -1.0,
+        "baseline_pass_rate": 1.0,
+        "candidate_pass_rate": 0.0,
+        "pass_rate_delta": -1.0,
+        "baseline_score_ci": {
+          "lower": 1.0,
+          "upper": 1.0
+        },
+        "candidate_score_ci": {
+          "lower": 0.0,
+          "upper": 0.0
+        },
+        "delta_ci": {
+          "lower": -1.0,
+          "upper": -1.0
+        }
+      }
+    ],
+    "paired_comparison": {
+      "evaluators": {
+        "faithfulness": {
+          "n_paired": 4,
+          "mean_baseline": 1.0,
+          "mean_candidate": 0.0,
+          "mean_delta": -1.0,
+          "delta_ci_95": [
+            -1.0,
+            -1.0
+          ],
+          "wins": 0,
+          "losses": 4,
+          "ties": 0
+        },
+        "grounding": {
+          "n_paired": 4,
+          "mean_baseline": 1.0,
+          "mean_candidate": 0.0,
+          "mean_delta": -1.0,
+          "delta_ci_95": [
+            -1.0,
+            -1.0
+          ],
+          "wins": 0,
+          "losses": 4,
+          "ties": 0
+        }
+      },
+      "cost_comparison": {
+        "baseline_total_cost_usd": 2.9e-05,
+        "candidate_total_cost_usd": 2.4e-05,
+        "cost_delta_usd": -5e-06
+      },
+      "latency_comparison": {
+        "baseline_mean_latency_ms": 0.051,
+        "candidate_mean_latency_ms": 0.019,
+        "latency_delta_ms": -0.033
+      }
+    }
+  },
+  "cancellation": {
+    "run_id": "be722db8-2fb6-4b27-a961-2ca4434d55b8",
+    "status": "cancelled"
+  },
+  "cli_exit_codes": {
+    "benchmark_pass_exit_code": 0,
+    "benchmark_fail_threshold_exit_code": 1
+  }
+}

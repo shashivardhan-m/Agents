@@ -2,10 +2,17 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from app.evaluation.core import ClaimOutcome, EvalInput, EvalOutcome
-from app.evaluation.nli import NLIEngine, best_nli_for_claim
+from app.evaluation.nli import (
+    NLIEngine,
+    NLIResult,
+    best_nli_for_claim,
+    get_nli_engine,
+    infer_claim_against_evidences,
+)
 from app.evaluation.text import (
     ClaimFeatures,
     analyze_claim,
@@ -13,6 +20,8 @@ from app.evaluation.text import (
     extract_claims_with_features,
     split_sentences,
 )
+
+_BRACKET_CITATION_RE = re.compile(r"\s*\[\d+(?:,\s*\d+)*\]")
 
 # Support status constants
 SUPPORT_STATUS_SUPPORTED = "supported"
@@ -37,6 +46,7 @@ def _classify_claim_support(
     support_threshold: float,
     claim_features: ClaimFeatures | None = None,
     nli_engine: NLIEngine | None = None,
+    evidence_results: dict[str, NLIResult] | None = None,
 ) -> tuple[str, float, str, list[str]]:
     """Classify a claim's support status with 5-class classification.
 
@@ -63,7 +73,7 @@ def _classify_claim_support(
 
     # --- Conflicting-evidence check FIRST (before supported/contradicted) ---
     eng = nli_engine
-    cache: dict[str, Any] = {}
+    cache: dict[str, Any] = dict(evidence_results) if evidence_results else {}
 
     def _for_evidence(ev: str):
         if ev not in cache:
@@ -174,12 +184,23 @@ def assess_claims(
 
     outcomes: list[ClaimOutcome] = []
     for idx, claim in enumerate(claims):
-        best = best_nli_for_claim(claim, sentence_evidence, engine=nli_engine)
+        clean_claim = _BRACKET_CITATION_RE.sub("", claim).strip() or claim
+        best, ev_results = infer_claim_against_evidences(
+            clean_claim, sentence_evidence, engine=nli_engine
+        )
         features = (
-            claim_features_list[idx] if idx < len(claim_features_list) else analyze_claim(claim)
+            claim_features_list[idx]
+            if idx < len(claim_features_list)
+            else analyze_claim(clean_claim)
         )
         status, score, rationale, evidence_texts = _classify_claim_support(
-            claim, best, sentence_evidence, support_threshold, features, nli_engine
+            clean_claim,
+            best,
+            sentence_evidence,
+            support_threshold,
+            features,
+            nli_engine,
+            evidence_results=ev_results,
         )
         outcomes.append(
             ClaimOutcome(
@@ -203,11 +224,24 @@ def _cfg(config: dict[str, Any] | None, evaluator: str) -> dict[str, Any]:
     return cfg if isinstance(cfg, dict) else {}
 
 
+def _resolve_nli_engine(config: dict[str, Any] | None, evaluator: str) -> NLIEngine | None:
+    """Resolve an explicit NLI engine from DI or config (never silently downgrades neural)."""
+    cfg = _cfg(config, evaluator)
+    if cfg.get("nli_engine") is not None:
+        return cfg["nli_engine"]
+    backend = cfg.get("nli_backend") or (
+        config.get("nli_backend") if isinstance(config, dict) else None
+    )
+    if backend:
+        return get_nli_engine(str(backend))
+    return None
+
+
 def evaluate_grounding(inp: EvalInput, config: dict[str, Any] | None = None) -> EvalOutcome:
     cfg = _cfg(config, "grounding")
     support_threshold = float(cfg.get("support_threshold", 0.5))
     pass_threshold = float(cfg.get("pass_threshold", 0.7))
-    nli_engine = cfg.get("nli_engine")
+    nli_engine = _resolve_nli_engine(config, "grounding")
     output = inp.output_for_eval()
     claims = assess_claims(
         output, inp.evidence_chunks(), support_threshold=support_threshold, nli_engine=nli_engine
@@ -261,7 +295,7 @@ def evaluate_nli(inp: EvalInput, config: dict[str, Any] | None = None) -> EvalOu
     cfg = _cfg(config, "nli")
     support_threshold = float(cfg.get("support_threshold", 0.5))
     pass_threshold = float(cfg.get("pass_threshold", 0.7))
-    nli_engine = cfg.get("nli_engine")
+    nli_engine = _resolve_nli_engine(config, "nli")
     claims = assess_claims(
         inp.output_for_eval(),
         inp.evidence_chunks(),
@@ -304,7 +338,7 @@ def evaluate_nli(inp: EvalInput, config: dict[str, Any] | None = None) -> EvalOu
 def evaluate_faithfulness(inp: EvalInput, config: dict[str, Any] | None = None) -> EvalOutcome:
     cfg = _cfg(config, "faithfulness")
     pass_threshold = float(cfg.get("pass_threshold", 0.7))
-    nli_engine = cfg.get("nli_engine")
+    nli_engine = _resolve_nli_engine(config, "faithfulness")
     claims = assess_claims(
         inp.output_for_eval(),
         inp.evidence_chunks(),

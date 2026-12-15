@@ -244,21 +244,32 @@ class LexicalNLIEngine:
 default_nli_engine: NLIEngine = LexicalNLIEngine()
 
 
-def best_nli_for_claim(
+def infer_claim_against_evidences(
     claim: str, evidences: list[str], engine: NLIEngine | None = None
-) -> NLIResult | None:
-    """Score a claim against every evidence chunk; return the strongest result.
+) -> tuple[NLIResult | None, dict[str, NLIResult]]:
+    """Score a claim against every non-empty evidence chunk once and pick the strongest match.
 
-    Entailment wins first, then contradiction (a contradicting chunk is
-    important even if another chunk is neutral), then neutral.
+    Uses ``engine.infer_batch`` when available and chunks fit within the engine's
+    single-pass premise limit, avoiding redundant sequential forward passes.
     """
     eng = engine or default_nli_engine
+    unique_ev = list(dict.fromkeys(ev for ev in evidences if ev and ev.strip()))
+    if not unique_ev:
+        return None, {}
+
+    max_chars = getattr(getattr(eng, "config", None), "max_premise_chars", 1600)
+    if callable(getattr(eng, "infer_batch", None)) and all(
+        len(ev) <= max_chars for ev in unique_ev
+    ):
+        batch_results = eng.infer_batch(unique_ev, [claim] * len(unique_ev))
+    else:
+        batch_results = [eng.infer(ev, claim) for ev in unique_ev]
+
+    results_by_ev: dict[str, NLIResult] = {}
     best: NLIResult | None = None
     rank = {"entailment": 3, "contradiction": 2, "neutral": 1}
-    for ev in evidences:
-        if not ev or not ev.strip():
-            continue
-        res = eng.infer(ev, claim)
+    for ev, res in zip(unique_ev, batch_results, strict=True):
+        results_by_ev[ev] = res
         if best is None:
             best = res
             continue
@@ -268,6 +279,18 @@ def best_nli_for_claim(
             best = res
         elif res.label == best.label == "contradiction" and res.contradiction > best.contradiction:
             best = res
+    return best, results_by_ev
+
+
+def best_nli_for_claim(
+    claim: str, evidences: list[str], engine: NLIEngine | None = None
+) -> NLIResult | None:
+    """Score a claim against every evidence chunk; return the strongest result.
+
+    Entailment wins first, then contradiction (a contradicting chunk is
+    important even if another chunk is neutral), then neutral.
+    """
+    best, _ = infer_claim_against_evidences(claim, evidences, engine=engine)
     return best
 
 

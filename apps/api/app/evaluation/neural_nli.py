@@ -11,6 +11,8 @@ from __future__ import annotations
 import logging
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import TimeoutError as FuturesTimeoutError
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -23,7 +25,7 @@ logger = logging.getLogger(__name__)
 
 # Model configuration
 DEFAULT_MODEL_ID = "cross-encoder/nli-deberta-v3-small"
-DEFAULT_REVISION = "main"
+DEFAULT_REVISION = "fa2804872c3b4bd748f38c0185cc85775361e735"
 # Label mapping for cross-encoder NLI models: 0=contradiction, 1=entailment, 2=neutral
 NLI_LABEL_MAP = {0: "contradiction", 1: "entailment", 2: "neutral"}
 
@@ -116,8 +118,6 @@ class NeuralNLIEngine:
         if self.config.torch_dtype == "auto":
             if self._device == "cuda":
                 return torch.float16
-            elif self._device == "mps":
-                return torch.float16
             return torch.float32
         return dtype_map.get(self.config.torch_dtype, torch.float32)
 
@@ -148,7 +148,7 @@ class NeuralNLIEngine:
                 self._model = AutoModelForSequenceClassification.from_pretrained(
                     self.config.model_id,
                     revision=self.config.revision,
-                    torch_dtype=dtype,
+                    dtype=dtype,
                     low_cpu_mem_usage=self.config.low_cpu_mem_usage,
                 )
                 self._model.to(self._device)
@@ -239,19 +239,23 @@ class NeuralNLIEngine:
         inputs = self._prepare_batch(premises, hypotheses)
         inputs = {k: v.to(self._device) for k, v in inputs.items()}
 
-        # Inference with timeout
+        # Inference with enforced timeout
+        def _forward():
+            with torch.no_grad():
+                outputs = self._model(**inputs)
+                return torch.softmax(outputs.logits, dim=-1).cpu().numpy()
+
         start_time = time.monotonic()
-        with torch.no_grad():
-            outputs = self._model(**inputs)
-            logits = outputs.logits
-            probs = torch.softmax(logits, dim=-1).cpu().numpy()
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            future = pool.submit(_forward)
+            try:
+                probs = future.result(timeout=self.config.inference_timeout_seconds)
+            except FuturesTimeoutError as exc:
+                raise TimeoutError(
+                    f"Neural NLI inference timed out after {self.config.inference_timeout_seconds}s"
+                ) from exc
 
         elapsed = time.monotonic() - start_time
-        if elapsed > self.config.inference_timeout_seconds:
-            logger.warning(
-                f"Neural NLI inference took {elapsed:.2f}s "
-                f"(timeout: {self.config.inference_timeout_seconds}s)"
-            )
 
         results = []
         for i, (premise, hypothesis) in enumerate(zip(premises, hypotheses, strict=True)):

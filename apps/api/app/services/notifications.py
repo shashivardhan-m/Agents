@@ -83,14 +83,49 @@ def validate_url_for_ssrf(url: str, allow_private: bool = False) -> None:
         raise SSRFError(f"Could not resolve hostname: {hostname}") from e
 
     if not allow_private:
+        if hostname.lower() in {"localhost", "localhost.localdomain"}:
+            raise SSRFError(f"Access to loopback hostname blocked: {hostname}")
         for ip_str in ips:
             try:
                 ip = ipaddress.ip_address(ip_str)
-                for private_range in PRIVATE_IP_RANGES:
-                    if ip in private_range:
+                mapped = getattr(ip, "ipv4_mapped", None)
+                candidates = [ip] + ([mapped] if mapped is not None else [])
+                for cand in candidates:
+                    if (
+                        cand.is_private
+                        or cand.is_loopback
+                        or cand.is_link_local
+                        or cand.is_reserved
+                        or cand.is_multicast
+                        or cand.is_unspecified
+                        or any(cand in private_range for private_range in PRIVATE_IP_RANGES)
+                    ):
                         raise SSRFError(f"Access to private IP range blocked: {ip_str}")
             except ValueError:
                 continue
+
+
+def verify_webhook_signature(
+    payload: bytes,
+    *,
+    secret: str,
+    signature_header: str,
+    timestamp_header: str | None = None,
+    max_age_seconds: int = 300,
+) -> bool:
+    """Verify HMAC-SHA256 webhook signature with optional replay timestamp window."""
+    if timestamp_header is not None:
+        try:
+            ts = int(timestamp_header)
+        except ValueError:
+            return False
+        if abs(int(datetime.now(UTC).timestamp()) - ts) > max_age_seconds:
+            return False
+        signed_bytes = f"{ts}.".encode() + payload
+        expected = hmac.new(secret.encode(), signed_bytes, hashlib.sha256).hexdigest()
+        return hmac.compare_digest(signature_header, f"v1={expected}")
+    expected = hmac.new(secret.encode(), payload, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(signature_header, f"sha256={expected}")
 
 
 @dataclass
@@ -107,9 +142,14 @@ class WebhookConfig:
     verify_ssl: bool = True
 
     def prepare_headers(self, payload: bytes) -> dict[str, str]:
+        import uuid as _uuid
+
         headers = dict(self.headers)
         headers["Content-Type"] = "application/json"
         headers["User-Agent"] = "AgentReliabilityPlatform/1.0"
+        ts = str(int(datetime.now(UTC).timestamp()))
+        headers["X-Webhook-Timestamp"] = ts
+        headers["X-Webhook-Id"] = str(_uuid.uuid4())
 
         if self.auth_type == WebhookAuthType.BEARER_TOKEN and self.auth_token:
             headers["Authorization"] = f"Bearer {self.auth_token}"
@@ -119,7 +159,13 @@ class WebhookConfig:
                 payload,
                 hashlib.sha256,
             ).hexdigest()
+            replay_sig = hmac.new(
+                self.hmac_secret.encode(),
+                f"{ts}.".encode() + payload,
+                hashlib.sha256,
+            ).hexdigest()
             headers["X-Signature"] = f"sha256={signature}"
+            headers["X-Webhook-Signature"] = f"v1={replay_sig}"
         elif self.auth_type == WebhookAuthType.BASIC_AUTH and self.username and self.password:
             import base64
 
@@ -191,44 +237,88 @@ class NotificationService:
     def set_email_config(self, config: EmailConfig) -> None:
         self.email_config = config
 
+    async def _post_webhook_config(
+        self,
+        config: WebhookConfig,
+        payload: NotificationPayload,
+        *,
+        max_retries: int = 2,
+    ) -> dict[str, Any]:
+        """Validate SSRF and deliver webhook with bounded retry and redirects disabled."""
+        try:
+            validate_url_for_ssrf(config.url, config.allow_private_ips)
+        except SSRFError as e:
+            return {"success": False, "error": f"SSRF protection: {e}", "attempts": 0}
+
+        json_payload = payload.model_dump_json().encode()
+        last_error: dict[str, Any] = {"success": False, "error": "Unknown error", "attempts": 0}
+        async with httpx.AsyncClient(
+            timeout=config.timeout,
+            verify=config.verify_ssl,
+            follow_redirects=False,
+        ) as client:
+            for attempt in range(max_retries + 1):
+                headers = config.prepare_headers(json_payload)
+                try:
+                    response = await client.post(
+                        config.url,
+                        content=json_payload,
+                        headers=headers,
+                    )
+                    if response.is_redirect or response.status_code in {301, 302, 303, 307, 308}:
+                        return {
+                            "success": False,
+                            "error": (
+                                f"SSRF protection: HTTP redirect {response.status_code} rejected"
+                            ),
+                            "attempts": attempt + 1,
+                        }
+                    if response.status_code in {429, 500, 502, 503, 504} and attempt < max_retries:
+                        import asyncio
+
+                        await asyncio.sleep(min(0.15 * (2**attempt), 1.0))
+                        last_error = {
+                            "success": False,
+                            "error": f"HTTP {response.status_code}",
+                            "attempts": attempt + 1,
+                        }
+                        continue
+                    response.raise_for_status()
+                    return {
+                        "success": True,
+                        "status_code": response.status_code,
+                        "attempts": attempt + 1,
+                    }
+                except httpx.HTTPStatusError as e:
+                    return {
+                        "success": False,
+                        "error": f"HTTP {e.response.status_code}",
+                        "details": e.response.text[:300],
+                        "attempts": attempt + 1,
+                    }
+                except httpx.RequestError as e:
+                    last_error = {
+                        "success": False,
+                        "error": f"Request failed: {e}",
+                        "attempts": attempt + 1,
+                    }
+                    if attempt < max_retries:
+                        import asyncio
+
+                        await asyncio.sleep(min(0.15 * (2**attempt), 1.0))
+                        continue
+        return last_error
+
     async def send_webhook(
         self,
         config_name: str,
         payload: NotificationPayload,
     ) -> dict[str, Any]:
-        """Send notification via webhook."""
+        """Send notification via registered webhook."""
         config = self.webhook_configs.get(config_name)
         if not config:
             return {"success": False, "error": f"Webhook config '{config_name}' not found"}
-
-        # SSRF validation
-        try:
-            validate_url_for_ssrf(config.url, config.allow_private_ips)
-        except SSRFError as e:
-            return {"success": False, "error": f"SSRF protection: {e}"}
-
-        json_payload = payload.model_dump_json().encode()
-        headers = config.prepare_headers(json_payload)
-
-        try:
-            async with httpx.AsyncClient(
-                timeout=config.timeout, verify=config.verify_ssl
-            ) as client:
-                response = await client.post(
-                    config.url,
-                    content=json_payload,
-                    headers=headers,
-                )
-                response.raise_for_status()
-                return {"success": True, "status_code": response.status_code}
-        except httpx.HTTPStatusError as e:
-            return {
-                "success": False,
-                "error": f"HTTP {e.response.status_code}",
-                "details": e.response.text,
-            }
-        except httpx.RequestError as e:
-            return {"success": False, "error": f"Request failed: {e}"}
+        return await self._post_webhook_config(config, payload)
 
     async def send_slack(
         self,
@@ -364,19 +454,44 @@ Details:
     async def send_notification(
         self,
         payload: NotificationPayload,
-        channels: list[dict[str, Any]],
+        channels: list[Any],
     ) -> dict[str, Any]:
-        """Send notification to multiple channels."""
-        results = {}
+        """Send notification to multiple channels (string names or structured dicts)."""
+        results: dict[str, Any] = {}
 
-        for channel_config in channels:
+        for idx, raw_channel in enumerate(channels):
+            if isinstance(raw_channel, str):
+                channel_config: dict[str, Any] = {"type": raw_channel}
+            elif isinstance(raw_channel, dict):
+                channel_config = raw_channel
+            else:
+                continue
+
             channel_type = channel_config.get("type")
             channel_name = channel_config.get("name")
+            inline_url = channel_config.get("url") or channel_config.get("target")
 
-            if channel_type == "webhook" and channel_name:
-                results[channel_name] = await self.send_webhook(channel_name, payload)
+            if channel_type == "webhook" and inline_url:
+                secret = channel_config.get("secret") or channel_config.get("hmac_secret")
+                cfg = WebhookConfig(
+                    url=str(inline_url),
+                    auth_type=WebhookAuthType.HMAC_SHA256 if secret else WebhookAuthType.NONE,
+                    hmac_secret=str(secret) if secret else None,
+                    timeout=int(channel_config.get("timeout", 5)),
+                    allow_private_ips=bool(
+                        channel_config.get("allow_private_ips", settings.ALLOW_PRIVATE_WEBHOOKS)
+                    ),
+                )
+                key = str(channel_name or f"webhook_{idx}")
+                results[key] = await self._post_webhook_config(
+                    cfg,
+                    payload,
+                    max_retries=int(channel_config.get("max_retries", 2)),
+                )
+            elif channel_type == "webhook" and channel_name:
+                results[str(channel_name)] = await self.send_webhook(str(channel_name), payload)
             elif channel_type == "slack" and channel_name:
-                results[channel_name] = await self.send_slack(channel_name, payload)
+                results[str(channel_name)] = await self.send_slack(str(channel_name), payload)
             elif channel_type == "email":
                 to_emails = channel_config.get("to", [])
                 if to_emails:
@@ -384,10 +499,9 @@ Details:
                 else:
                     results["email"] = {"success": False, "error": "No email recipients specified"}
             elif channel_type == "in_app":
-                # In-app notifications are handled by the API (creating AlertIncident)
                 results["in_app"] = {"success": True, "note": "In-app notification created via API"}
             else:
-                results[channel_name or channel_type] = {
+                results[str(channel_name or channel_type or f"channel_{idx}")] = {
                     "success": False,
                     "error": "Unknown channel type",
                 }

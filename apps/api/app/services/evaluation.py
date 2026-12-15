@@ -231,6 +231,7 @@ class EvaluationService:
         experiment_id: str | None = None,
         inline_inputs: list[EvalInput] | None = None,
         execution_mode: str = "queued",
+        queue_job: bool = True,
     ) -> EvalRun:
         # validate evaluator names up-front
         for name_ in evaluator_types:
@@ -262,10 +263,13 @@ class EvaluationService:
             if inline_inputs and not (dataset_version_id or trace_id):
                 # stateless preview inputs are not persisted as a dataset; still persist results
                 pass
-            self._persist_execution(run, inputs)
+            await self._persist_execution(run, inputs)
             run.status = EvalRunStatus.SUCCEEDED.value
             run.completed_at = datetime.now(UTC)
             await self.db.flush()
+            return run
+
+        if not queue_job:
             return run
 
         # queued: durable BackgroundJob + OutboxEvent in the same transaction
@@ -310,12 +314,18 @@ class EvaluationService:
         await self.db.flush()
         return run
 
-    def _persist_execution(self, run: EvalRun, inputs: list[EvalInput]) -> dict[str, Any]:
+    async def _persist_execution(self, run: EvalRun, inputs: list[EvalInput]) -> dict[str, Any]:
         per_input, aggregate = run_evaluators_on_inputs(
             inputs, list(run.evaluator_types or []), run.config or {}
         )
         for inp, outcomes in per_input:
+            gen_meta = (
+                (inp.metadata or {}).get("_generation") if isinstance(inp.metadata, dict) else None
+            )
             for outcome in outcomes:
+                merged_metrics = dict(outcome.metrics or {})
+                if isinstance(gen_meta, dict):
+                    merged_metrics["generation"] = gen_meta
                 result = EvalResult(
                     id=str(uuid.uuid4()),
                     eval_run_id=str(run.id),
@@ -329,10 +339,10 @@ class EvaluationService:
                     verdict=outcome.verdict,
                     rationale=outcome.rationale,
                     evidence=outcome.evidence,
-                    metrics=outcome.metrics,
+                    metrics=merged_metrics or None,
                 )
                 self.db.add(result)
-                self.db.flush()
+                await self.db.flush()
                 for claim in outcome.claims:
                     self.db.add(
                         ClaimAssessment(

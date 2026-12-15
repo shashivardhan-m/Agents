@@ -194,42 +194,67 @@ def _compute_gold_metrics(
     # Overall accuracy
     correct = sum(1 for g, p in zip(gold_valid, pred_valid) if g == p)
     accuracy = correct / len(gold_valid)
-    
+
+    # 95% Wilson score CI for accuracy
+    n_tot = len(gold_valid)
+    z_95 = 1.96
+    denom = 1.0 + (z_95 ** 2) / n_tot
+    center = (accuracy + (z_95 ** 2) / (2.0 * n_tot)) / denom
+    half_width = (
+        z_95 * math.sqrt((accuracy * (1.0 - accuracy) + (z_95 ** 2) / (4.0 * n_tot)) / n_tot)
+    ) / denom
+    accuracy_ci_95 = {
+        "lower": round(max(0.0, center - half_width), 4),
+        "upper": round(min(1.0, center + half_width), 4),
+    }
+
     # Per-class metrics
     classes = sorted(set(gold_valid) | set(pred_valid))
     per_class = {}
     confusion_matrix = {c: {c2: 0 for c2 in classes} for c in classes}
-    
+
     for g, p in zip(gold_valid, pred_valid):
         confusion_matrix[g][p] = confusion_matrix[g].get(p, 0) + 1
-    
+
     for c in classes:
         tp = confusion_matrix[c].get(c, 0)
         fp = sum(confusion_matrix[other].get(c, 0) for other in classes if other != c)
         fn = sum(confusion_matrix[c].get(other, 0) for other in classes if other != c)
-        
+
         precision = tp / (tp + fp) if (tp + fp) > 0 else 0.0
         recall = tp / (tp + fn) if (tp + fn) > 0 else 0.0
         f1 = 2 * precision * recall / (precision + recall) if (precision + recall) > 0 else 0.0
-        
+
         per_class[str(c)] = {
             "precision": round(precision, 4),
             "recall": round(recall, 4),
             "f1": round(f1, 4),
             "support": sum(confusion_matrix[c].values()),
         }
-    
-    # Macro and weighted F1
+
+    # Macro, weighted F1, and balanced accuracy (mean recall over classes with support > 0)
+    supported_recalls = [m["recall"] for m in per_class.values() if m["support"] > 0]
+    balanced_accuracy = (
+        sum(supported_recalls) / len(supported_recalls) if supported_recalls else 0.0
+    )
     macro_f1 = sum(m["f1"] for m in per_class.values()) / len(per_class) if per_class else 0.0
     total_support = sum(m["support"] for m in per_class.values())
-    weighted_f1 = sum(m["f1"] * m["support"] for m in per_class.values()) / total_support if total_support > 0 else 0.0
-    
+    weighted_f1 = (
+        sum(m["f1"] * m["support"] for m in per_class.values()) / total_support
+        if total_support > 0
+        else 0.0
+    )
+
     return {
         "accuracy": round(accuracy, 4),
+        "accuracy_ci_95": accuracy_ci_95,
+        "balanced_accuracy": round(balanced_accuracy, 4),
         "macro_f1": round(macro_f1, 4),
         "weighted_f1": round(weighted_f1, 4),
         "per_class": per_class,
-        "confusion_matrix": {str(k): {str(k2): v2 for k2, v2 in v.items()} for k, v in confusion_matrix.items()},
+        "confusion_matrix": {
+            str(k): {str(k2): v2 for k2, v2 in v.items()} for k, v in confusion_matrix.items()
+        },
         "num_samples": len(gold_valid),
     }
 

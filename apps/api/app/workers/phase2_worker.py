@@ -14,6 +14,10 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.evaluation import compare_aggregates
+from app.evaluation.experiment_executor import (
+    execute_active_experiment_inputs,
+    resolve_experiment_mode,
+)
 from app.guardrails.engine import GuardrailEngine
 from app.models import (
     AlertIncident,
@@ -26,6 +30,7 @@ from app.models import (
     ExperimentRun,
     GuardrailDecision,
     GuardrailRule,
+    PromptVersion,
     RegressionComparison,
     Span,
     Trace,
@@ -106,7 +111,13 @@ def _sync_experiment_from_eval(db: Session, eval_run: EvalRun) -> None:
         db.flush()
 
 
-def execute_eval_run(db: Session, job: BackgroundJob) -> dict[str, Any]:
+def execute_eval_run(
+    db: Session,
+    job: BackgroundJob,
+    *,
+    override_inputs: list[Any] | None = None,
+    telemetry_summary: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     meta = job.job_metadata or {}
     eval_run_id = meta.get("eval_run_id")
     run: EvalRun | None = None
@@ -114,6 +125,8 @@ def execute_eval_run(db: Session, job: BackgroundJob) -> dict[str, Any]:
         run = db.execute(select(EvalRun).where(EvalRun.id == str(eval_run_id))).scalar_one_or_none()
         if run is None:
             raise PermanentJobError("EVAL_RUN_NOT_FOUND", "Linked evaluation run no longer exists")
+        if run.status == "cancelled":
+            return {"eval_run_id": str(run.id), "status": "cancelled"}
         if run.status == "succeeded":
             return {
                 "eval_run_id": str(run.id),
@@ -125,36 +138,41 @@ def execute_eval_run(db: Session, job: BackgroundJob) -> dict[str, Any]:
     else:
         evaluator_types = _LEGACY_EVALUATORS.get(job.job_type) or ["grounding", "task_completion"]
 
-    inputs = []
-    dataset_version_id = (run.dataset_version_id if run else None) or meta.get("dataset_version_id")
-    if dataset_version_id:
-        items = list(
-            db.execute(
-                select(DatasetItem)
-                .where(DatasetItem.version_id == str(dataset_version_id))
-                .order_by(DatasetItem.created_at, DatasetItem.id)
-            )
-            .scalars()
-            .all()
+    if override_inputs is not None:
+        inputs = list(override_inputs)
+    else:
+        inputs = []
+        dataset_version_id = (run.dataset_version_id if run else None) or meta.get(
+            "dataset_version_id"
         )
-        inputs.extend(input_from_dataset_item(i) for i in items)
-
-    trace_id = job.trace_id or (run.trace_id if run else None) or meta.get("trace_id")
-    if trace_id:
-        trace = db.execute(
-            select(Trace).where(
-                Trace.trace_id == str(trace_id), Trace.project_id == str(job.project_id)
-            )
-        ).scalar_one_or_none()
-        if trace is not None:
-            spans = list(
+        if dataset_version_id:
+            items = list(
                 db.execute(
-                    select(Span).where(Span.trace_id == str(trace_id)).order_by(Span.start_time)
+                    select(DatasetItem)
+                    .where(DatasetItem.version_id == str(dataset_version_id))
+                    .order_by(DatasetItem.created_at, DatasetItem.id)
                 )
                 .scalars()
                 .all()
             )
-            inputs.append(input_from_trace(trace, spans))
+            inputs.extend(input_from_dataset_item(i) for i in items)
+
+        trace_id = job.trace_id or (run.trace_id if run else None) or meta.get("trace_id")
+        if trace_id:
+            trace = db.execute(
+                select(Trace).where(
+                    Trace.trace_id == str(trace_id), Trace.project_id == str(job.project_id)
+                )
+            ).scalar_one_or_none()
+            if trace is not None:
+                spans = list(
+                    db.execute(
+                        select(Span).where(Span.trace_id == str(trace_id)).order_by(Span.start_time)
+                    )
+                    .scalars()
+                    .all()
+                )
+                inputs.append(input_from_trace(trace, spans))
 
     if run is not None:
         run.status = "running"
@@ -168,13 +186,22 @@ def execute_eval_run(db: Session, job: BackgroundJob) -> dict[str, Any]:
         )
         db.flush()
 
-    per_input, aggregate = run_evaluators_on_inputs(
-        inputs, evaluator_types, (run.config if run else meta.get("config")) or {}
-    )
+    try:
+        per_input, aggregate = run_evaluators_on_inputs(
+            inputs, evaluator_types, (run.config if run else meta.get("config")) or {}
+        )
+    except (RuntimeError, NotImplementedError, ValueError) as exc:
+        raise PermanentJobError("EVALUATOR_BACKEND_UNAVAILABLE", str(exc)) from exc
 
     if run is not None:
         for inp, outcomes in per_input:
+            gen_meta = (
+                (inp.metadata or {}).get("_generation") if isinstance(inp.metadata, dict) else None
+            )
             for outcome in outcomes:
+                merged_metrics = dict(outcome.metrics or {})
+                if isinstance(gen_meta, dict):
+                    merged_metrics["generation"] = gen_meta
                 result = EvalResult(
                     id=str(uuid.uuid4()),
                     eval_run_id=str(run.id),
@@ -188,7 +215,7 @@ def execute_eval_run(db: Session, job: BackgroundJob) -> dict[str, Any]:
                     verdict=outcome.verdict,
                     rationale=outcome.rationale,
                     evidence=outcome.evidence,
-                    metrics=outcome.metrics,
+                    metrics=merged_metrics or None,
                 )
                 db.add(result)
                 db.flush()
@@ -212,7 +239,10 @@ def execute_eval_run(db: Session, job: BackgroundJob) -> dict[str, Any]:
                         )
                     )
         run.aggregate_metrics = aggregate.get("evaluators")
-        run.summary = aggregate.get("overall")
+        summary_payload = dict(aggregate.get("overall") or {})
+        if telemetry_summary is not None:
+            summary_payload["experiment_telemetry"] = telemetry_summary
+        run.summary = summary_payload
         if inputs:
             run.status = "succeeded"
             run.error_code = None
@@ -249,9 +279,110 @@ def execute_experiment_run(db: Session, job: BackgroundJob) -> dict[str, Any]:
     ).scalar_one_or_none()
     if exp_run is None:
         raise PermanentJobError("EXPERIMENT_RUN_NOT_FOUND", "Experiment run no longer exists")
+    if exp_run.status == "cancelled":
+        return {"experiment_run_id": str(exp_run_id), "status": "cancelled"}
+
     if exp_run.eval_run_id:
-        # delegate to the linked eval run execution
-        eval_job_meta = {"eval_run_id": str(exp_run.eval_run_id)}
+        eval_run = db.execute(
+            select(EvalRun).where(EvalRun.id == str(exp_run.eval_run_id))
+        ).scalar_one_or_none()
+        if eval_run is None:
+            raise PermanentJobError("EVAL_RUN_NOT_FOUND", "Linked evaluation run no longer exists")
+        if eval_run.status == "cancelled":
+            exp_run.status = "cancelled"
+            exp_run.completed_at = exp_run.completed_at or datetime.now(UTC)
+            db.flush()
+            return {
+                "experiment_run_id": str(exp_run_id),
+                "eval_run_id": str(eval_run.id),
+                "status": "cancelled",
+            }
+        if eval_run.status == "succeeded" and exp_run.status == "succeeded":
+            return {
+                "experiment_run_id": str(exp_run_id),
+                "eval_run_id": str(eval_run.id),
+                "status": "already_succeeded",
+            }
+
+        exp_run.status = "running"
+        eval_run.status = "running"
+        eval_run.started_at = eval_run.started_at or datetime.now(UTC)
+        db.flush()
+
+        cfg = dict(eval_run.config or meta.get("config") or {})
+        mode = resolve_experiment_mode(
+            cfg,
+            prompt_version_id=exp_run.prompt_version_id,
+            model=exp_run.model,
+        )
+
+        raw_inputs = []
+        ds_ver_id = (
+            exp_run.dataset_version_id
+            or eval_run.dataset_version_id
+            or meta.get("dataset_version_id")
+        )
+        if ds_ver_id:
+            items = list(
+                db.execute(
+                    select(DatasetItem)
+                    .where(DatasetItem.version_id == str(ds_ver_id))
+                    .order_by(DatasetItem.created_at, DatasetItem.id)
+                )
+                .scalars()
+                .all()
+            )
+            raw_inputs.extend(input_from_dataset_item(i) for i in items)
+
+        override_inputs = raw_inputs
+        telemetry_summary: dict[str, Any] = {
+            "experiment_mode": "offline",
+            "total_examples": len(raw_inputs),
+        }
+
+        if mode == "active" and raw_inputs:
+            prompt_template: str | None = cfg.get("prompt_template")
+            if exp_run.prompt_version_id:
+                pv = db.execute(
+                    select(PromptVersion).where(PromptVersion.id == str(exp_run.prompt_version_id))
+                ).scalar_one_or_none()
+                if pv is not None:
+                    prompt_template = pv.template_text
+
+            def _is_cancelled() -> bool:
+                status_val = db.execute(
+                    select(ExperimentRun.status).where(ExperimentRun.id == str(exp_run_id))
+                ).scalar_one_or_none()
+                return status_val == "cancelled"
+
+            active_res = execute_active_experiment_inputs(
+                raw_inputs,
+                model=exp_run.model,
+                prompt_template=prompt_template,
+                config=cfg,
+                is_cancelled_cb=_is_cancelled,
+            )
+            if active_res.cancelled:
+                now = datetime.now(UTC)
+                exp_run.status = "cancelled"
+                exp_run.completed_at = now
+                eval_run.status = "cancelled"
+                eval_run.completed_at = now
+                db.flush()
+                return {
+                    "experiment_run_id": str(exp_run_id),
+                    "eval_run_id": str(eval_run.id),
+                    "status": "cancelled",
+                    "completed_examples": len(active_res.inputs),
+                }
+            if active_res.budget_exceeded:
+                raise PermanentJobError(
+                    active_res.error_code or "BUDGET_EXCEEDED",
+                    active_res.error_message or "Experiment budget exceeded",
+                )
+            override_inputs = active_res.inputs
+            telemetry_summary = active_res.summary
+
         pseudo = BackgroundJob(
             id=job.id,
             org_id=job.org_id,
@@ -262,17 +393,28 @@ def execute_experiment_run(db: Session, job: BackgroundJob) -> dict[str, Any]:
             attempt_count=job.attempt_count,
             max_attempts=job.max_attempts,
             idempotency_key=job.idempotency_key,
-            job_metadata=eval_job_meta,
+            job_metadata={"eval_run_id": str(eval_run.id)},
             version=job.version,
         )
-        result = execute_eval_run(db, pseudo)
+        result = execute_eval_run(
+            db,
+            pseudo,
+            override_inputs=override_inputs,
+            telemetry_summary=telemetry_summary,
+        )
         refreshed = db.execute(
             select(ExperimentRun).where(ExperimentRun.id == str(exp_run_id))
         ).scalar_one_or_none()
+        if refreshed is not None:
+            metrics_blob = dict(refreshed.metrics or {})
+            metrics_blob["experiment_telemetry"] = telemetry_summary
+            refreshed.metrics = metrics_blob
+            db.flush()
         return {
             "experiment_run_id": str(exp_run_id),
             "eval_run_id": str(exp_run.eval_run_id),
             "status": refreshed.status if refreshed else exp_run.status,
+            "experiment_telemetry": telemetry_summary,
             **result,
         }
     exp_run.status = "failed"
@@ -475,26 +617,62 @@ def _sync_evaluate_project_alerts(db: Session, project_id: str) -> dict[str, Any
             }
         )
         if will_fire:
-            db.add(
-                AlertIncident(
-                    id=str(uuid.uuid4()),
-                    alert_rule_id=str(rule.id),
-                    org_id=str(rule.org_id),
-                    project_id=str(project_id),
-                    status="firing",
-                    metric_value=float(value) if value is not None else None,
-                    threshold=float(rule.threshold),
-                    severity=rule.severity,
-                    payload={
-                        "metric": rule.metric,
-                        "operator": rule.operator,
-                        "threshold": float(rule.threshold),
-                        "value": value,
-                        "channels": rule.channels,
-                    },
-                    fired_at=now,
-                )
+            inc = AlertIncident(
+                id=str(uuid.uuid4()),
+                alert_rule_id=str(rule.id),
+                org_id=str(rule.org_id),
+                project_id=str(project_id),
+                status="firing",
+                metric_value=float(value) if value is not None else None,
+                threshold=float(rule.threshold),
+                severity=rule.severity,
+                payload={
+                    "metric": rule.metric,
+                    "operator": rule.operator,
+                    "threshold": float(rule.threshold),
+                    "value": value,
+                    "channels": rule.channels,
+                },
+                fired_at=now,
             )
+            try:
+                import asyncio
+
+                from app.services.notifications import (
+                    NotificationPayload,
+                    create_notification_service_from_settings,
+                )
+
+                notif_svc = create_notification_service_from_settings()
+                notif_payload = NotificationPayload(
+                    alert_id=inc.id,
+                    alert_name=rule.name,
+                    severity=rule.severity,
+                    metric=rule.metric,
+                    value=value,
+                    threshold=float(rule.threshold),
+                    operator=rule.operator,
+                    project_id=str(project_id),
+                    org_id=str(rule.org_id),
+                    fired_at=now,
+                    message=(
+                        f"Alert '{rule.name}' fired: {rule.metric} "
+                        f"{rule.operator} {rule.threshold} (current: {value})"
+                    ),
+                    details={"rule_id": str(rule.id), "window_minutes": window},
+                )
+                delivery = asyncio.run(
+                    notif_svc.send_notification(
+                        notif_payload, rule.channels or [{"type": "in_app"}]
+                    )
+                )
+                inc.payload = {**dict(inc.payload or {}), "notification_delivery": delivery}
+            except Exception as exc:
+                inc.payload = {
+                    **dict(inc.payload or {}),
+                    "notification_delivery": {"all_succeeded": False, "error": str(exc)},
+                }
+            db.add(inc)
             fired += 1
     db.flush()
     return {"project_id": str(project_id), "checked": checked, "fired_count": fired}

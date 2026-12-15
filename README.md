@@ -40,7 +40,7 @@ PostgreSQL 16 (Durable Persistence)     Redis 7 / Celery Worker (Phase 1C)
 |-------|------------|
 | Frontend | Next.js 16.5.1 (App Router), TypeScript (strict), Tailwind CSS, TanStack Query, Zod 4, Recharts |
 | Backend | FastAPI, Pydantic v2, PyJWT, SQLAlchemy 2, Alembic, PostgreSQL 16 |
-| SDK | Python 3.10+, HTTPX, orjson (`ContextVar`-isolated execution state) |
+| SDK | Python 3.10+, HTTPX, stdlib `json` (`ContextVar`-isolated execution state) |
 | Async Processing | Redis 7, Transactional Outbox (`FOR UPDATE SKIP LOCKED`), Celery 5.7 Worker + Beat |
 | Monitoring | Prometheus (`/api/v1/system/metrics`), Grafana 11.3 (`--profile monitoring` optional profile) |
 | Infrastructure | Docker, Docker Compose, Vitest 4.1, Playwright 1.65, Locust |

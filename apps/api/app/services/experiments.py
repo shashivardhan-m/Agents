@@ -6,7 +6,7 @@ import uuid
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import NotFoundError
@@ -15,11 +15,24 @@ from app.evaluation import (
     compare_aggregates,
     compare_experiment_variants,
 )
+from app.evaluation.experiment_executor import (
+    compute_paired_comparison,
+    config_checksum,
+    execute_active_experiment_inputs,
+    resolve_experiment_mode,
+)
+from app.middleware import request_id_var
 from app.models import (
+    BackgroundJob,
     EvalResult,
     EvalRun,
     Experiment,
     ExperimentRun,
+    JobStatus,
+    OutboxEvent,
+    OutboxStatus,
+    PromptTemplate,
+    PromptVersion,
     RegressionComparison,
 )
 from app.services.evaluation import EvaluationService
@@ -130,54 +143,243 @@ class ExperimentService:
         baseline_experiment_run_id: str | None = None,
         execution_mode: str = "queued",
     ) -> tuple[ExperimentRun, EvalRun]:
-        """Create an experiment run plus its linked EvalRun (queued or inline)."""
+        """Create an immutable experiment run plus linked EvalRun (queued or inline)."""
+        effective_ds_id = dataset_version_id or experiment.dataset_version_id
+        effective_pv_id = prompt_version_id or experiment.prompt_version_id
+        run_config = dict(config or {})
+        mode = resolve_experiment_mode(
+            run_config,
+            prompt_version_id=effective_pv_id,
+            model=model,
+        )
+        attribution = {
+            "experiment_id": str(experiment.id),
+            "variant_name": variant_name,
+            "model": model,
+            "provider": run_config.get("provider") or "local_variant",
+            "prompt_version_id": effective_pv_id,
+            "dataset_version_id": effective_ds_id,
+            "experiment_mode": mode,
+            "retrieval_strategy": run_config.get("retrieval_strategy") or "full",
+            "candidate_strategy": run_config.get("candidate_strategy") or "grounded_context",
+        }
+        attribution["config_sha256"] = config_checksum(
+            {**attribution, "config": run_config, "evaluator_types": list(evaluator_types)}
+        )
+        run_config["experiment_mode"] = mode
+        run_config["attribution"] = attribution
+
         eval_svc = EvaluationService(self.db)
+        # Create EvalRun without triggering offline eval or premature eval.run queue job;
+        # active experiment runs use execute_active_experiment_inputs / experiment.run worker.
         eval_run = await eval_svc.create_eval_run(
             org_id=experiment.org_id,
             project_id=experiment.project_id,
             created_by=created_by,
             name=f"{experiment.name} :: {variant_name}",
-            dataset_version_id=dataset_version_id or experiment.dataset_version_id,
+            dataset_version_id=effective_ds_id,
             trace_id=None,
             evaluator_types=evaluator_types,
-            config=config,
+            config=run_config,
             experiment_id=experiment.id,
-            execution_mode=execution_mode,
+            execution_mode="queued",
+            queue_job=False,
         )
         exp_run = ExperimentRun(
             id=str(uuid.uuid4()),
             experiment_id=experiment.id,
             project_id=experiment.project_id,
             eval_run_id=eval_run.id,
-            dataset_version_id=dataset_version_id or experiment.dataset_version_id,
+            dataset_version_id=effective_ds_id,
             variant_name=variant_name,
             model=model,
-            prompt_version_id=prompt_version_id or experiment.prompt_version_id,
-            status=eval_run.status,
-            metrics=eval_run.aggregate_metrics,
+            prompt_version_id=effective_pv_id,
+            status="queued",
+            metrics={"attribution": attribution},
             created_by=str(created_by) if created_by else None,
-            completed_at=eval_run.completed_at,
+            completed_at=None,
         )
         self.db.add(exp_run)
         await self.db.flush()
 
-        baseline_id = baseline_experiment_run_id or experiment.baseline_experiment_run_id
-        if execution_mode == "inline" and baseline_id and eval_run.status == "succeeded":
-            baseline_run = await self.get_experiment_run(experiment.project_id, baseline_id)
-            if baseline_run.eval_run_id:
-                await self.compare_runs(
-                    project_id=str(experiment.project_id),
-                    org_id=str(experiment.org_id),
-                    created_by=created_by,
-                    baseline_eval_run_id=str(baseline_run.eval_run_id),
-                    candidate_eval_run_id=str(eval_run.id),
-                    baseline_experiment_run_id=str(baseline_run.id),
-                    candidate_experiment_run_id=str(exp_run.id),
-                    thresholds=(config or {}).get("regression_thresholds") if config else None,
+        if execution_mode == "inline":
+            raw_inputs = await eval_svc.collect_inputs(
+                project_id=str(experiment.project_id),
+                dataset_version_id=effective_ds_id,
+                trace_id=None,
+            )
+            eval_run.started_at = datetime.now(UTC)
+            telemetry_summary: dict[str, Any] = {
+                "experiment_mode": mode,
+                "attribution": attribution,
+                "total_examples": len(raw_inputs),
+            }
+            if mode == "active" and raw_inputs:
+                prompt_template: str | None = run_config.get("prompt_template")
+                if effective_pv_id:
+                    pv = (
+                        await self.db.execute(
+                            select(PromptVersion)
+                            .join(PromptTemplate, PromptVersion.prompt_id == PromptTemplate.id)
+                            .where(
+                                PromptVersion.id == str(effective_pv_id),
+                                PromptTemplate.project_id == str(experiment.project_id),
+                            )
+                        )
+                    ).scalar_one_or_none()
+                    if pv is None:
+                        raise NotFoundError("Prompt version not found")
+                    prompt_template = pv.template_text
+
+                active_res = execute_active_experiment_inputs(
+                    raw_inputs,
+                    model=model,
+                    prompt_template=prompt_template,
+                    config=run_config,
                 )
-                meta = await self.get_experiment_run(experiment.project_id, str(exp_run.id))
-                exp_run.comparison = meta.comparison
+                telemetry_summary = {**active_res.summary, "attribution": attribution}
+                if active_res.budget_exceeded:
+                    eval_run.status = "failed"
+                    eval_run.error_code = active_res.error_code or "BUDGET_EXCEEDED"
+                    eval_run.sanitized_error = active_res.error_message
+                    eval_run.completed_at = datetime.now(UTC)
+                    exp_run.status = "failed"
+                    exp_run.completed_at = eval_run.completed_at
+                    exp_run.metrics = {
+                        "attribution": attribution,
+                        "experiment_telemetry": telemetry_summary,
+                        "error": active_res.error_message,
+                    }
+                    await self.db.flush()
+                    return exp_run, eval_run
+                eval_inputs = active_res.inputs
+            else:
+                eval_inputs = raw_inputs
+
+            aggregate = await eval_svc._persist_execution(eval_run, eval_inputs)
+            summary_payload = dict(eval_run.summary or {})
+            summary_payload["experiment_telemetry"] = telemetry_summary
+            eval_run.summary = summary_payload
+            if eval_inputs:
+                eval_run.status = "succeeded"
+            else:
+                eval_run.status = "failed"
+            eval_run.completed_at = datetime.now(UTC)
+            exp_run.status = eval_run.status
+            exp_run.completed_at = eval_run.completed_at
+            exp_run.metrics = {
+                **(aggregate.get("evaluators") or {}),
+                "attribution": attribution,
+                "experiment_telemetry": telemetry_summary,
+            }
+            await self.db.flush()
+
+            baseline_id = baseline_experiment_run_id or experiment.baseline_experiment_run_id
+            if baseline_id and eval_run.status == "succeeded":
+                baseline_run = await self.get_experiment_run(experiment.project_id, baseline_id)
+                if baseline_run.eval_run_id:
+                    await self.compare_runs(
+                        project_id=str(experiment.project_id),
+                        org_id=str(experiment.org_id),
+                        created_by=created_by,
+                        baseline_eval_run_id=str(baseline_run.eval_run_id),
+                        candidate_eval_run_id=str(eval_run.id),
+                        baseline_experiment_run_id=str(baseline_run.id),
+                        candidate_experiment_run_id=str(exp_run.id),
+                        thresholds=run_config.get("regression_thresholds"),
+                    )
+                    meta = await self.get_experiment_run(experiment.project_id, str(exp_run.id))
+                    exp_run.comparison = meta.comparison
+            return exp_run, eval_run
+
+        # queued: durable experiment.run BackgroundJob + OutboxEvent in same transaction
+        job_id = str(uuid.uuid4())
+        req_id = request_id_var.get()
+        self.db.add(
+            BackgroundJob(
+                id=job_id,
+                org_id=str(experiment.org_id),
+                project_id=str(experiment.project_id),
+                job_type="experiment.run",
+                status=JobStatus.PENDING,
+                idempotency_key=f"experiment.run:{exp_run.id}",
+                correlation_id=req_id,
+                job_metadata={
+                    "experiment_run_id": str(exp_run.id),
+                    "experiment_id": str(experiment.id),
+                    "eval_run_id": str(eval_run.id),
+                    "project_id": str(experiment.project_id),
+                    "dataset_version_id": effective_ds_id,
+                    "prompt_version_id": effective_pv_id,
+                    "model": model,
+                    "variant_name": variant_name,
+                    "experiment_mode": mode,
+                },
+            )
+        )
+        self.db.add(
+            OutboxEvent(
+                id=str(uuid.uuid4()),
+                job_id=job_id,
+                task_name="app.workers.tasks.experiment_run_job",
+                payload={
+                    "job_id": job_id,
+                    "experiment_run_id": str(exp_run.id),
+                    "eval_run_id": str(eval_run.id),
+                    "project_id": str(experiment.project_id),
+                    "org_id": str(experiment.org_id),
+                    "correlation_id": req_id,
+                },
+                status=OutboxStatus.PENDING,
+            )
+        )
+        eval_run.job_id = job_id
+        await self.db.flush()
         return exp_run, eval_run
+
+    async def cancel_experiment_run(
+        self,
+        *,
+        project_id: str,
+        experiment_id: str,
+        run_id: str,
+    ) -> ExperimentRun:
+        """Cancel an in-flight or queued experiment run and linked eval run/job."""
+        exp_run = await self.get_experiment_run(project_id, run_id)
+        if str(exp_run.experiment_id) != str(experiment_id):
+            raise NotFoundError("Experiment run not found")
+        if exp_run.status in {"queued", "running"}:
+            now = datetime.now(UTC)
+            exp_run.status = "cancelled"
+            exp_run.completed_at = now
+            if exp_run.eval_run_id:
+                eval_run = await self._get_eval_run(project_id, str(exp_run.eval_run_id))
+                if eval_run.status in {"queued", "running"}:
+                    eval_run.status = "cancelled"
+                    eval_run.completed_at = now
+                if eval_run.job_id:
+                    await self.db.execute(
+                        update(BackgroundJob)
+                        .where(
+                            BackgroundJob.id == str(eval_run.job_id),
+                            BackgroundJob.status.in_(
+                                [
+                                    JobStatus.PENDING,
+                                    JobStatus.DISPATCHED,
+                                    JobStatus.RUNNING,
+                                    JobStatus.RETRY_SCHEDULED,
+                                ]
+                            ),
+                        )
+                        .values(
+                            status=JobStatus.CANCELLED,
+                            completed_at=now,
+                            locked_by=None,
+                            lease_expires_at=None,
+                        )
+                    )
+            await self.db.flush()
+        return exp_run
 
     async def _get_eval_run(self, project_id: str, eval_run_id: str) -> EvalRun:
         run = (
@@ -276,6 +478,26 @@ class ExperimentService:
             {"evaluators": candidate.aggregate_metrics or {}},
             thresholds,
         )
+        base_results = list(
+            (
+                await self.db.execute(
+                    select(EvalResult).where(EvalResult.eval_run_id == str(baseline_eval_run_id))
+                )
+            )
+            .scalars()
+            .all()
+        )
+        cand_results = list(
+            (
+                await self.db.execute(
+                    select(EvalResult).where(EvalResult.eval_run_id == str(candidate_eval_run_id))
+                )
+            )
+            .scalars()
+            .all()
+        )
+        paired = compute_paired_comparison(base_results, cand_results)
+        delta_metrics = {**dict(result["delta_metrics"] or {}), "paired_comparison": paired}
         comp = RegressionComparison(
             id=str(uuid.uuid4()),
             org_id=str(org_id),
@@ -285,7 +507,7 @@ class ExperimentService:
             baseline_experiment_run_id=baseline_experiment_run_id,
             candidate_experiment_run_id=candidate_experiment_run_id,
             verdict=result["verdict"],
-            delta_metrics=result["delta_metrics"],
+            delta_metrics=delta_metrics,
             regressions=result["regressions"],
             improvements=result["improvements"],
             thresholds=result["thresholds"],
@@ -298,6 +520,7 @@ class ExperimentService:
             cand.comparison = {
                 "verdict": result["verdict"],
                 "delta_metrics": result["delta_metrics"],
+                "paired_comparison": paired,
                 "regressions": result["regressions"],
                 "improvements": result["improvements"],
                 "comparison_id": comp.id,

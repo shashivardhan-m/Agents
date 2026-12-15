@@ -71,6 +71,7 @@ class Settings(BaseSettings):
         default_factory=lambda: ["http://localhost:3000", "http://127.0.0.1:3000"]
     )
     TRUSTED_PROXY_IPS: list[str] | str = Field(default_factory=list)
+    ALLOW_PRIVATE_WEBHOOKS: bool = Field(default=False)
 
     # API Key
     API_KEY_LENGTH: int = Field(default=32)

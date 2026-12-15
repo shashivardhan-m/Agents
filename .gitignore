@@ -63,3 +63,6 @@ docker-compose.override.yml
 
 # Database
 *.sqlite3
+
+# Downloaded benchmark raw datasets (reproducible via benchmarks/download_genuine.py)
+benchmarks/datasets/genuine/

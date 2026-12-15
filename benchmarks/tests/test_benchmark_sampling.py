@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import pytest
 
+from benchmarks.datasets import DATASETS, GENUINE_VERIFIED_SHA256
 from benchmarks.runner import (
     BenchmarkConfig,
     _sample_id,
@@ -108,3 +109,15 @@ def test_lexical_benchmark_alignment_and_reproducibility():
     result2 = run_benchmark(cfg)
     assert result2.sample_ids == result.sample_ids
     assert result2.predictions == result.predictions
+
+
+def test_arp_p4_003_no_placeholder_checksums_and_valid_genuine_registry():
+    """Unverified legacy URLs must not store placeholder hashes; genuine registry hashes must be 64-char SHA-256."""
+    for name, info in DATASETS.items():
+        if info.checksum:
+            assert len(info.checksum) == 64, f"{name} checksum invalid length"
+            assert "placeholder" not in info.checksum
+    assert len(GENUINE_VERIFIED_SHA256) >= 6
+    for key, entry in GENUINE_VERIFIED_SHA256.items():
+        sha = entry["sha256"]
+        assert len(sha) == 64 and all(c in "0123456789abcdef" for c in sha), key

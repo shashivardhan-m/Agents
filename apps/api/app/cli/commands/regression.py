@@ -9,64 +9,14 @@ from typing import Any
 
 import click
 import httpx
-from rich.console import Console
-from rich.table import Table
 
+from app.cli.client import console, get_client, output_results, require_project_id
 from app.cli.config import CLIConfig
-
-console = Console()
-
-
-def _get_client(config: CLIConfig) -> httpx.Client:
-    headers = {}
-    if config.api_key:
-        headers["Authorization"] = f"Bearer {config.api_key}"
-    if config.org_id:
-        headers["X-Organization-ID"] = config.org_id
-    if config.project_id:
-        headers["X-Project-ID"] = config.project_id
-
-    return httpx.Client(
-        base_url=config.api_url,
-        headers=headers,
-        timeout=config.timeout,
-    )
-
-
-def _output_results(config: CLIConfig, data: Any, title: str | None = None) -> None:
-    """Output results in configured format."""
-    if config.output_format == "json":
-        console.print_json(json.dumps(data, indent=2, default=str))
-    elif config.output_format == "yaml":
-        import yaml
-
-        console.print(yaml.safe_dump(data, default_flow_style=False))
-    else:
-        if title:
-            console.print(f"[bold]{title}[/bold]")
-        if isinstance(data, list):
-            if not data:
-                console.print("No results")
-                return
-            table = Table()
-            for key in data[0].keys():
-                table.add_column(key)
-            for item in data:
-                table.add_row(*[str(item.get(k, "")) for k in data[0].keys()])
-            console.print(table)
-        elif isinstance(data, dict):
-            table = Table("Key", "Value")
-            for k, v in data.items():
-                table.add_row(str(k), str(v))
-            console.print(table)
-        else:
-            console.print(data)
 
 
 @click.group(name="regression")
 def regression_group() -> None:
     """Regression testing and comparison."""
-    pass
 
 
 @regression_group.command(name="compare")
@@ -75,6 +25,11 @@ def regression_group() -> None:
 @click.option("--baseline-experiment-run-id", help="Baseline experiment run ID")
 @click.option("--candidate-experiment-run-id", help="Candidate experiment run ID")
 @click.option("--thresholds-file", type=click.Path(exists=True), help="Regression thresholds file")
+@click.option(
+    "--allow-regression",
+    is_flag=True,
+    help="Return exit code 0 even when regressions are detected",
+)
 @click.pass_context
 def regression_compare(
     ctx: click.Context,
@@ -83,11 +38,13 @@ def regression_compare(
     baseline_experiment_run_id: str | None,
     candidate_experiment_run_id: str | None,
     thresholds_file: str | None,
+    allow_regression: bool,
 ) -> None:
-    """Compare two evaluation runs for regression."""
+    """Compare two evaluation runs for regression and fail with exit code 1 on regression."""
     config: CLIConfig = ctx.obj["config"]
+    project_id = require_project_id(config)
 
-    thresholds = None
+    thresholds: dict[str, Any] | None = None
     if thresholds_file:
         path = Path(thresholds_file)
         with open(path) as f:
@@ -96,8 +53,6 @@ def regression_compare(
 
                 thresholds = yaml.safe_load(f) or {}
             elif path.suffix == ".json":
-                import json
-
                 thresholds = json.load(f)
 
     payload = {
@@ -108,12 +63,19 @@ def regression_compare(
         "thresholds": thresholds,
     }
 
-    with _get_client(config) as client:
+    with get_client(config) as client:
         try:
-            response = client.post("/api/v1/regression/compare", json=payload)
+            response = client.post(
+                f"/api/v1/projects/{project_id}/experiments/regressions/compare",
+                json=payload,
+            )
             response.raise_for_status()
             data = response.json()
-            _output_results(config, data, "Regression Comparison")
+            output_results(config, data, "Regression Comparison")
+            if data.get("verdict") == "regression" and not allow_regression:
+                reg_count = len(data.get("regressions") or [])
+                console.print(f"[red]Regression detected ({reg_count} metric regression(s)).[/red]")
+                sys.exit(1)
         except httpx.HTTPStatusError as e:
             console.print(f"[red]Error: {e.response.status_code} - {e.response.text}[/red]")
             sys.exit(1)
@@ -129,15 +91,18 @@ def regression_compare(
 def regression_list(ctx: click.Context, limit: int, offset: int) -> None:
     """List regression comparisons."""
     config: CLIConfig = ctx.obj["config"]
+    project_id = require_project_id(config)
 
-    with _get_client(config) as client:
+    with get_client(config) as client:
         try:
             response = client.get(
-                "/api/v1/regression/comparisons", params={"limit": limit, "offset": offset}
+                f"/api/v1/projects/{project_id}/experiments/regressions",
+                params={"limit": limit, "offset": offset},
             )
             response.raise_for_status()
             data = response.json()
-            _output_results(config, data.get("items", []), "Regression Comparisons")
+            items = data if isinstance(data, list) else data.get("data", data.get("items", []))
+            output_results(config, items, "Regression Comparisons")
         except httpx.HTTPStatusError as e:
             console.print(f"[red]Error: {e.response.status_code} - {e.response.text}[/red]")
             sys.exit(1)
@@ -150,15 +115,27 @@ def regression_list(ctx: click.Context, limit: int, offset: int) -> None:
 @click.argument("comparison_id")
 @click.pass_context
 def regression_get(ctx: click.Context, comparison_id: str) -> None:
-    """Get regression comparison details."""
+    """Get regression comparison details from project regression history."""
     config: CLIConfig = ctx.obj["config"]
+    project_id = require_project_id(config)
 
-    with _get_client(config) as client:
+    with get_client(config) as client:
         try:
-            response = client.get(f"/api/v1/regression/comparisons/{comparison_id}")
+            response = client.get(f"/api/v1/projects/{project_id}/experiments/regressions")
             response.raise_for_status()
-            data = response.json()
-            _output_results(config, data, f"Regression Comparison: {comparison_id}")
+            rows = response.json()
+            match = next(
+                (
+                    r
+                    for r in (rows if isinstance(rows, list) else [])
+                    if str(r.get("id")) == comparison_id
+                ),
+                None,
+            )
+            if match is None:
+                console.print(f"[red]Comparison {comparison_id} not found.[/red]")
+                sys.exit(1)
+            output_results(config, match, f"Regression Comparison: {comparison_id}")
         except httpx.HTTPStatusError as e:
             console.print(f"[red]Error: {e.response.status_code} - {e.response.text}[/red]")
             sys.exit(1)

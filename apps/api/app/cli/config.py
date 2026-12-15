@@ -16,6 +16,7 @@ class CLIConfig:
 
     api_url: str = "http://localhost:8000"
     api_key: str | None = None
+    access_token: str | None = None
     org_id: str | None = None
     project_id: str | None = None
     output_format: str = "table"
@@ -26,6 +27,7 @@ class CLIConfig:
         return {
             "api_url": self.api_url,
             "api_key": "***" if self.api_key else None,
+            "access_token": "***" if self.access_token else None,
             "org_id": self.org_id,
             "project_id": self.project_id,
             "output_format": self.output_format,
@@ -38,6 +40,7 @@ class CLIConfig:
         return cls(
             api_url=data.get("api_url", "http://localhost:8000"),
             api_key=data.get("api_key"),
+            access_token=data.get("access_token"),
             org_id=data.get("org_id"),
             project_id=data.get("project_id"),
             output_format=data.get("output_format", "table"),

@@ -1,0 +1,110 @@
+{
+  "model_id": "cross-encoder/nli-deberta-v3-small",
+  "pinned_revision": "fa2804872c3b4bd748f38c0185cc85775361e735",
+  "cuda_available": false,
+  "mps_available": true,
+  "checks": {
+    "model_identity": {
+      "model_id": "cross-encoder/nli-deberta-v3-small",
+      "revision": "fa2804872c3b4bd748f38c0185cc85775361e735",
+      "device": "cpu",
+      "torch_version": "2.9.1",
+      "transformers_version": "5.26.0",
+      "id2label": {
+        "0": "contradiction",
+        "1": "entailment",
+        "2": "neutral"
+      },
+      "passed": true
+    },
+    "cpu_inference": {
+      "label": "entailment",
+      "scores": {
+        "contradiction": 0.00014074957289267331,
+        "entailment": 0.977904200553894,
+        "neutral": 0.021955063566565514
+      },
+      "passed": true
+    },
+    "mps_inference": {
+      "label": "entailment",
+      "scores": {
+        "contradiction": 0.00014074944192543626,
+        "entailment": 0.977904200553894,
+        "neutral": 0.02195500209927559
+      },
+      "passed": true
+    },
+    "cuda_inference": {
+      "status": "NOT_TESTED_UNAVAILABLE",
+      "cuda_available": false
+    },
+    "batch_inference": {
+      "labels": [
+        "entailment",
+        "contradiction",
+        "neutral"
+      ],
+      "passed": true
+    },
+    "determinism": {
+      "run1_scores": {
+        "contradiction": 9.508928633295e-05,
+        "entailment": 0.997420072555542,
+        "neutral": 0.0024848023895174265
+      },
+      "run2_scores": {
+        "contradiction": 9.508928633295e-05,
+        "entailment": 0.997420072555542,
+        "neutral": 0.0024848023895174265
+      },
+      "passed": true
+    },
+    "model_load_failure": {
+      "passed": true,
+      "error": "Failed to load neural NLI model: cross-encoder/nonexistent-arp-phase4-model is not a local folder and is not a valid model identifier listed on 'https://huggingface.co/models'\nIf this is a private rep"
+    },
+    "inference_timeout": {
+      "passed": true,
+      "error": "Neural NLI inference timed out after 0.01s"
+    },
+    "long_context": {
+      "chunked_chars": 10451,
+      "chunked_label": "entailment",
+      "chunked_flag": true,
+      "num_chunks": 2,
+      "single_chunk_over_512_tokens_label": "neutral",
+      "passed": true
+    },
+    "edge_and_linguistic_cases": {
+      "details": {
+        "empty_premise": true,
+        "empty_hypothesis": true,
+        "whitespace_only": true,
+        "unicode_entailment": true,
+        "unicode_emoji": true,
+        "numerical_contradiction": true,
+        "negation": true,
+        "entity_substitution": true,
+        "paraphrase": true
+      },
+      "passed": true
+    },
+    "conflicting_evidence": {
+      "status": "conflicting_evidence",
+      "evidence_count": 2,
+      "passed": true
+    },
+    "no_silent_lexical_fallback": {
+      "lexical_label": "entailment",
+      "lexical_scores": {
+        "entailment": 0.571429,
+        "neutral": 0.428571,
+        "contradiction": 0.0
+      },
+      "registry_neural_claim_label": "contradiction",
+      "registry_neural_support_status": "contradicted",
+      "passed": true
+    }
+  }
+}

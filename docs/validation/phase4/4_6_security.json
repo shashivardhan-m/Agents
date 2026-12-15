@@ -1,0 +1,96 @@
+{
+  "auth_and_authorization": {
+    "weak_password_rejected_422": true,
+    "api_key_hashed_in_db": true,
+    "api_key_revoked_rejected": true,
+    "unauth_denied": true,
+    "tampered_jwt_denied": true,
+    "expired_jwt_denied": true,
+    "viewer_escalation_denied": true,
+    "viewer_write_denied": true,
+    "logout_all_status": 200,
+    "cross_tenant_statuses": {
+      "project": 403,
+      "traces": 403,
+      "datasets": 403,
+      "evaluations": 403,
+      "experiments": 403,
+      "guardrails": 403,
+      "alerts": 403
+    },
+    "cross_tenant_all_denied": true
+  },
+  "api_and_frontend_security": {
+    "sqli_param_safe_200": true,
+    "xss_stored_as_json": true,
+    "cors_untrusted_origin_blocked": true,
+    "malformed_json_rejected": true,
+    "oversized_body_rejected_413": true,
+    "bff_csrf_rejected_403": true,
+    "bff_traversal_rejected": true,
+    "rate_limit_triggered_429": true,
+    "web_security_headers": {
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "x-powered-by": null
+    },
+    "api_no_stack_trace_leak": true,
+    "api_security_headers": {
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY"
+    }
+  },
+  "webhook_and_ssrf_security": {
+    "ssrf_targets_blocked": {
+      "http://127.0.0.1:8080/hook": true,
+      "http://localhost:8000/secret": true,
+      "http://169.254.169.254/latest/meta-data/": true,
+      "http://10.0.0.5/internal": true,
+      "http://[::1]:8000/": true,
+      "http://[::ffff:127.0.0.1]:8000/": true,
+      "file:///etc/passwd": true,
+      "ftp://example.com/file": true
+    },
+    "all_ssrf_blocked": true,
+    "redirect_ssrf_rejected": true,
+    "hmac_replay_valid_accepted": true,
+    "hmac_tampered_rejected": true,
+    "hmac_expired_timestamp_rejected": true
+  },
+  "ai_specific_security": {
+    "block_policy": {
+      "action": "block",
+      "blocked": true,
+      "allowed": false
+    },
+    "indirect_injection_blocked": {
+      "action": "block",
+      "blocked": true,
+      "allowed": false
+    },
+    "monitor_policy_non_blocking": {
+      "action": "monitor",
+      "blocked": false,
+      "allowed": true
+    },
+    "warn_policy_non_blocking": {
+      "action": "warn",
+      "blocked": false,
+      "allowed": true
+    },
+    "redact_policy_non_blocking": {
+      "action": "redact",
+      "blocked": false,
+      "allowed": true,
+      "redacted_text": "Contact [REDACTED:email] or [REDACTED:api_key]"
+    },
+    "unauthorized_shell_denied": {
+      "allowed": false,
+      "reason": "Shell command execution not allowed"
+    },
+    "denied_param_file_read_blocked": {
+      "allowed": false,
+      "reason": "Parameter 'path' denied by policy for tool file_read"
+    }
+  }
+}

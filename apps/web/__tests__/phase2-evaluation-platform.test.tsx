@@ -7,6 +7,7 @@ import { WorkspaceProvider } from '@/lib/workspace-context';
 import { EvaluationsView } from '@/components/evaluations/evaluations-view';
 import { GuardrailsView } from '@/components/guardrails/guardrails-view';
 import { DatasetsView } from '@/components/datasets/datasets-view';
+import { validateProxyRequest } from '@/lib/proxy-policy';
 import type { User } from '@/lib/types';
 
 const replaceMock = vi.fn();
@@ -237,5 +238,48 @@ describe('Phase 2 evaluation platform UI', () => {
     await waitFor(() => {
       expect(screen.getByText('No datasets yet')).toBeTruthy();
     });
+  });
+
+  it('ARP-P4-012 BFF proxy allowlist permits Phase 2 quality & safety routes while rejecting bad methods or non-UUIDs', () => {
+    const pid = '11111111-1111-1111-1111-111111111111';
+    const itemId = '22222222-2222-2222-2222-222222222222';
+    const verId = '33333333-3333-3333-3333-333333333333';
+
+    expect(validateProxyRequest(['v1', 'projects', pid, 'evaluations', 'evaluators'], 'GET').allowed).toBe(true);
+    expect(validateProxyRequest(['v1', 'projects', pid, 'evaluations', 'preview'], 'POST').allowed).toBe(true);
+    expect(validateProxyRequest(['v1', 'projects', pid, 'evaluations', 'runs'], 'GET').allowed).toBe(true);
+    expect(validateProxyRequest(['v1', 'projects', pid, 'evaluations', 'runs'], 'POST').allowed).toBe(true);
+    expect(validateProxyRequest(['v1', 'projects', pid, 'evaluations', 'runs', itemId], 'GET').allowed).toBe(true);
+
+    expect(validateProxyRequest(['v1', 'projects', pid, 'datasets'], 'GET').allowed).toBe(true);
+    expect(validateProxyRequest(['v1', 'projects', pid, 'datasets'], 'POST').allowed).toBe(true);
+    expect(validateProxyRequest(['v1', 'projects', pid, 'datasets', itemId], 'DELETE').allowed).toBe(true);
+    expect(validateProxyRequest(['v1', 'projects', pid, 'datasets', itemId, 'versions'], 'GET').allowed).toBe(true);
+    expect(validateProxyRequest(['v1', 'projects', pid, 'datasets', itemId, 'versions', verId], 'GET').allowed).toBe(true);
+
+    expect(validateProxyRequest(['v1', 'projects', pid, 'experiments'], 'GET').allowed).toBe(true);
+    expect(validateProxyRequest(['v1', 'projects', pid, 'experiments', itemId, 'runs'], 'POST').allowed).toBe(true);
+    expect(validateProxyRequest(['v1', 'projects', pid, 'experiments', itemId, 'runs', verId, 'cancel'], 'POST').allowed).toBe(true);
+    expect(validateProxyRequest(['v1', 'projects', pid, 'experiments', 'regressions'], 'GET').allowed).toBe(true);
+    expect(validateProxyRequest(['v1', 'projects', pid, 'experiments', 'regressions', 'compare'], 'POST').allowed).toBe(true);
+
+    expect(validateProxyRequest(['v1', 'projects', pid, 'prompts'], 'GET').allowed).toBe(true);
+    expect(validateProxyRequest(['v1', 'projects', pid, 'prompts', itemId, 'versions', verId, 'activate'], 'POST').allowed).toBe(true);
+    expect(validateProxyRequest(['v1', 'projects', pid, 'prompts', itemId, 'versions', verId, 'render'], 'POST').allowed).toBe(true);
+
+    expect(validateProxyRequest(['v1', 'projects', pid, 'guardrails', 'rules'], 'GET').allowed).toBe(true);
+    expect(validateProxyRequest(['v1', 'projects', pid, 'guardrails', 'rules', itemId], 'PATCH').allowed).toBe(true);
+    expect(validateProxyRequest(['v1', 'projects', pid, 'guardrails', 'scan'], 'POST').allowed).toBe(true);
+    expect(validateProxyRequest(['v1', 'projects', pid, 'guardrails', 'decisions'], 'GET').allowed).toBe(true);
+
+    expect(validateProxyRequest(['v1', 'projects', pid, 'alerts', 'rules'], 'GET').allowed).toBe(true);
+    expect(validateProxyRequest(['v1', 'projects', pid, 'alerts', 'rules', itemId], 'DELETE').allowed).toBe(true);
+    expect(validateProxyRequest(['v1', 'projects', pid, 'alerts', 'evaluate'], 'POST').allowed).toBe(true);
+    expect(validateProxyRequest(['v1', 'projects', pid, 'alerts', 'incidents'], 'GET').allowed).toBe(true);
+    expect(validateProxyRequest(['v1', 'projects', pid, 'alerts', 'incidents', itemId, 'acknowledge'], 'POST').allowed).toBe(true);
+    expect(validateProxyRequest(['v1', 'projects', pid, 'alerts', 'incidents', itemId, 'resolve'], 'POST').allowed).toBe(true);
+
+    expect(validateProxyRequest(['v1', 'projects', pid, 'datasets'], 'DELETE').allowed).toBe(false);
+    expect(validateProxyRequest(['v1', 'projects', 'not-a-uuid', 'datasets'], 'GET').allowed).toBe(false);
   });
 });

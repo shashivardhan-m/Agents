@@ -1,0 +1,133 @@
+{
+  "infrastructure_failures": {
+    "redis_unavailable_ingestion_and_recovery": {
+      "trace_ingest_status_without_redis": 201,
+      "trace_persisted_in_pg": true,
+      "management_write_fail_closed_status_without_redis": 503,
+      "prequeued_eval_status_after_redis_restart": "succeeded",
+      "passed": true
+    },
+    "postgres_unavailable_and_recovery": {
+      "ingest_status_during_outage": 500,
+      "eval_status_during_outage": 500,
+      "ingest_status_after_recovery": 201,
+      "passed": true
+    },
+    "service_kill_and_restart_recovery": {
+      "post_kill_eval_status": "succeeded",
+      "api_ready": true,
+      "web_healthy": true,
+      "passed": true
+    },
+    "db_pool_burst_concurrency": {
+      "requests": 48,
+      "http_200": 48,
+      "errors": 0,
+      "passed": true
+    }
+  },
+  "job_processing_failures": {
+    "concurrent_and_duplicate_delivery": {
+      "concurrent_outcomes": [
+        "succeeded",
+        "skipped_duplicate"
+      ],
+      "duplicate_outcome": "skipped_duplicate",
+      "eval_results_count": 1,
+      "passed": true
+    },
+    "expired_lease_and_stale_fencing": {
+      "stale_outcome": "stale_owner",
+      "recovery_outcome": "succeeded",
+      "passed": true
+    },
+    "invalid_payload_dead_letter": {
+      "outcome": "dead_lettered",
+      "passed": true
+    }
+  },
+  "ai_specific_failures": {
+    "provider_timeout": {
+      "failed_examples": 1,
+      "failure_reason": "PROVIDER_REQUEST_FAILED: timed out",
+      "unknown_pricing": false,
+      "attempts": 1,
+      "passed": true
+    },
+    "provider_rate_limit": {
+      "failed_examples": 1,
+      "failure_reason": "PROVIDER_REQUEST_FAILED: Client error '429 Too Many Requests' for url 'http://127.0.0.1:64985/v1/chat/completions'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429",
+      "unknown_pricing": false,
+      "attempts": 2,
+      "passed": true
+    },
+    "provider_server_error": {
+      "failed_examples": 1,
+      "failure_reason": "PROVIDER_REQUEST_FAILED: Server error '500 Internal Server Error' for url 'http://127.0.0.1:64985/v1/chat/completions'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/500",
+      "unknown_pricing": false,
+      "attempts": 2,
+      "passed": true
+    },
+    "provider_malformed": {
+      "failed_examples": 1,
+      "failure_reason": "PROVIDER_REQUEST_FAILED: Expecting value: line 1 column 1 (char 0)",
+      "unknown_pricing": false,
+      "attempts": 1,
+      "passed": true
+    },
+    "provider_missing_usage": {
+      "failed_examples": 0,
+      "failure_reason": null,
+      "unknown_pricing": true,
+      "attempts": 1,
+      "passed": true
+    },
+    "docker_neural_failures": {
+      "load_failure": true,
+      "timeout": true,
+      "passed": true
+    }
+  },
+  "notification_failures": {
+    "webhook_timeout": {
+      "success": false,
+      "error": "Request failed: ",
+      "attempts": 3,
+      "passed": true
+    },
+    "webhook_retry_exhaustion_502": {
+      "success": false,
+      "error": "HTTP 502",
+      "details": "bad gateway",
+      "attempts": 3,
+      "passed": true
+    },
+    "smtp_unavailable": {
+      "success": false,
+      "error": "Email send failed: [Errno 61] Connection refused",
+      "passed": true
+    },
+    "dedupe_and_cooldown": {
+      "open_incident_deduped": true,
+      "cooldown_suppressed": true,
+      "fires_after_cooldown": true,
+      "passed": true
+    }
+  },
+  "db_counts_before": {
+    "traces": 30,
+    "spans": 73,
+    "eval_runs": 40,
+    "eval_results": 112,
+    "background_jobs": 71,
+    "alert_incidents": 4
+  },
+  "db_counts_after": {
+    "traces": 32,
+    "spans": 74,
+    "eval_runs": 44,
+    "eval_results": 116,
+    "background_jobs": 78,
+    "alert_incidents": 4
+  }
+}

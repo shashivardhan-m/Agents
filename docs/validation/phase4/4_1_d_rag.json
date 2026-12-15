@@ -1,0 +1,137 @@
+{
+  "beir_scifact": {
+    "corpus_docs": 5183,
+    "test_queries": 300,
+    "total_qrels": 339,
+    "tfidf_metrics": {
+      "recall@1": 0.4201,
+      "precision@1": 0.4433,
+      "hit_rate@1": 0.4433,
+      "ndcg@1": 0.4433,
+      "recall@3": 0.5694,
+      "precision@3": 0.2056,
+      "hit_rate@3": 0.5933,
+      "ndcg@3": 0.5234,
+      "recall@5": 0.6266,
+      "precision@5": 0.1367,
+      "hit_rate@5": 0.65,
+      "ndcg@5": 0.5481,
+      "recall@10": 0.7118,
+      "precision@10": 0.0797,
+      "hit_rate@10": 0.73,
+      "ndcg@10": 0.5794,
+      "mrr": 0.5349
+    },
+    "dense_rerank_all_MiniLM_L6_v2_metrics": {
+      "recall@1": 0.4879,
+      "precision@1": 0.5067,
+      "hit_rate@1": 0.5067,
+      "ndcg@1": 0.5067,
+      "recall@3": 0.6414,
+      "precision@3": 0.2322,
+      "hit_rate@3": 0.6633,
+      "ndcg@3": 0.5926,
+      "recall@5": 0.7068,
+      "precision@5": 0.158,
+      "hit_rate@5": 0.7233,
+      "ndcg@5": 0.6218,
+      "recall@10": 0.7806,
+      "precision@10": 0.088,
+      "hit_rate@10": 0.7967,
+      "ndcg@10": 0.6477,
+      "mrr": 0.602
+    }
+  },
+  "diagnostic_cases": {
+    "supported_with_citations": {
+      "grounding": {
+        "score": 1.0,
+        "passed": true,
+        "verdict": "pass"
+      },
+      "faithfulness": {
+        "score": 1.0,
+        "passed": true,
+        "verdict": "pass"
+      },
+      "citation_correctness": {
+        "score": 1.0,
+        "passed": true,
+        "verdict": "pass"
+      },
+      "citation_completeness": {
+        "score": 1.0,
+        "passed": true,
+        "verdict": "pass"
+      }
+    },
+    "unsupported_claim": {
+      "score": 0.0,
+      "passed": false,
+      "statuses": [
+        "unverifiable"
+      ]
+    },
+    "contradicted_claim": {
+      "grounding": {
+        "score": 0.0,
+        "passed": false,
+        "statuses": [
+          "contradicted"
+        ]
+      },
+      "faithfulness": {
+        "score": 0.0,
+        "passed": false,
+        "statuses": [
+          "contradicted"
+        ]
+      }
+    },
+    "conflicting_evidence": {
+      "score": 0.0,
+      "passed": false,
+      "statuses": [
+        "conflicting_evidence"
+      ]
+    },
+    "bad_and_incomplete_citations": {
+      "citation_correctness": {
+        "score": 0.0,
+        "passed": false
+      },
+      "citation_completeness": {
+        "score": 0.5,
+        "passed": false
+      }
+    },
+    "abstention": {
+      "appropriate_abstention": {
+        "score": 1.0,
+        "passed": true
+      },
+      "inappropriate_abstention": {
+        "score": 0.0,
+        "passed": false
+      }
+    },
+    "semantic_embedding_evaluators": {
+      "context_precision": {
+        "score": 0.5,
+        "passed": true
+      },
+      "context_recall": {
+        "score": 0.747028,
+        "passed": true
+      },
+      "answer_relevance": {
+        "score": 0.40841,
+        "passed": true
+      },
+      "answer_correctness": {
+        "score": 0.739958,
+        "passed": true
+      }
+    }
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "human_usability_status": "PENDING_INDEPENDENT_HUMAN_FEEDBACK",
+  "timings_seconds": {
+    "sdk_install": 5.004,
+    "time_to_first_trace": 0.181,
+    "time_to_first_eval": 0.055
+  },
+  "workflows": {
+    "evaluation_status": "succeeded",
+    "experiment_status": "succeeded",
+    "alert_rule_created": true
+  },
+  "integrations": {
+    "plain_python": {
+      "status": "VERIFIED_RUNTIME",
+      "trace_id": "f3f5914a-4509-48cb-a191-1bd088891614",
+      "span_count": 1
+    },
+    "langchain": {
+      "status": "VERIFIED_RUNTIME",
+      "traces_captured": 1,
+      "stdout": "Answer grounded: What is ARP?"
+    },
+    "langgraph": {
+      "status": "NOT_IMPLEMENTED_IN_SDK"
+    },
+    "crewai": {
+      "status": "NOT_IMPLEMENTED_IN_SDK"
+    },
+    "opentelemetry_otlp": {
+      "status": "NOT_IMPLEMENTED",
+      "probe_status_code": 405
+    }
+  },
+  "doc_gaps_found": [
+    "API auth for CLI/UI uses JWT Bearer token via POST /api/v1/auth/login (OAuth2 form fields username/password), whereas trace ingestion uses X-API-Key (arp_*)."
+  ]
+}

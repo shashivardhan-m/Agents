@@ -1,7 +1,8 @@
-"""Dataset command for managing datasets."""
+"""Dataset command for managing evaluation datasets."""
 
 from __future__ import annotations
 
+import csv
 import json
 import sys
 from pathlib import Path
@@ -9,88 +10,35 @@ from typing import Any
 
 import click
 import httpx
-from rich.console import Console
-from rich.progress import Progress, SpinnerColumn, TextColumn
-from rich.table import Table
 
+from app.cli.client import console, get_client, output_results, require_project_id
 from app.cli.config import CLIConfig
-
-console = Console()
-
-
-def _get_client(config: CLIConfig) -> httpx.Client:
-    headers = {}
-    if config.api_key:
-        headers["Authorization"] = f"Bearer {config.api_key}"
-    if config.org_id:
-        headers["X-Organization-ID"] = config.org_id
-    if config.project_id:
-        headers["X-Project-ID"] = config.project_id
-
-    return httpx.Client(
-        base_url=config.api_url,
-        headers=headers,
-        timeout=config.timeout,
-    )
-
-
-def _output_results(config: CLIConfig, data: Any, title: str | None = None) -> None:
-    """Output results in configured format."""
-    if config.output_format == "json":
-        console.print_json(json.dumps(data, indent=2, default=str))
-    elif config.output_format == "yaml":
-        import yaml
-
-        console.print(yaml.safe_dump(data, default_flow_style=False))
-    else:
-        if title:
-            console.print(f"[bold]{title}[/bold]")
-        if isinstance(data, list):
-            if not data:
-                console.print("No results")
-                return
-            table = Table()
-            for key in data[0].keys():
-                table.add_column(key)
-            for item in data:
-                table.add_row(*[str(item.get(k, "")) for k in data[0].keys()])
-            console.print(table)
-        elif isinstance(data, dict):
-            table = Table("Key", "Value")
-            for k, v in data.items():
-                table.add_row(str(k), str(v))
-            console.print(table)
-        else:
-            console.print(data)
 
 
 @click.group(name="dataset")
 def dataset_group() -> None:
-    """Manage datasets and versions."""
-    pass
+    """Manage datasets and immutable versions."""
 
 
 @dataset_group.command(name="create")
 @click.option("--name", required=True, help="Dataset name")
 @click.option("--description", help="Dataset description")
-@click.option(
-    "--kind",
-    default="evaluation",
-    type=click.Choice(["evaluation", "regression", "golden", "custom"]),
-)
+@click.option("--kind", default="evaluation", help="Dataset kind (evaluation, rag, agent)")
 @click.pass_context
 def dataset_create(ctx: click.Context, name: str, description: str | None, kind: str) -> None:
-    """Create a new dataset."""
+    """Create a new dataset in the active project."""
     config: CLIConfig = ctx.obj["config"]
-
+    project_id = require_project_id(config)
     payload = {"name": name, "description": description, "kind": kind}
 
-    with _get_client(config) as client:
+    with get_client(config) as client:
         try:
-            response = client.post("/api/v1/datasets", json=payload)
+            response = client.post(
+                f"/api/v1/projects/{project_id}/datasets",
+                json=payload,
+            )
             response.raise_for_status()
-            data = response.json()
-            _output_results(config, data, "Dataset Created")
+            output_results(config, response.json(), f"Dataset Created: {name}")
         except httpx.HTTPStatusError as e:
             console.print(f"[red]Error: {e.response.status_code} - {e.response.text}[/red]")
             sys.exit(1)
@@ -104,15 +52,19 @@ def dataset_create(ctx: click.Context, name: str, description: str | None, kind:
 @click.option("--offset", default=0)
 @click.pass_context
 def dataset_list(ctx: click.Context, limit: int, offset: int) -> None:
-    """List datasets."""
+    """List datasets in the active project."""
     config: CLIConfig = ctx.obj["config"]
+    project_id = require_project_id(config)
 
-    with _get_client(config) as client:
+    with get_client(config) as client:
         try:
-            response = client.get("/api/v1/datasets", params={"limit": limit, "offset": offset})
+            response = client.get(
+                f"/api/v1/projects/{project_id}/datasets",
+                params={"limit": limit, "offset": offset},
+            )
             response.raise_for_status()
             data = response.json()
-            _output_results(config, data.get("items", []), "Datasets")
+            output_results(config, data.get("data", []), "Datasets")
         except httpx.HTTPStatusError as e:
             console.print(f"[red]Error: {e.response.status_code} - {e.response.text}[/red]")
             sys.exit(1)
@@ -127,13 +79,13 @@ def dataset_list(ctx: click.Context, limit: int, offset: int) -> None:
 def dataset_get(ctx: click.Context, dataset_id: str) -> None:
     """Get dataset details."""
     config: CLIConfig = ctx.obj["config"]
+    project_id = require_project_id(config)
 
-    with _get_client(config) as client:
+    with get_client(config) as client:
         try:
-            response = client.get(f"/api/v1/datasets/{dataset_id}")
+            response = client.get(f"/api/v1/projects/{project_id}/datasets/{dataset_id}")
             response.raise_for_status()
-            data = response.json()
-            _output_results(config, data, f"Dataset: {dataset_id}")
+            output_results(config, response.json(), f"Dataset: {dataset_id}")
         except httpx.HTTPStatusError as e:
             console.print(f"[red]Error: {e.response.status_code} - {e.response.text}[/red]")
             sys.exit(1)
@@ -146,15 +98,15 @@ def dataset_get(ctx: click.Context, dataset_id: str) -> None:
 @click.argument("dataset_id")
 @click.pass_context
 def dataset_versions(ctx: click.Context, dataset_id: str) -> None:
-    """List dataset versions."""
+    """List versions of a dataset."""
     config: CLIConfig = ctx.obj["config"]
+    project_id = require_project_id(config)
 
-    with _get_client(config) as client:
+    with get_client(config) as client:
         try:
-            response = client.get(f"/api/v1/datasets/{dataset_id}/versions")
+            response = client.get(f"/api/v1/projects/{project_id}/datasets/{dataset_id}/versions")
             response.raise_for_status()
-            data = response.json()
-            _output_results(config, data.get("items", []), f"Versions for dataset {dataset_id}")
+            output_results(config, response.json(), f"Versions for Dataset {dataset_id}")
         except httpx.HTTPStatusError as e:
             console.print(f"[red]Error: {e.response.status_code} - {e.response.text}[/red]")
             sys.exit(1)
@@ -163,136 +115,90 @@ def dataset_versions(ctx: click.Context, dataset_id: str) -> None:
             sys.exit(1)
 
 
+def _load_items_file(path: Path, external_id_field: str, max_items: int) -> list[dict[str, Any]]:
+    raw: list[dict[str, Any]] = []
+    if path.suffix == ".jsonl":
+        for line in path.read_text().splitlines():
+            if line.strip():
+                raw.append(json.loads(line))
+    elif path.suffix == ".json":
+        loaded = json.loads(path.read_text())
+        raw = loaded if isinstance(loaded, list) else loaded.get("items", [])
+    elif path.suffix == ".csv":
+        with open(path, newline="") as f:
+            raw = list(csv.DictReader(f))
+    else:
+        raise ValueError(f"Unsupported dataset format: {path.suffix}")
+
+    items: list[dict[str, Any]] = []
+    for row in raw[:max_items]:
+        ext_val = row.get(external_id_field)
+        in_val = (
+            row.get("input_text") or row.get("input") or row.get("question") or row.get("premise")
+        )
+        exp_val = row.get("expected_output") or row.get("expected") or row.get("hypothesis")
+        item: dict[str, Any] = {
+            "external_id": str(ext_val) if ext_val is not None else None,
+            "input_text": in_val,
+            "expected_output": exp_val,
+            "actual_output": row.get("actual_output") or row.get("output") or row.get("answer"),
+            "context_text": row.get("context_text") or row.get("context"),
+            "contexts": row.get("contexts"),
+            "tags": row.get("tags"),
+            "metadata": row.get("metadata")
+            or {
+                k: v
+                for k, v in row.items()
+                if k
+                not in {
+                    external_id_field,
+                    "input_text",
+                    "input",
+                    "question",
+                    "expected_output",
+                    "expected",
+                    "actual_output",
+                    "output",
+                    "context_text",
+                    "context",
+                    "contexts",
+                    "tags",
+                    "metadata",
+                }
+            },
+        }
+        items.append({k: v for k, v in item.items() if v is not None})
+    return items
+
+
 @dataset_group.command(name="import")
 @click.argument("dataset_id")
-@click.option(
-    "--file",
-    "file_path",
-    required=True,
-    type=click.Path(exists=True),
-    help="Input file (CSV/JSON/JSONL)",
-)
-@click.option(
-    "--format",
-    "file_format",
-    type=click.Choice(["csv", "json", "jsonl"]),
-    help="File format (auto-detected from extension)",
-)
-@click.option("--external-id-field", default="external_id", help="Field name for external ID")
-@click.option("--max-items", default=10000, help="Maximum items to import")
-@click.option("--wait/--no-wait", default=True)
+@click.option("--file", "file_path", required=True, type=click.Path(exists=True))
+@click.option("--external-id-field", default="external_id")
+@click.option("--max-items", default=500, type=int)
 @click.pass_context
 def dataset_import(
     ctx: click.Context,
     dataset_id: str,
     file_path: str,
-    file_format: str | None,
     external_id_field: str,
     max_items: int,
-    wait: bool,
 ) -> None:
-    """Import items into a dataset version."""
+    """Import items from JSON/JSONL/CSV as a new immutable dataset version."""
     config: CLIConfig = ctx.obj["config"]
+    project_id = require_project_id(config)
+    items = _load_items_file(Path(file_path), external_id_field, max_items)
 
-    path = Path(file_path)
-
-    # Auto-detect format
-    if not file_format:
-        if path.suffix == ".csv":
-            file_format = "csv"
-        elif path.suffix == ".jsonl":
-            file_format = "jsonl"
-        elif path.suffix == ".json":
-            file_format = "json"
-        else:
-            console.print("[red]Error: Could not detect format. Use --format option.[/red]")
-            sys.exit(1)
-
-    # Read file
-    with open(path, "rb") as f:
-        file_content = f.read()
-
-    files = {"file": (path.name, file_content)}
-    data = {
-        "format": file_format,
-        "external_id_field": external_id_field,
-        "max_items": max_items,
-    }
-
-    with _get_client(config) as client:
+    with get_client(config) as client:
         try:
-            with Progress(
-                SpinnerColumn(),
-                TextColumn("[progress.description]{task.description}"),
-                console=console,
-            ) as progress:
-                task = progress.add_task("Importing dataset...", total=None)
-
-                response = client.post(
-                    f"/api/v1/datasets/{dataset_id}/import",
-                    files=files,
-                    data=data,
-                )
-                response.raise_for_status()
-                result = response.json()
-
-                version_id = result.get("version_id")
-                progress.update(task, description=f"Import completed: version {version_id}")
-
-                if result.get("errors"):
-                    console.print("[yellow]Import warnings:[/yellow]")
-                    for err in result["errors"]:
-                        console.print(f"  - {err}")
-
-                _output_results(config, result, "Import Result")
-
-        except httpx.HTTPStatusError as e:
-            console.print(f"[red]Error: {e.response.status_code} - {e.response.text}[/red]")
-            sys.exit(1)
-        except httpx.RequestError as e:
-            console.print(f"[red]Connection error: {e}[/red]")
-            sys.exit(1)
-
-
-@dataset_group.command(name="export")
-@click.argument("version_id")
-@click.option(
-    "--format", "export_format", default="jsonl", type=click.Choice(["csv", "json", "jsonl"])
-)
-@click.option("--output", "-o", type=click.Path(), help="Output file path")
-@click.option("--limit", type=int, help="Limit number of items")
-@click.pass_context
-def dataset_export(
-    ctx: click.Context,
-    version_id: str,
-    export_format: str,
-    output: str | None,
-    limit: int | None,
-) -> None:
-    """Export dataset version to file."""
-    config: CLIConfig = ctx.obj["config"]
-
-    params = {"format": export_format}
-    if limit:
-        params["limit"] = limit
-
-    with _get_client(config) as client:
-        try:
-            response = client.get(
-                f"/api/v1/datasets/versions/{version_id}/export",
-                params=params,
+            response = client.post(
+                f"/api/v1/projects/{project_id}/datasets/{dataset_id}/versions",
+                json={"items": items, "status": "ready"},
             )
             response.raise_for_status()
-
-            if output:
-                out_path = Path(output)
-                out_path.parent.mkdir(parents=True, exist_ok=True)
-                out_path.write_bytes(response.content)
-                console.print(f"[green]Exported to {output}[/green]")
-            else:
-                # Print to stdout
-                console.print(response.text)
-
+            output_results(
+                config, response.json(), f"Imported Dataset Version ({len(items)} items)"
+            )
         except httpx.HTTPStatusError as e:
             console.print(f"[red]Error: {e.response.status_code} - {e.response.text}[/red]")
             sys.exit(1)
@@ -302,92 +208,26 @@ def dataset_export(
 
 
 @dataset_group.command(name="items")
+@click.argument("dataset_id")
 @click.argument("version_id")
 @click.option("--limit", default=100)
 @click.option("--offset", default=0)
-@click.option("--query", help="Search query")
-@click.option("--tags", multiple=True, help="Filter by tags")
-@click.option("--has-expected", is_flag=True, help="Only items with expected output")
-@click.option("--has-actual", is_flag=True, help="Only items with actual output")
 @click.pass_context
 def dataset_items(
-    ctx: click.Context,
-    version_id: str,
-    limit: int,
-    offset: int,
-    query: str | None,
-    tags: tuple[str, ...],
-    has_expected: bool,
-    has_actual: bool,
+    ctx: click.Context, dataset_id: str, version_id: str, limit: int, offset: int
 ) -> None:
-    """List dataset items."""
+    """List items inside a dataset version."""
     config: CLIConfig = ctx.obj["config"]
+    project_id = require_project_id(config)
 
-    params = {"limit": limit, "offset": offset}
-    if query:
-        params["query"] = query
-    if tags:
-        params["tags"] = ",".join(tags)
-    if has_expected:
-        params["has_expected"] = "true"
-    if has_actual:
-        params["has_actual"] = "true"
-
-    with _get_client(config) as client:
+    with get_client(config) as client:
         try:
             response = client.get(
-                f"/api/v1/datasets/versions/{version_id}/items",
-                params=params,
+                f"/api/v1/projects/{project_id}/datasets/{dataset_id}/versions/{version_id}/items",
+                params={"limit": limit, "offset": offset},
             )
             response.raise_for_status()
-            data = response.json()
-            _output_results(config, data.get("items", []), f"Items for version {version_id}")
-        except httpx.HTTPStatusError as e:
-            console.print(f"[red]Error: {e.response.status_code} - {e.response.text}[/red]")
-            sys.exit(1)
-        except httpx.RequestError as e:
-            console.print(f"[red]Connection error: {e}[/red]")
-            sys.exit(1)
-
-
-@dataset_group.command(name="verify")
-@click.argument("version_id")
-@click.pass_context
-def dataset_verify(ctx: click.Context, version_id: str) -> None:
-    """Verify dataset version content hash."""
-    config: CLIConfig = ctx.obj["config"]
-
-    with _get_client(config) as client:
-        try:
-            response = client.post(f"/api/v1/datasets/versions/{version_id}/verify")
-            response.raise_for_status()
-            data = response.json()
-            _output_results(config, data, f"Verification Result for {version_id}")
-        except httpx.HTTPStatusError as e:
-            console.print(f"[red]Error: {e.response.status_code} - {e.response.text}[/red]")
-            sys.exit(1)
-        except httpx.RequestError as e:
-            console.print(f"[red]Connection error: {e}[/red]")
-            sys.exit(1)
-
-
-@dataset_group.command(name="diff")
-@click.argument("version_a_id")
-@click.argument("version_b_id")
-@click.pass_context
-def dataset_diff(ctx: click.Context, version_a_id: str, version_b_id: str) -> None:
-    """Compare two dataset versions."""
-    config: CLIConfig = ctx.obj["config"]
-
-    with _get_client(config) as client:
-        try:
-            response = client.get(
-                f"/api/v1/datasets/versions/{version_a_id}/diff",
-                params={"other_version_id": version_b_id},
-            )
-            response.raise_for_status()
-            data = response.json()
-            _output_results(config, data, f"Diff: {version_a_id} vs {version_b_id}")
+            output_results(config, response.json(), f"Dataset Items ({version_id})")
         except httpx.HTTPStatusError as e:
             console.print(f"[red]Error: {e.response.status_code} - {e.response.text}[/red]")
             sys.exit(1)
@@ -400,33 +240,66 @@ def dataset_diff(ctx: click.Context, version_a_id: str, version_b_id: str) -> No
 @click.option("--trace-id", required=True, help="Trace ID")
 @click.option("--dataset-name", required=True, help="Name for new dataset")
 @click.option("--dataset-description", help="Dataset description")
-@click.option(
-    "--include-spans", multiple=True, help="Span types to include (llm, tool, retrieval, etc.)"
-)
 @click.pass_context
 def dataset_from_trace(
     ctx: click.Context,
     trace_id: str,
     dataset_name: str,
     dataset_description: str | None,
-    include_spans: tuple[str, ...],
 ) -> None:
-    """Create dataset from trace."""
+    """Create a dataset and initial version from a persisted trace."""
     config: CLIConfig = ctx.obj["config"]
+    project_id = require_project_id(config)
 
-    payload = {
-        "trace_id": trace_id,
-        "dataset_name": dataset_name,
-        "dataset_description": dataset_description,
-        "include_spans": list(include_spans) if include_spans else None,
-    }
-
-    with _get_client(config) as client:
+    with get_client(config) as client:
         try:
-            response = client.post("/api/v1/datasets/from-trace", json=payload)
-            response.raise_for_status()
-            data = response.json()
-            _output_results(config, data, "Dataset Created from Trace")
+            trace_resp = client.get(f"/api/v1/traces/{trace_id}")
+            trace_resp.raise_for_status()
+            trace_data = trace_resp.json()
+            spans = trace_data.get("spans") or []
+            contexts: list[str] = []
+            input_text = None
+            actual_output = None
+            for sp in spans:
+                attrs = sp.get("attributes") or {}
+                if input_text is None:
+                    input_text = attrs.get("input") or attrs.get("prompt")
+                out_val = attrs.get("output") or attrs.get("response") or attrs.get("completion")
+                if out_val:
+                    actual_output = out_val
+                if attrs.get("context"):
+                    contexts.append(str(attrs["context"]))
+            ds_resp = client.post(
+                f"/api/v1/projects/{project_id}/datasets",
+                json={
+                    "name": dataset_name,
+                    "description": dataset_description,
+                    "kind": "evaluation",
+                },
+            )
+            ds_resp.raise_for_status()
+            ds = ds_resp.json()
+            ver_resp = client.post(
+                f"/api/v1/projects/{project_id}/datasets/{ds['id']}/versions",
+                json={
+                    "items": [
+                        {
+                            "external_id": trace_id,
+                            "input_text": input_text,
+                            "actual_output": actual_output,
+                            "contexts": contexts or None,
+                            "metadata": {"source_trace_id": trace_id},
+                        }
+                    ],
+                    "status": "ready",
+                },
+            )
+            ver_resp.raise_for_status()
+            output_results(
+                config,
+                {"dataset": ds, "version": ver_resp.json()},
+                f"Created Dataset from Trace {trace_id}",
+            )
         except httpx.HTTPStatusError as e:
             console.print(f"[red]Error: {e.response.status_code} - {e.response.text}[/red]")
             sys.exit(1)

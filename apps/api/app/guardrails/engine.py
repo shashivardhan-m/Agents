@@ -7,7 +7,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Any
 
-ACTION_PRIORITY = {"allow": 0, "warn": 1, "redact": 2, "block": 3}
+ACTION_PRIORITY = {"allow": 0, "monitor": 1, "warn": 2, "redact": 3, "block": 4}
 
 _INJECTION_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     (
@@ -171,7 +171,7 @@ class GuardrailScanResult:
 
     @property
     def allowed(self) -> bool:
-        return self.action == "allow"
+        return self.action != "block"
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -378,7 +378,7 @@ class GuardrailEngine:
                 findings.extend(rule_findings)
                 if ACTION_PRIORITY.get(action, 0) > ACTION_PRIORITY.get(best_action, 0):
                     best_action = action
-                if ACTION_PRIORITY.get(action, 0) >= ACTION_PRIORITY.get("redact", 2):
+                if ACTION_PRIORITY.get(action, 0) >= ACTION_PRIORITY.get("redact", 3):
                     redacted = rule_redacted
                 score = max(score, min(1.0, 0.4 + 0.15 * len(rule_findings)))
 

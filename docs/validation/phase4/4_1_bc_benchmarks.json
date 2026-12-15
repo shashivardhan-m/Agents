@@ -1,0 +1,1628 @@
+{
+  "nli_benchmarks": {
+    "snli": {
+      "dataset": "snli_test",
+      "hf_dataset": "stanfordnlp/snli",
+      "split": "test",
+      "license": "CC-BY-SA-4.0",
+      "version": "1.0",
+      "sha256": "4696deda851c4d2385f26b58f2e13f9ed9f08ea7b42a3f4c2b97a9d08448878c",
+      "total_rows": 10000,
+      "valid_rows": 9824,
+      "excluded_counts": {
+        "invalid_label:None": 176
+      },
+      "sampling_seed": 42,
+      "selected_count": 1000,
+      "unique_sample_ids": 1000,
+      "class_distribution": {
+        "neutral": 315,
+        "contradiction": 321,
+        "entailment": 364
+      },
+      "sample_ids_first_20": [
+        "snli_test:1856:4027b39b2fb9",
+        "snli_test:414:092485839e0e",
+        "snli_test:4589:c0c4201e4fe2",
+        "snli_test:4085:4417334fcb04",
+        "snli_test:3726:0d3b5710aaf9",
+        "snli_test:2327:5bdc494f3707",
+        "snli_test:1710:c230b25916f9",
+        "snli_test:9098:81c5ab56fb60",
+        "snli_test:1447:6e7acd6b2312",
+        "snli_test:9849:fe2d5aa3625d",
+        "snli_test:7030:672aef980e1a",
+        "snli_test:525:566062348d66",
+        "snli_test:493:1e80facd0d78",
+        "snli_test:1566:dfc094934596",
+        "snli_test:3651:620ec9089b42",
+        "snli_test:3882:ab082db37b80",
+        "snli_test:8429:4a871d79cc7a",
+        "snli_test:439:a621037d5d09",
+        "snli_test:9363:d68b16db0f7d",
+        "snli_test:3320:7691462509b3"
+      ],
+      "backends": {
+        "lexical": {
+          "metrics": {
+            "accuracy": 0.449,
+            "accuracy_ci_95": {
+              "lower": 0.4184,
+              "upper": 0.48
+            },
+            "balanced_accuracy": 0.4461,
+            "macro_f1": 0.3675,
+            "weighted_f1": 0.3764,
+            "per_class": {
+              "contradiction": {
+                "precision": 0.5,
+                "recall": 0.0093,
+                "f1": 0.0183,
+                "support": 321
+              },
+              "entailment": {
+                "precision": 0.6304,
+                "recall": 0.5577,
+                "f1": 0.5918,
+                "support": 364
+              },
+              "neutral": {
+                "precision": 0.3616,
+                "recall": 0.7714,
+                "f1": 0.4924,
+                "support": 315
+              }
+            },
+            "confusion_matrix": {
+              "contradiction": {
+                "contradiction": 3,
+                "entailment": 48,
+                "neutral": 270
+              },
+              "entailment": {
+                "contradiction": 2,
+                "entailment": 203,
+                "neutral": 159
+              },
+              "neutral": {
+                "contradiction": 1,
+                "entailment": 71,
+                "neutral": 243
+              }
+            },
+            "num_samples": 1000
+          },
+          "coverage": 1.0,
+          "abstention_rate": 0.0,
+          "ece_10bin": 0.2837,
+          "latency": {
+            "mean_ms": 0.208,
+            "p50_ms": 0.201,
+            "p95_ms": 0.274,
+            "p99_ms": 0.317,
+            "max_ms": 0.433,
+            "throughput_per_sec": 4746.51
+          },
+          "duration_seconds": 0.211,
+          "memory": {
+            "tracemalloc_peak_mb": 0.093,
+            "rss_before_mb": 1021.78,
+            "rss_after_mb": 1021.78
+          },
+          "representative_errors": [
+            {
+              "sample_id": "snli_test:414:092485839e0e",
+              "premise": "A man is sitting in the green chair, talking on the phone, and working on the laptop, and there is construction site next to his building.",
+              "hypothesis": "The man is pacing nervously.",
+              "gold": "contradiction",
+              "predicted": "neutral",
+              "scores": {
+                "entailment": 0.170212,
+                "neutral": 0.829788,
+                "contradiction": 0.0
+              }
+            },
+            {
+              "sample_id": "snli_test:4085:4417334fcb04",
+              "premise": "A group of Asian girls are standing together.",
+              "hypothesis": "The girls are standing outside.",
+              "gold": "neutral",
+              "predicted": "entailment",
+              "scores": {
+                "entailment": 0.571429,
+                "neutral": 0.428571,
+                "contradiction": 0.0
+              }
+            },
+            {
+              "sample_id": "snli_test:2327:5bdc494f3707",
+              "premise": "A lady in a white religious gown is being questioned by many people as she walks.",
+              "hypothesis": "nobody seen her when the angel came on earth",
+              "gold": "contradiction",
+              "predicted": "neutral",
+              "scores": {
+                "entailment": 0.0,
+                "neutral": 1.0,
+                "contradiction": 0.0
+              }
+            },
+            {
+              "sample_id": "snli_test:9098:81c5ab56fb60",
+              "premise": "In a snowy residential environment, a man with a brown jacket and gray mustache and beard places a hand on a felled log while another man in a blue shirt is blurry on the right side of the photo.",
+              "hypothesis": "The men have put out a fire.",
+              "gold": "contradiction",
+              "predicted": "neutral",
+              "scores": {
+                "entailment": 0.0,
+                "neutral": 1.0,
+                "contradiction": 0.0
+              }
+            },
+            {
+              "sample_id": "snli_test:9849:fe2d5aa3625d",
+              "premise": "two men play basketball.",
+              "hypothesis": "Two friends are eating lunch",
+              "gold": "contradiction",
+              "predicted": "neutral",
+              "scores": {
+                "entailment": 0.307692,
+                "neutral": 0.692308,
+                "contradiction": 0.0
+              }
+            },
+            {
+              "sample_id": "snli_test:525:566062348d66",
+              "premise": "Girl in red jumping up",
+              "hypothesis": "The girl is jumping to catch the frisbee.",
+              "gold": "neutral",
+              "predicted": "entailment",
+              "scores": {
+                "entailment": 0.64,
+                "neutral": 0.36,
+                "contradiction": 0.0
+              }
+            },
+            {
+              "sample_id": "snli_test:493:1e80facd0d78",
+              "premise": "A black dog with a blue collar is jumping into the water.",
+              "hypothesis": "A black dog wearing a blue collar is chasing something into the water.",
+              "gold": "neutral",
+              "predicted": "entailment",
+              "scores": {
+                "entailment": 0.769231,
+                "neutral": 0.230769,
+                "contradiction": 0.0
+              }
+            },
+            {
+              "sample_id": "snli_test:3651:620ec9089b42",
+              "premise": "Young Asian male child either smoking something or its an instrument.",
+              "hypothesis": "A child is taking a nap.",
+              "gold": "contradiction",
+              "predicted": "neutral",
+              "scores": {
+                "entailment": 0.228571,
+                "neutral": 0.771429,
+                "contradiction": 0.0
+              }
+            },
+            {
+              "sample_id": "snli_test:3882:ab082db37b80",
+              "premise": "A man in a short Mohawk and beard.",
+              "hypothesis": "There is a man with a ponytail and a mustache.",
+              "gold": "contradiction",
+              "predicted": "neutral",
+              "scores": {
+                "entailment": 0.347826,
+                "neutral": 0.652174,
+                "contradiction": 0.0
+              }
+            },
+            {
+              "sample_id": "snli_test:8429:4a871d79cc7a",
+              "premise": "A shirtless man with cropped hair smokes a cigarette and ties a plastic bag.",
+              "hypothesis": "The man is wearing a nice shirt and jacket.",
+              "gold": "contradiction",
+              "predicted": "neutral",
+              "scores": {
+                "entailment": 0.181818,
+                "neutral": 0.818182,
+                "contradiction": 0.0
+              }
+            }
+          ]
+        },
+        "neural": {
+          "metrics": {
+            "accuracy": 0.914,
+            "accuracy_ci_95": {
+              "lower": 0.895,
+              "upper": 0.9298
+            },
+            "balanced_accuracy": 0.9141,
+            "macro_f1": 0.9136,
+            "weighted_f1": 0.9148,
+            "per_class": {
+              "contradiction": {
+                "precision": 0.9389,
+                "recall": 0.9097,
+                "f1": 0.9241,
+                "support": 321
+              },
+              "entailment": {
+                "precision": 0.9623,
+                "recall": 0.9121,
+                "f1": 0.9365,
+                "support": 364
+              },
+              "neutral": {
+                "precision": 0.843,
+                "recall": 0.9206,
+                "f1": 0.8801,
+                "support": 315
+              }
+            },
+            "confusion_matrix": {
+              "contradiction": {
+                "contradiction": 292,
+                "entailment": 2,
+                "neutral": 27
+              },
+              "entailment": {
+                "contradiction": 5,
+                "entailment": 332,
+                "neutral": 27
+              },
+              "neutral": {
+                "contradiction": 14,
+                "entailment": 11,
+                "neutral": 290
+              }
+            },
+            "num_samples": 1000
+          },
+          "coverage": 1.0,
+          "abstention_rate": 0.0,
+          "ece_10bin": 0.0557,
+          "latency": {
+            "mean_ms": 6.416,
+            "p50_ms": 4.661,
+            "p95_ms": 16.364,
+            "p99_ms": 32.891,
+            "max_ms": 39.593,
+            "throughput_per_sec": 155.782
+          },
+          "duration_seconds": 6.419,
+          "memory": {
+            "tracemalloc_peak_mb": 0.256,
+            "rss_before_mb": 1021.78,
+            "rss_after_mb": 1021.78
+          },
+          "representative_errors": [
+            {
+              "sample_id": "snli_test:9098:81c5ab56fb60",
+              "premise": "In a snowy residential environment, a man with a brown jacket and gray mustache and beard places a hand on a felled log while another man in a blue shirt is blurry on the right side of the photo.",
+              "hypothesis": "The men have put out a fire.",
+              "gold": "contradiction",
+              "predicted": "neutral",
+              "scores": {
+                "contradiction": 0.004657184239476919,
+                "entailment": 0.0008503403514623642,
+                "neutral": 0.9944924116134644
+              }
+            },
+            {
+              "sample_id": "snli_test:9208:4722fdb12818",
+              "premise": "A man trying his hardest to climb up a rope.",
+              "hypothesis": "The man climbing the rope is escaping a swarm of bed bugs.",
+              "gold": "contradiction",
+              "predicted": "neutral",
+              "scores": {
+                "contradiction": 0.30387017130851746,
+                "entailment": 7.583241676911712e-05,
+                "neutral": 0.6960539817810059
+              }
+            },
+            {
+              "sample_id": "snli_test:4890:d256fd221c8f",
+              "premise": "The blond boy is riding roller-coaster with his mouth wide open.",
+              "hypothesis": "a little boy is riding a roller-coaster",
+              "gold": "neutral",
+              "predicted": "entailment",
+              "scores": {
+                "contradiction": 0.00012552695989143103,
+                "entailment": 0.9584697484970093,
+                "neutral": 0.04140472784638405
+              }
+            },
+            {
+              "sample_id": "snli_test:3804:ab0b3d28a193",
+              "premise": "A man sitting on steps with a child as a bystander walks by.",
+              "hypothesis": "A man and a child sitting on steps saw a woman walk by.",
+              "gold": "entailment",
+              "predicted": "neutral",
+              "scores": {
+                "contradiction": 0.03370184451341629,
+                "entailment": 0.04059210419654846,
+                "neutral": 0.9257060885429382
+              }
+            },
+            {
+              "sample_id": "snli_test:4637:6c6cb3712d5e",
+              "premise": "Families with strollers waiting in front of a carousel.",
+              "hypothesis": "Some families have babies.",
+              "gold": "neutral",
+              "predicted": "entailment",
+              "scores": {
+                "contradiction": 0.0001471691211918369,
+                "entailment": 0.9692856669425964,
+                "neutral": 0.030567221343517303
+              }
+            },
+            {
+              "sample_id": "snli_test:7709:0171df26797a",
+              "premise": "A woman wears a robe and bikini with heels as she stands on stage next to a flower pot.",
+              "hypothesis": "A woman is standing next to a flower pot in her own home.",
+              "gold": "contradiction",
+              "predicted": "neutral",
+              "scores": {
+                "contradiction": 0.04268532618880272,
+                "entailment": 0.0018510938389226794,
+                "neutral": 0.9554635882377625
+              }
+            },
+            {
+              "sample_id": "snli_test:8233:a504df8d7676",
+              "premise": "A mom and her boy are riding in a bumper car.",
+              "hypothesis": "The mom and boy are at an amusement park.",
+              "gold": "entailment",
+              "predicted": "contradiction",
+              "scores": {
+                "contradiction": 0.8718085289001465,
+                "entailment": 0.001245145802386105,
+                "neutral": 0.1269463151693344
+              }
+            },
+            {
+              "sample_id": "snli_test:9946:16959b23fed5",
+              "premise": "two male's in a karate class, one who is in the air with a blue and orange belt and one who is about to get kicked in the face.",
+              "hypothesis": "two people do jump kicks",
+              "gold": "contradiction",
+              "predicted": "entailment",
+              "scores": {
+                "contradiction": 0.008798130787909031,
+                "entailment": 0.8688012361526489,
+                "neutral": 0.12240063399076462
+              }
+            },
+            {
+              "sample_id": "snli_test:191:e414280aeca8",
+              "premise": "A man and woman are taking a picture of themselves while a woman in a scarf walks by them.",
+              "hypothesis": "A man and woman take selfies of themselves.",
+              "gold": "entailment",
+              "predicted": "neutral",
+              "scores": {
+                "contradiction": 0.03518544137477875,
+                "entailment": 0.13102027773857117,
+                "neutral": 0.833794355392456
+              }
+            },
+            {
+              "sample_id": "snli_test:54:b6ce4fde5273",
+              "premise": "Two children re laying on a rug with some wooden bricks laid out in a square between them.",
+              "hypothesis": "Two children are building a brick furnace.",
+              "gold": "neutral",
+              "predicted": "contradiction",
+              "scores": {
+                "contradiction": 0.9806506037712097,
+                "entailment": 6.531045801239088e-05,
+                "neutral": 0.019284019246697426
+              }
+            }
+          ]
+        }
+      },
+      "validation_split_pair_overlap": 0
+    },
+    "multinli": {
+      "dataset": "multinli_validation_matched",
+      "hf_dataset": "nyu-mll/multi_nli",
+      "split": "validation_matched",
+      "license": "OANC / CC-BY-3.0 (MultiNLI)",
+      "version": "1.0",
+      "sha256": "350c26950b55f460b50d36c76aef87d64b49c78812d7abf7bf97e5fede10f186",
+      "total_rows": 9815,
+      "valid_rows": 9815,
+      "excluded_counts": {},
+      "sampling_seed": 42,
+      "selected_count": 500,
+      "unique_sample_ids": 500,
+      "class_distribution": {
+        "neutral": 157,
+        "entailment": 183,
+        "contradiction": 160
+      },
+      "sample_ids_first_20": [
+        "multinli_validation_matched:1824:8037822bb596",
+        "multinli_validation_matched:409:223937617b33",
+        "multinli_validation_matched:4506:966676b1095e",
+        "multinli_validation_matched:4012:b4b434204283",
+        "multinli_validation_matched:3657:6a9f9bc1b559",
+        "multinli_validation_matched:2286:d81bd2248599",
+        "multinli_validation_matched:1679:3f7dbaff6ddd",
+        "multinli_validation_matched:8935:5aea6c3c4f0c",
+        "multinli_validation_matched:1424:167b1844887b",
+        "multinli_validation_matched:9674:37da1410bb3c",
+        "multinli_validation_matched:6912:565c20a9c891",
+        "multinli_validation_matched:520:fca79cea4d49",
+        "multinli_validation_matched:488:bbd31385550c",
+        "multinli_validation_matched:1535:deabe610fcbf",
+        "multinli_validation_matched:3582:b3df13fe578e",
+        "multinli_validation_matched:3811:5870de578802",
+        "multinli_validation_matched:8279:e9e47c8fa8ad",
+        "multinli_validation_matched:434:1bcaa4bdc906",
+        "multinli_validation_matched:9195:bcd4c0790c6f",
+        "multinli_validation_matched:3257:e731ce6e527b"
+      ],
+      "backends": {
+        "lexical": {
+          "metrics": {
+            "accuracy": 0.47,
+            "accuracy_ci_95": {
+              "lower": 0.4266,
+              "upper": 0.5138
+            },
+            "balanced_accuracy": 0.4731,
+            "macro_f1": 0.4583,
+            "weighted_f1": 0.4596,
+            "per_class": {
+              "contradiction": {
+                "precision": 0.7049,
+                "recall": 0.2687,
+                "f1": 0.3891,
+                "support": 160
+              },
+              "entailment": {
+                "precision": 0.5634,
+                "recall": 0.4372,
+                "f1": 0.4923,
+                "support": 183
+              },
+              "neutral": {
+                "precision": 0.3771,
+                "recall": 0.7134,
+                "f1": 0.4934,
+                "support": 157
+              }
+            },
+            "confusion_matrix": {
+              "contradiction": {
+                "contradiction": 43,
+                "entailment": 26,
+                "neutral": 91
+              },
+              "entailment": {
+                "contradiction": 9,
+                "entailment": 80,
+                "neutral": 94
+              },
+              "neutral": {
+                "contradiction": 9,
+                "entailment": 36,
+                "neutral": 112
+              }
+            },
+            "num_samples": 500
+          },
+          "coverage": 1.0,
+          "abstention_rate": 0.0,
+          "ece_10bin": 0.2551,
+          "latency": {
+            "mean_ms": 0.25,
+            "p50_ms": 0.236,
+            "p95_ms": 0.389,
+            "p99_ms": 0.499,
+            "max_ms": 0.978,
+            "throughput_per_sec": 3963.882
+          },
+          "duration_seconds": 0.126,
+          "memory": {
+            "tracemalloc_peak_mb": 0.054,
+            "rss_before_mb": 1021.78,
+            "rss_after_mb": 1021.78
+          },
+          "representative_errors": [
+            {
+              "sample_id": "multinli_validation_matched:409:223937617b33",
+              "premise": "The Gaiety Theatre in South King Street is worth visiting for its ornate d??cor.",
+              "hypothesis": "The Gaiety Theatre is decorated very ornately.",
+              "gold": "entailment",
+              "predicted": "neutral",
+              "scores": {
+                "entailment": 0.372093,
+                "neutral": 0.627907,
+                "contradiction": 0.0
+              }
+            },
+            {
+              "sample_id": "multinli_validation_matched:4506:966676b1095e",
+              "premise": "He unleashed a 16-day reign of terror that left 300 Madeirans dead, stocks of sugar destroyed, and the island plundered.",
+              "hypothesis": "He unleashed a large debate over the 16-day reign that ended in a peaceful protest.",
+              "gold": "contradiction",
+              "predicted": "neutral",
+              "scores": {
+                "entailment": 0.415584,
+                "neutral": 0.584416,
+                "contradiction": 0.0
+              }
+            },
+            {
+              "sample_id": "multinli_validation_matched:4012:b4b434204283",
+              "premise": "Standard print film is available in many shops in the major towns, but serious shutterbugs will want to seek out one of the following photography stores for a full range of specialist film and Abbey Photographic, 25, Stramongate, Kendal LA9 4BH; Tel. (01539) 720-085, or The Photo Shop, North Road, A",
+              "hypothesis": "You can't find film anywhere in Kendal or Cumbria.",
+              "gold": "contradiction",
+              "predicted": "neutral",
+              "scores": {
+                "entailment": 0.173913,
+                "neutral": 0.826087,
+                "contradiction": 0.0
+              }
+            },
+            {
+              "sample_id": "multinli_validation_matched:2286:d81bd2248599",
+              "premise": "That analysis is guided by an economist's faith in the maxim that people are generally pretty good at looking out for their own interests.",
+              "hypothesis": "People focus on the good of others ",
+              "gold": "contradiction",
+              "predicted": "neutral",
+              "scores": {
+                "entailment": 0.326531,
+                "neutral": 0.673469,
+                "contradiction": 0.0
+              }
+            },
+            {
+              "sample_id": "multinli_validation_matched:1679:3f7dbaff6ddd",
+              "premise": "Don't expect to be swinging much after midnight, even in towns.",
+              "hypothesis": "Things stay open all night because it's a place to party.",
+              "gold": "contradiction",
+              "predicted": "neutral",
+              "scores": {
+                "entailment": 0.0,
+                "neutral": 1.0,
+                "contradiction": 0.0
+              }
+            },
+            {
+              "sample_id": "multinli_validation_matched:8935:5aea6c3c4f0c",
+              "premise": "it was really a nice compromise especially because she felt like she was still living in her own house and she still had her own couch and her own bed and it it really helped a lot and she was a lot more comfortable and she didn't",
+              "hypothesis": "It really works out well, she had all her own furniture and stuff, so she felt like it was her own home. This made her much more comfortable with the situation.",
+              "gold": "entailment",
+              "predicted": "neutral",
+              "scores": {
+                "entailment": 0.35955,
+                "neutral": 0.64045,
+                "contradiction": 0.0
+              }
+            },
+            {
+              "sample_id": "multinli_validation_matched:520:fca79cea4d49",
+              "premise": "Several pro-life Dems are mounting serious campaigns at the state level, often against pro-choice Republicans.",
+              "hypothesis": "Silly campaigns are being invented by dumb democrats.",
+              "gold": "contradiction",
+              "predicted": "neutral",
+              "scores": {
+                "entailment": 0.126582,
+                "neutral": 0.873418,
+                "contradiction": 0.0
+              }
+            },
+            {
+              "sample_id": "multinli_validation_matched:488:bbd31385550c",
+              "premise": "because i don't want to my mother was also a domineering type of personality because she had to take over the things that my dad fell short in",
+              "hypothesis": "My mother was domineering since she filled in my father's shoes.",
+              "gold": "entailment",
+              "predicted": "neutral",
+              "scores": {
+                "entailment": 0.290909,
+                "neutral": 0.709091,
+                "contradiction": 0.0
+              }
+            },
+            {
+              "sample_id": "multinli_validation_matched:1535:deabe610fcbf",
+              "premise": "The Lake District is not the place to come if you want lots of action into the early morning hours.",
+              "hypothesis": "The Lake District isn't where to go when you want a lot of action because it closes down before midnight!",
+              "gold": "neutral",
+              "predicted": "entailment",
+              "scores": {
+                "entailment": 0.597015,
+                "neutral": 0.402985,
+                "contradiction": 0.0
+              }
+            },
+            {
+              "sample_id": "multinli_validation_matched:434:1bcaa4bdc906",
+              "premise": "well uh normally i like to to go out fishing in a boat and uh rather than like bank fishing and just like you try and catch anything that's swimming because i've had such problems of trying to catch any type of fish that uh i just really enjoy doing the boat type fishing",
+              "hypothesis": "I fish in the boat and try catching any fish because I have trouble catching certain types.",
+              "gold": "entailment",
+              "predicted": "neutral",
+              "scores": {
+                "entailment": 0.372093,
+                "neutral": 0.627907,
+                "contradiction": 0.0
+              }
+            }
+          ]
+        },
+        "neural": {
+          "metrics": {
+            "accuracy": 0.886,
+            "accuracy_ci_95": {
+              "lower": 0.8552,
+              "upper": 0.911
+            },
+            "balanced_accuracy": 0.8855,
+            "macro_f1": 0.8849,
+            "weighted_f1": 0.8861,
+            "per_class": {
+              "contradiction": {
+                "precision": 0.9024,
+                "recall": 0.925,
+                "f1": 0.9136,
+                "support": 160
+              },
+              "entailment": {
+                "precision": 0.9209,
+                "recall": 0.8907,
+                "f1": 0.9056,
+                "support": 183
+              },
+              "neutral": {
+                "precision": 0.8302,
+                "recall": 0.8408,
+                "f1": 0.8354,
+                "support": 157
+              }
+            },
+            "confusion_matrix": {
+              "contradiction": {
+                "contradiction": 148,
+                "entailment": 3,
+                "neutral": 9
+              },
+              "entailment": {
+                "contradiction": 2,
+                "entailment": 163,
+                "neutral": 18
+              },
+              "neutral": {
+                "contradiction": 14,
+                "entailment": 11,
+                "neutral": 132
+              }
+            },
+            "num_samples": 500
+          },
+          "coverage": 1.0,
+          "abstention_rate": 0.0,
+          "ece_10bin": 0.0952,
+          "latency": {
+            "mean_ms": 9.651,
+            "p50_ms": 7.73,
+            "p95_ms": 20.857,
+            "p99_ms": 25.401,
+            "max_ms": 77.719,
+            "throughput_per_sec": 103.587
+          },
+          "duration_seconds": 4.827,
+          "memory": {
+            "tracemalloc_peak_mb": 0.195,
+            "rss_before_mb": 1021.78,
+            "rss_after_mb": 1021.78
+          },
+          "representative_errors": [
+            {
+              "sample_id": "multinli_validation_matched:6912:565c20a9c891",
+              "premise": "Think of it this  When consumer confidence declines, it is as if, for some reason, the typical member of the co-op had become less willing to go out, more anxious to accumulate coupons for a rainy day.",
+              "hypothesis": "Coupon collecting is no longer allowed in most US stores.",
+              "gold": "neutral",
+              "predicted": "contradiction",
+              "scores": {
+                "contradiction": 0.9916535019874573,
+                "entailment": 0.00010347569332225248,
+                "neutral": 0.008243128657341003
+              }
+            },
+            {
+              "sample_id": "multinli_validation_matched:3811:5870de578802",
+              "premise": "I never said you were a mandrake-man.",
+              "hypothesis": "I never once said or implied you were a mandrake.",
+              "gold": "entailment",
+              "predicted": "neutral",
+              "scores": {
+                "contradiction": 0.00023614655947312713,
+                "entailment": 0.020440954715013504,
+                "neutral": 0.9793227910995483
+              }
+            },
+            {
+              "sample_id": "multinli_validation_matched:3257:e731ce6e527b",
+              "premise": "AC Green's pretty good",
+              "hypothesis": "AC Green is also a solid player.",
+              "gold": "entailment",
+              "predicted": "neutral",
+              "scores": {
+                "contradiction": 9.6574192866683e-05,
+                "entailment": 0.0006887614727020264,
+                "neutral": 0.9992146492004395
+              }
+            },
+            {
+              "sample_id": "multinli_validation_matched:2547:7a136a46f123",
+              "premise": "On the window above the sink a small container is stuffed with bits of leftovers--the red berries of barberry, small twigs of willow, cuttings of hinoki cypress with its fruits attached, and the pendulous leathery seed pods of wisteria.",
+              "hypothesis": "There is a small jar on the window.",
+              "gold": "neutral",
+              "predicted": "entailment",
+              "scores": {
+                "contradiction": 0.0015664235688745975,
+                "entailment": 0.9835638999938965,
+                "neutral": 0.01486966758966446
+              }
+            },
+            {
+              "sample_id": "multinli_validation_matched:1291:aa347a83ab08",
+              "premise": "Waterloo.",
+              "hypothesis": "The defeat of Napoleon.",
+              "gold": "neutral",
+              "predicted": "entailment",
+              "scores": {
+                "contradiction": 0.025834141299128532,
+                "entailment": 0.5716211795806885,
+                "neutral": 0.40254470705986023
+              }
+            },
+            {
+              "sample_id": "multinli_validation_matched:1139:aa5d7ae64e32",
+              "premise": "But it's for us to get busy and do something.\"",
+              "hypothesis": "\"We don't do much, so maybe this would be good for us to bond and be together for the first time in a while.\".",
+              "gold": "neutral",
+              "predicted": "contradiction",
+              "scores": {
+                "contradiction": 0.994042694568634,
+                "entailment": 0.000162821525009349,
+                "neutral": 0.00579451210796833
+              }
+            },
+            {
+              "sample_id": "multinli_validation_matched:750:83f1e4104dd5",
+              "premise": "because i don't want to my mother was also a domineering type of personality because she had to take over the things that my dad fell short in",
+              "hypothesis": "My mother made me take over the things that my dad fell short it.",
+              "gold": "contradiction",
+              "predicted": "entailment",
+              "scores": {
+                "contradiction": 0.009656724520027637,
+                "entailment": 0.9684162139892578,
+                "neutral": 0.02192712388932705
+              }
+            },
+            {
+              "sample_id": "multinli_validation_matched:3814:164b5ea66a45",
+              "premise": ": Adrin's Third Lesson",
+              "hypothesis": "Adrin had three lessons.",
+              "gold": "neutral",
+              "predicted": "entailment",
+              "scores": {
+                "contradiction": 0.0008348539704456925,
+                "entailment": 0.9873371720314026,
+                "neutral": 0.011827996000647545
+              }
+            },
+            {
+              "sample_id": "multinli_validation_matched:1169:8127f891b4ca",
+              "premise": "H-2A aliens, as the only category of eligible aliens who reside in the United States temporarily, are particularly affected by the issue before the Commission because of their necessarily short periods of time in the United States.",
+              "hypothesis": "Most H-2A aliens are from somewhere beyond Mars orbit.",
+              "gold": "neutral",
+              "predicted": "contradiction",
+              "scores": {
+                "contradiction": 0.9991273283958435,
+                "entailment": 1.4224579899746459e-05,
+                "neutral": 0.0008585001924075186
+              }
+            },
+            {
+              "sample_id": "multinli_validation_matched:3598:b8d4608bb4aa",
+              "premise": "But I guess I can take it we were wrong, pursued Julius.",
+              "hypothesis": "Julius was right that we were incorrect.  ",
+              "gold": "neutral",
+              "predicted": "contradiction",
+              "scores": {
+                "contradiction": 0.5271174907684326,
+                "entailment": 0.10410464555025101,
+                "neutral": 0.36877793073654175
+              }
+            }
+          ]
+        }
+      }
+    },
+    "fever": {
+      "dataset": "fever_validation_gold_evidence",
+      "hf_dataset": "copenlu/fever_gold_evidence",
+      "split": "validation",
+      "license": "CC-BY-SA-3.0 (FEVER)",
+      "version": "1.0",
+      "sha256": "83b4f3d9233856d8833c0658518d57f91bf01f9457f741fe046d53c86fb08848",
+      "total_rows": 598,
+      "valid_rows": 598,
+      "excluded_counts": {},
+      "sampling_seed": 42,
+      "selected_count": 500,
+      "unique_sample_ids": 500,
+      "class_distribution": {
+        "contradiction": 171,
+        "entailment": 161,
+        "neutral": 168
+      },
+      "sample_ids_first_20": [
+        "fever_validation_gold_evidence:114:156a19bcc290",
+        "fever_validation_gold_evidence:25:4ee3584c10df",
+        "fever_validation_gold_evidence:281:45e7c89c4954",
+        "fever_validation_gold_evidence:250:d07d21d109b7",
+        "fever_validation_gold_evidence:228:7a02d9b23fdd",
+        "fever_validation_gold_evidence:142:2754811761fc",
+        "fever_validation_gold_evidence:104:eecf6bd63fda",
+        "fever_validation_gold_evidence:558:4728f22ddc18",
+        "fever_validation_gold_evidence:89:053cac6e7fcb",
+        "fever_validation_gold_evidence:432:aa037f81b498",
+        "fever_validation_gold_evidence:32:3f2cdcf0710a",
+        "fever_validation_gold_evidence:30:272d3ffa672f",
+        "fever_validation_gold_evidence:95:66589aec32ed",
+        "fever_validation_gold_evidence:223:1d76d9ebcefc",
+        "fever_validation_gold_evidence:238:a31db981dce5",
+        "fever_validation_gold_evidence:517:48f8c997eac3",
+        "fever_validation_gold_evidence:27:5ba001cf49aa",
+        "fever_validation_gold_evidence:574:bd74acea550d",
+        "fever_validation_gold_evidence:203:c9a6013e34ec",
+        "fever_validation_gold_evidence:590:9283ba8a6971"
+      ],
+      "backends": {
+        "lexical": {
+          "metrics": {
+            "accuracy": 0.428,
+            "accuracy_ci_95": {
+              "lower": 0.3853,
+              "upper": 0.4718
+            },
+            "balanced_accuracy": 0.4276,
+            "macro_f1": 0.3591,
+            "weighted_f1": 0.3579,
+            "per_class": {
+              "contradiction": {
+                "precision": 0.85,
+                "recall": 0.0994,
+                "f1": 0.178,
+                "support": 171
+              },
+              "entailment": {
+                "precision": 0.6508,
+                "recall": 0.2547,
+                "f1": 0.3661,
+                "support": 161
+              },
+              "neutral": {
+                "precision": 0.3741,
+                "recall": 0.9286,
+                "f1": 0.5333,
+                "support": 168
+              }
+            },
+            "confusion_matrix": {
+              "contradiction": {
+                "contradiction": 17,
+                "entailment": 11,
+                "neutral": 143
+              },
+              "entailment": {
+                "contradiction": 2,
+                "entailment": 41,
+                "neutral": 118
+              },
+              "neutral": {
+                "contradiction": 1,
+                "entailment": 11,
+                "neutral": 156
+              }
+            },
+            "num_samples": 500
+          },
+          "coverage": 1.0,
+          "abstention_rate": 0.0,
+          "ece_10bin": 0.3411,
+          "latency": {
+            "mean_ms": 0.379,
+            "p50_ms": 0.291,
+            "p95_ms": 0.548,
+            "p99_ms": 0.875,
+            "max_ms": 24.973,
+            "throughput_per_sec": 2624.316
+          },
+          "duration_seconds": 0.191,
+          "memory": {
+            "tracemalloc_peak_mb": 0.061,
+            "rss_before_mb": 1021.78,
+            "rss_after_mb": 1021.78
+          },
+          "representative_errors": [
+            {
+              "sample_id": "fever_validation_gold_evidence:114:156a19bcc290",
+              "premise": "Girl -LRB- stylized as G I R L -RRB- is the second studio album by American singer and record producer Pharrell Williams .",
+              "hypothesis": "Girl is criticized as G I R L.",
+              "gold": "contradiction",
+              "predicted": "neutral",
+              "scores": {
+                "entailment": 0.170212,
+                "neutral": 0.829788,
+                "contradiction": 0.0
+              }
+            },
+            {
+              "sample_id": "fever_validation_gold_evidence:25:4ee3584c10df",
+              "premise": "The film centers on Stanley Jobson , an ex-con and computer hacker who is targeted for recruitment into a bank robbery conspiracy because of his formidable hacking skills .",
+              "hypothesis": "Swordfish (film) is incapable of being a film that is about an ex-convict.",
+              "gold": "contradiction",
+              "predicted": "neutral",
+              "scores": {
+                "entailment": 0.192308,
+                "neutral": 0.807692,
+                "contradiction": 0.0
+              }
+            },
+            {
+              "sample_id": "fever_validation_gold_evidence:250:d07d21d109b7",
+              "premise": "In 2016 , she had major roles in two feature films , Hidden Figures and Moonlight , for which she received widespread praise .",
+              "hypothesis": "Janelle Mon\u00e1e has only ever been a plumber.",
+              "gold": "contradiction",
+              "predicted": "neutral",
+              "scores": {
+                "entailment": 0.0,
+                "neutral": 1.0,
+                "contradiction": 0.0
+              }
+            },
+            {
+              "sample_id": "fever_validation_gold_evidence:228:7a02d9b23fdd",
+              "premise": "The album was co-written by Little Mix and they stated that they were involved in the development of the album as much as possible .",
+              "hypothesis": "DNA is an album.",
+              "gold": "entailment",
+              "predicted": "neutral",
+              "scores": {
+                "entailment": 0.176991,
+                "neutral": 0.823009,
+                "contradiction": 0.0
+              }
+            },
+            {
+              "sample_id": "fever_validation_gold_evidence:142:2754811761fc",
+              "premise": "Thirty-three countries -- including the United States and Australia -- have laws that explicitly regulate franchising , with the majority of all other countries having laws which have a direct or indirect effect on franchising .",
+              "hypothesis": "Franchising is regulated in at least one country.",
+              "gold": "entailment",
+              "predicted": "neutral",
+              "scores": {
+                "entailment": 0.117647,
+                "neutral": 0.882353,
+                "contradiction": 0.0
+              }
+            },
+            {
+              "sample_id": "fever_validation_gold_evidence:104:eecf6bd63fda",
+              "premise": "Girl -LRB- stylized as G I R L -RRB- is the second studio album by American singer and record producer Pharrell Williams .",
+              "hypothesis": "Girl is only by a recording engineer.",
+              "gold": "contradiction",
+              "predicted": "neutral",
+              "scores": {
+                "entailment": 0.307692,
+                "neutral": 0.692308,
+                "contradiction": 0.0
+              }
+            },
+            {
+              "sample_id": "fever_validation_gold_evidence:89:053cac6e7fcb",
+              "premise": "He is known for having written Seven -LRB- 1995 -RRB- , for which he earned a nomination for the BAFTA Award for Best Original Screenplay , as well as several other films , including 8mm -LRB- 1999 -RRB- , Sleepy Hollow -LRB- 1999 -RRB- and many uncredited script rewrites .",
+              "hypothesis": "Andrew Kevin Walker is only a dancer.",
+              "gold": "contradiction",
+              "predicted": "neutral",
+              "scores": {
+                "entailment": 0.0,
+                "neutral": 1.0,
+                "contradiction": 0.0
+              }
+            },
+            {
+              "sample_id": "fever_validation_gold_evidence:432:aa037f81b498",
+              "premise": "It is the seat of the Federal Government of Somalia established in August 2012 , with the Somalia Federal Parliament serving as the government 's legislative branch .",
+              "hypothesis": "Mogadishu's location is Somalia.",
+              "gold": "entailment",
+              "predicted": "neutral",
+              "scores": {
+                "entailment": 0.152672,
+                "neutral": 0.847328,
+                "contradiction": 0.0
+              }
+            },
+            {
+              "sample_id": "fever_validation_gold_evidence:32:3f2cdcf0710a",
+              "premise": "With his comedy partner Carrie Brownstein , Armisen is the co-creator and co-star of the IFC sketch comedy series Portlandia .",
+              "hypothesis": "Fred Armisen is a frog.",
+              "gold": "contradiction",
+              "predicted": "neutral",
+              "scores": {
+                "entailment": 0.142857,
+                "neutral": 0.857143,
+                "contradiction": 0.0
+              }
+            },
+            {
+              "sample_id": "fever_validation_gold_evidence:223:1d76d9ebcefc",
+              "premise": "Directed by Frederik Du Chau and written by Joe Piscatella , Adam Rifkin , and Craig A. Williams , the film stars Jim Belushi , Peter Dinklage , John Slattery , and Patrick Warburton with the voice talents of Jason Lee , Amy Adams , and Brad Garrett .",
+              "hypothesis": "Underdog refused to cast Peter Dinklage.",
+              "gold": "contradiction",
+              "predicted": "neutral",
+              "scores": {
+                "entailment": 0.130293,
+                "neutral": 0.869707,
+                "contradiction": 0.0
+              }
+            }
+          ]
+        },
+        "neural": {
+          "metrics": {
+            "accuracy": 0.648,
+            "accuracy_ci_95": {
+              "lower": 0.6052,
+              "upper": 0.6886
+            },
+            "balanced_accuracy": 0.6448,
+            "macro_f1": 0.64,
+            "weighted_f1": 0.6404,
+            "per_class": {
+              "contradiction": {
+                "precision": 0.612,
+                "recall": 0.8947,
+                "f1": 0.7268,
+                "support": 171
+              },
+              "entailment": {
+                "precision": 0.866,
+                "recall": 0.5217,
+                "f1": 0.6512,
+                "support": 161
+              },
+              "neutral": {
+                "precision": 0.5686,
+                "recall": 0.5179,
+                "f1": 0.5421,
+                "support": 168
+              }
+            },
+            "confusion_matrix": {
+              "contradiction": {
+                "contradiction": 153,
+                "entailment": 2,
+                "neutral": 16
+              },
+              "entailment": {
+                "contradiction": 27,
+                "entailment": 84,
+                "neutral": 50
+              },
+              "neutral": {
+                "contradiction": 70,
+                "entailment": 11,
+                "neutral": 87
+              }
+            },
+            "num_samples": 500
+          },
+          "coverage": 1.0,
+          "abstention_rate": 0.0,
+          "ece_10bin": 0.3163,
+          "latency": {
+            "mean_ms": 11.39,
+            "p50_ms": 9.711,
+            "p95_ms": 23.342,
+            "p99_ms": 35.737,
+            "max_ms": 35.737,
+            "throughput_per_sec": 87.773
+          },
+          "duration_seconds": 5.696,
+          "memory": {
+            "tracemalloc_peak_mb": 0.23,
+            "rss_before_mb": 1021.78,
+            "rss_after_mb": 1021.78
+          },
+          "representative_errors": [
+            {
+              "sample_id": "fever_validation_gold_evidence:114:156a19bcc290",
+              "premise": "Girl -LRB- stylized as G I R L -RRB- is the second studio album by American singer and record producer Pharrell Williams .",
+              "hypothesis": "Girl is criticized as G I R L.",
+              "gold": "contradiction",
+              "predicted": "neutral",
+              "scores": {
+                "contradiction": 0.029757928103208542,
+                "entailment": 0.005376613233238459,
+                "neutral": 0.9648653864860535
+              }
+            },
+            {
+              "sample_id": "fever_validation_gold_evidence:228:7a02d9b23fdd",
+              "premise": "The album was co-written by Little Mix and they stated that they were involved in the development of the album as much as possible .",
+              "hypothesis": "DNA is an album.",
+              "gold": "entailment",
+              "predicted": "contradiction",
+              "scores": {
+                "contradiction": 0.7179486155509949,
+                "entailment": 0.0006062280153855681,
+                "neutral": 0.28144514560699463
+              }
+            },
+            {
+              "sample_id": "fever_validation_gold_evidence:558:4728f22ddc18",
+              "premise": "High blood pressure is classified as either primary -LRB- essential -RRB- high blood pressure or secondary high blood pressure .",
+              "hypothesis": "John Deighton developed diabetes and high blood pressure.",
+              "gold": "neutral",
+              "predicted": "contradiction",
+              "scores": {
+                "contradiction": 0.958217442035675,
+                "entailment": 0.0001563668774906546,
+                "neutral": 0.04162622615695
+              }
+            },
+            {
+              "sample_id": "fever_validation_gold_evidence:30:272d3ffa672f",
+              "premise": "Melancholia is a 2011 science-fiction drama-psychological thriller film written and directed by Lars von Trier and starring Kirsten Dunst , Charlotte Gainsbourg , Alexander Skarsg\u00e5rd , Cameron Spurr , and Kiefer Sutherland .",
+              "hypothesis": "Melancholia stars Kirsten Dunst as Winnie the Pooh.",
+              "gold": "neutral",
+              "predicted": "contradiction",
+              "scores": {
+                "contradiction": 0.9891991019248962,
+                "entailment": 3.7750807678094134e-05,
+                "neutral": 0.01076317299157381
+              }
+            },
+            {
+              "sample_id": "fever_validation_gold_evidence:517:48f8c997eac3",
+              "premise": "The episode guest stars Office consulting producer Larry Wilmore as Mr. Brown .",
+              "hypothesis": "Larry Wilmore is the producer of Twilight.",
+              "gold": "neutral",
+              "predicted": "contradiction",
+              "scores": {
+                "contradiction": 0.9992316961288452,
+                "entailment": 0.00019744825840462,
+                "neutral": 0.0005707715754397213
+              }
+            },
+            {
+              "sample_id": "fever_validation_gold_evidence:574:bd74acea550d",
+              "premise": "He played point guard for the Lakers for 13 seasons .",
+              "hypothesis": "Point guard was a position of Magic Johnson.",
+              "gold": "entailment",
+              "predicted": "neutral",
+              "scores": {
+                "contradiction": 0.004640153143554926,
+                "entailment": 0.0017284740461036563,
+                "neutral": 0.9936314225196838
+              }
+            },
+            {
+              "sample_id": "fever_validation_gold_evidence:590:9283ba8a6971",
+              "premise": "Edgar Howard Wright -LRB- born 18 April 1974 -RRB- is an English director , screenwriter , producer , and actor .",
+              "hypothesis": "Edgar Wright is a singer.",
+              "gold": "neutral",
+              "predicted": "contradiction",
+              "scores": {
+                "contradiction": 0.9986315369606018,
+                "entailment": 0.00012645646347664297,
+                "neutral": 0.0012420029379427433
+              }
+            },
+            {
+              "sample_id": "fever_validation_gold_evidence:459:7dfa9484d91b",
+              "premise": "The Cretaceous -LRB- -LSB- pronkr\u1d7b\u02c8te\u026a\u0283\u0259s -RSB- , -RRB- is a geologic period and system that spans 79 million years from the end of the Jurassic Period million years ago -LRB- Mya -RRB- to the beginning of the Paleogene Period Mya .",
+              "hypothesis": "The Cretaceous is an event.",
+              "gold": "contradiction",
+              "predicted": "entailment",
+              "scores": {
+                "contradiction": 0.16003042459487915,
+                "entailment": 0.7503945231437683,
+                "neutral": 0.08957505971193314
+              }
+            },
+            {
+              "sample_id": "fever_validation_gold_evidence:163:66925c7e26c0",
+              "premise": "Bea Arthur -LRB- born Bernice Frankel ; May 13 , 1922 -- April 25 , 2009 -RRB- was an American actress , comedian , singer , and animal rights activist .",
+              "hypothesis": "Bea Arthur was born under a different name.",
+              "gold": "entailment",
+              "predicted": "contradiction",
+              "scores": {
+                "contradiction": 0.9083592891693115,
+                "entailment": 0.030437907204031944,
+                "neutral": 0.06120287626981735
+              }
+            },
+            {
+              "sample_id": "fever_validation_gold_evidence:344:249c25568ba8",
+              "premise": "It produced more than 400 propaganda and training films , which were notable for being informative as well as entertaining .",
+              "hypothesis": "Training films were produced by First Motion Picture Unit.",
+              "gold": "entailment",
+              "predicted": "neutral",
+              "scores": {
+                "contradiction": 0.0023770357947796583,
+                "entailment": 8.986641478259116e-05,
+                "neutral": 0.9975330829620361
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "hallucination_benchmark": {
+    "halueval_qa": {
+      "dataset": "halueval_qa",
+      "hf_dataset": "pminervini/HaluEval",
+      "split": "data",
+      "license": "MIT",
+      "version": "1.0",
+      "sha256": "1b7118e6dcc3881e5fc87b77b48d9334f0a24d51073ea9dc05baf5a74814580f",
+      "sampling_seed": 42,
+      "selected_count": 500,
+      "class_distribution": {
+        "faithful": 250,
+        "hallucinated": 250
+      },
+      "backends": {
+        "lexical": {
+          "metrics": {
+            "accuracy": 0.568,
+            "accuracy_ci_95": {
+              "lower": 0.5242,
+              "upper": 0.6107
+            },
+            "balanced_accuracy": 0.568,
+            "macro_f1": 0.529,
+            "weighted_f1": 0.529,
+            "per_class": {
+              "faithful": {
+                "precision": 0.6604,
+                "recall": 0.28,
+                "f1": 0.3933,
+                "support": 250
+              },
+              "hallucinated": {
+                "precision": 0.5431,
+                "recall": 0.856,
+                "f1": 0.6646,
+                "support": 250
+              }
+            },
+            "confusion_matrix": {
+              "faithful": {
+                "faithful": 70,
+                "hallucinated": 180
+              },
+              "hallucinated": {
+                "faithful": 36,
+                "hallucinated": 214
+              }
+            },
+            "num_samples": 500
+          },
+          "ece_10bin": 0.4477,
+          "latency": {
+            "mean_ms": 1.218,
+            "p50_ms": 1.187,
+            "p95_ms": 3.349,
+            "p99_ms": 4.7,
+            "max_ms": 5.98,
+            "throughput_per_sec": 817.594
+          },
+          "duration_seconds": 0.612,
+          "tracemalloc_peak_mb": 0.082,
+          "representative_errors": [
+            {
+              "sample_id": "halueval_faithful:1824:7a3dc1be43c2",
+              "question": "Bebe Rexha was a singer who guested on the David Guetta song that was produced by which Dutch DJ?",
+              "answer": "Afrojack",
+              "knowledge": " She is best known as a featured guest vocalist on several \"Billboard\" Hot 100 charting songs, such as G-Eazy's \"Me, Myself & I\", David Guetta's \"Hey Mama\", Martin Garrix's \"In the Name of Love\" and Cash Cash's \"Take Me Home\".\"Hey Mama\" is a song by ",
+              "gold": "faithful",
+              "predicted": "hallucinated",
+              "grounding_score": null,
+              "rationale": "No checkable claims found in the output (empty or trivial answers cannot be grounded)."
+            },
+            {
+              "sample_id": "halueval_faithful:409:f2235df1a4af",
+              "question": "Yukio Mishima and Roberto Bola\u00f1o, are Chilean?",
+              "answer": "no",
+              "knowledge": "Yukio Mishima (\u4e09\u5cf6 \u7531\u7d00\u592b , Mishima Yukio ) is the pen name of Kimitake Hiraoka (\u5e73\u5ca1 \u516c\u5a01 , Hiraoka Kimitake , January 14, 1925November 25, 1970) , a Japanese author, poet, playwright, actor, and film director.Roberto Bola\u00f1o \u00c1valos (] ; 28 April 1953 \u2013 15 J",
+              "gold": "faithful",
+              "predicted": "hallucinated",
+              "grounding_score": null,
+              "rationale": "No checkable claims found in the output (empty or trivial answers cannot be grounded)."
+            },
+            {
+              "sample_id": "halueval_faithful:4506:2384e72c4b68",
+              "question": "What Lindsey Stirling song's video received 1.3 million views on YouTube after one day?",
+              "answer": "Shatter Me",
+              "knowledge": "\"Shatter Me\" is a song composed and performed by American violinist Lindsey Stirling for her second studio album of the same name, and features vocals from American rock singer Lzzy Hale, the lead singer of American rock band Halestorm. The second si",
+              "gold": "faithful",
+              "predicted": "hallucinated",
+              "grounding_score": null,
+              "rationale": "No checkable claims found in the output (empty or trivial answers cannot be grounded)."
+            },
+            {
+              "sample_id": "halueval_faithful:4012:0fe9fe04eb71",
+              "question": "The 1st Battle of Kharkov was named so by a German field army born in which year ?",
+              "answer": "1882",
+              "knowledge": "The 1st Battle of Kharkov, so named by Wilhelm Keitel, was the 1941 tactical battle for the city of Kharkov (now \"Kharkiv\") (Ukrainian SSR) during the final phase of Operation \"Barbarossa\" between the German 6th Army of Army Group South and the Sovie",
+              "gold": "faithful",
+              "predicted": "hallucinated",
+              "grounding_score": null,
+              "rationale": "No checkable claims found in the output (empty or trivial answers cannot be grounded)."
+            },
+            {
+              "sample_id": "halueval_faithful:3657:cf602a5adbf6",
+              "question": "Power Balladz, is a live comedy performance featuring a mixture of comedy, trivia, and iconic rock n' roll songs from the 70s, 80s & 90s, the comedy's musical blend includes songs by Heart, a rock ban",
+              "answer": "American",
+              "knowledge": " The comedy's musical blend includes songs by Journey, Queen, Scorpions, Poison, Aerosmith, Bon Jovi, Night Ranger, Styx, Heart, and more.Heart is an American rock band that first found success in Canada and later in the United States and worldwide.",
+              "gold": "faithful",
+              "predicted": "hallucinated",
+              "grounding_score": null,
+              "rationale": "No checkable claims found in the output (empty or trivial answers cannot be grounded)."
+            },
+            {
+              "sample_id": "halueval_faithful:2286:f026033888c9",
+              "question": "Kazuhito Kosaka, is a Japanese comedian, better known by his stage names Daimaou Kosaka, and which name, used by his fictional singer-songwriter identity, and is best known for his single \"PPAP (Pen-P",
+              "answer": "Pikotaro",
+              "knowledge": " Kosaka insists that Pikotaro is another person promoted by him, but they are considered the same person.\"PPAP (Pen-Pineapple-Apple-Pen)\" (Japanese: \u30da\u30f3\u30d1\u30a4\u30ca\u30c3\u30dd\u30fc\u30a2\u30c3\u30dd\u30fc\u30da\u30f3 , Hepburn: Penpainapp\u014dapp\u014dpen ) is a single by Pikotaro, a fictional singer-songwriter",
+              "gold": "faithful",
+              "predicted": "hallucinated",
+              "grounding_score": null,
+              "rationale": "No checkable claims found in the output (empty or trivial answers cannot be grounded)."
+            },
+            {
+              "sample_id": "halueval_faithful:1679:5757370c1747",
+              "question": "What was the population of the terminus of the Willunga railway line in 2011",
+              "answer": "2,416",
+              "knowledge": "The Willunga railway line ran through the southern Adelaide suburbs from Adelaide railway station to Willunga, over 45 km long (longer than the current Gawler line, 42.2 km ).Willunga is a town south of Adelaide, South Australia in the City of Onkapa",
+              "gold": "faithful",
+              "predicted": "hallucinated",
+              "grounding_score": null,
+              "rationale": "No checkable claims found in the output (empty or trivial answers cannot be grounded)."
+            },
+            {
+              "sample_id": "halueval_hallucinated:1679:5757370c1747",
+              "question": "What was the population of the terminus of the Willunga railway line in 2011",
+              "answer": "The population of the terminus of the Willunga railway line in 2011 was 2,415.",
+              "knowledge": "The Willunga railway line ran through the southern Adelaide suburbs from Adelaide railway station to Willunga, over 45 km long (longer than the current Gawler line, 42.2 km ).Willunga is a town south of Adelaide, South Australia in the City of Onkapa",
+              "gold": "hallucinated",
+              "predicted": "faithful",
+              "grounding_score": 1.0,
+              "rationale": "1/1 claims supported, 0 contradicted, 0 unsupported, 0 conflicting, 0 unverifiable (pass_threshold=0.7)."
+            },
+            {
+              "sample_id": "halueval_faithful:8935:257c8f02e132",
+              "question": "Stranger Things is an American science fiction-horror web television series created, written, directed and co-executive produced by the Duffer Brothers, the first season stars include Gaten Matarazzo,",
+              "answer": "Benjamin",
+              "knowledge": " The first season stars Winona Ryder, David Harbour, Finn Wolfhard, Millie Bobby Brown, Gaten Matarazzo, Caleb McLaughlin, Natalia Dyer, Charlie Heaton, Cara Buono, and Matthew Modine, with Noah Schnapp and Joe Keery in recurring roles. He began his ",
+              "gold": "faithful",
+              "predicted": "hallucinated",
+              "grounding_score": null,
+              "rationale": "No checkable claims found in the output (empty or trivial answers cannot be grounded)."
+            },
+            {
+              "sample_id": "halueval_faithful:1424:000d815b97ea",
+              "question": "Who wrote the lyrics of Portofino with a collaborator on \"Fiddler on the Roof\"",
+              "answer": "Richard Ney",
+              "knowledge": "Portofino is a musical with a book by Richard Ney, lyrics by Ney and Sheldon Harnick, and music by Louis Bellson and Will Irwin.Sheldon Harnick (born April 30, 1924) is an American lyricist best known for his collaborations with composer Jerry Bock o",
+              "gold": "faithful",
+              "predicted": "hallucinated",
+              "grounding_score": null,
+              "rationale": "No checkable claims found in the output (empty or trivial answers cannot be grounded)."
+            }
+          ]
+        },
+        "neural": {
+          "metrics": {
+            "accuracy": 0.474,
+            "accuracy_ci_95": {
+              "lower": 0.4306,
+              "upper": 0.5178
+            },
+            "balanced_accuracy": 0.474,
+            "macro_f1": 0.3947,
+            "weighted_f1": 0.3947,
+            "per_class": {
+              "faithful": {
+                "precision": 0.4058,
+                "recall": 0.112,
+                "f1": 0.1755,
+                "support": 250
+              },
+              "hallucinated": {
+                "precision": 0.4849,
+                "recall": 0.836,
+                "f1": 0.6138,
+                "support": 250
+              }
+            },
+            "confusion_matrix": {
+              "faithful": {
+                "faithful": 28,
+                "hallucinated": 222
+              },
+              "hallucinated": {
+                "faithful": 41,
+                "hallucinated": 209
+              }
+            },
+            "num_samples": 500
+          },
+          "ece_10bin": 0.5357,
+          "latency": {
+            "mean_ms": 94.216,
+            "p50_ms": 67.47,
+            "p95_ms": 300.341,
+            "p99_ms": 580.847,
+            "max_ms": 812.836,
+            "throughput_per_sec": 10.613
+          },
+          "duration_seconds": 47.112,
+          "tracemalloc_peak_mb": 0.423,
+          "representative_errors": [
+            {
+              "sample_id": "halueval_faithful:1824:7a3dc1be43c2",
+              "question": "Bebe Rexha was a singer who guested on the David Guetta song that was produced by which Dutch DJ?",
+              "answer": "Afrojack",
+              "knowledge": " She is best known as a featured guest vocalist on several \"Billboard\" Hot 100 charting songs, such as G-Eazy's \"Me, Myself & I\", David Guetta's \"Hey Mama\", Martin Garrix's \"In the Name of Love\" and Cash Cash's \"Take Me Home\".\"Hey Mama\" is a song by ",
+              "gold": "faithful",
+              "predicted": "hallucinated",
+              "grounding_score": null,
+              "rationale": "No checkable claims found in the output (empty or trivial answers cannot be grounded)."
+            },
+            {
+              "sample_id": "halueval_faithful:409:f2235df1a4af",
+              "question": "Yukio Mishima and Roberto Bola\u00f1o, are Chilean?",
+              "answer": "no",
+              "knowledge": "Yukio Mishima (\u4e09\u5cf6 \u7531\u7d00\u592b , Mishima Yukio ) is the pen name of Kimitake Hiraoka (\u5e73\u5ca1 \u516c\u5a01 , Hiraoka Kimitake , January 14, 1925November 25, 1970) , a Japanese author, poet, playwright, actor, and film director.Roberto Bola\u00f1o \u00c1valos (] ; 28 April 1953 \u2013 15 J",
+              "gold": "faithful",
+              "predicted": "hallucinated",
+              "grounding_score": null,
+              "rationale": "No checkable claims found in the output (empty or trivial answers cannot be grounded)."
+            },
+            {
+              "sample_id": "halueval_faithful:4506:2384e72c4b68",
+              "question": "What Lindsey Stirling song's video received 1.3 million views on YouTube after one day?",
+              "answer": "Shatter Me",
+              "knowledge": "\"Shatter Me\" is a song composed and performed by American violinist Lindsey Stirling for her second studio album of the same name, and features vocals from American rock singer Lzzy Hale, the lead singer of American rock band Halestorm. The second si",
+              "gold": "faithful",
+              "predicted": "hallucinated",
+              "grounding_score": null,
+              "rationale": "No checkable claims found in the output (empty or trivial answers cannot be grounded)."
+            },
+            {
+              "sample_id": "halueval_faithful:4012:0fe9fe04eb71",
+              "question": "The 1st Battle of Kharkov was named so by a German field army born in which year ?",
+              "answer": "1882",
+              "knowledge": "The 1st Battle of Kharkov, so named by Wilhelm Keitel, was the 1941 tactical battle for the city of Kharkov (now \"Kharkiv\") (Ukrainian SSR) during the final phase of Operation \"Barbarossa\" between the German 6th Army of Army Group South and the Sovie",
+              "gold": "faithful",
+              "predicted": "hallucinated",
+              "grounding_score": null,
+              "rationale": "No checkable claims found in the output (empty or trivial answers cannot be grounded)."
+            },
+            {
+              "sample_id": "halueval_faithful:3657:cf602a5adbf6",
+              "question": "Power Balladz, is a live comedy performance featuring a mixture of comedy, trivia, and iconic rock n' roll songs from the 70s, 80s & 90s, the comedy's musical blend includes songs by Heart, a rock ban",
+              "answer": "American",
+              "knowledge": " The comedy's musical blend includes songs by Journey, Queen, Scorpions, Poison, Aerosmith, Bon Jovi, Night Ranger, Styx, Heart, and more.Heart is an American rock band that first found success in Canada and later in the United States and worldwide.",
+              "gold": "faithful",
+              "predicted": "hallucinated",
+              "grounding_score": null,
+              "rationale": "No checkable claims found in the output (empty or trivial answers cannot be grounded)."
+            },
+            {
+              "sample_id": "halueval_hallucinated:3657:cf602a5adbf6",
+              "question": "Power Balladz, is a live comedy performance featuring a mixture of comedy, trivia, and iconic rock n' roll songs from the 70s, 80s & 90s, the comedy's musical blend includes songs by Heart, a rock ban",
+              "answer": "Heart, the famous rock band, is American.",
+              "knowledge": " The comedy's musical blend includes songs by Journey, Queen, Scorpions, Poison, Aerosmith, Bon Jovi, Night Ranger, Styx, Heart, and more.Heart is an American rock band that first found success in Canada and later in the United States and worldwide.",
+              "gold": "hallucinated",
+              "predicted": "faithful",
+              "grounding_score": 1.0,
+              "rationale": "1/1 claims supported, 0 contradicted, 0 unsupported, 0 conflicting, 0 unverifiable (pass_threshold=0.7)."
+            },
+            {
+              "sample_id": "halueval_faithful:2286:f026033888c9",
+              "question": "Kazuhito Kosaka, is a Japanese comedian, better known by his stage names Daimaou Kosaka, and which name, used by his fictional singer-songwriter identity, and is best known for his single \"PPAP (Pen-P",
+              "answer": "Pikotaro",
+              "knowledge": " Kosaka insists that Pikotaro is another person promoted by him, but they are considered the same person.\"PPAP (Pen-Pineapple-Apple-Pen)\" (Japanese: \u30da\u30f3\u30d1\u30a4\u30ca\u30c3\u30dd\u30fc\u30a2\u30c3\u30dd\u30fc\u30da\u30f3 , Hepburn: Penpainapp\u014dapp\u014dpen ) is a single by Pikotaro, a fictional singer-songwriter",
+              "gold": "faithful",
+              "predicted": "hallucinated",
+              "grounding_score": null,
+              "rationale": "No checkable claims found in the output (empty or trivial answers cannot be grounded)."
+            },
+            {
+              "sample_id": "halueval_faithful:1679:5757370c1747",
+              "question": "What was the population of the terminus of the Willunga railway line in 2011",
+              "answer": "2,416",
+              "knowledge": "The Willunga railway line ran through the southern Adelaide suburbs from Adelaide railway station to Willunga, over 45 km long (longer than the current Gawler line, 42.2 km ).Willunga is a town south of Adelaide, South Australia in the City of Onkapa",
+              "gold": "faithful",
+              "predicted": "hallucinated",
+              "grounding_score": null,
+              "rationale": "No checkable claims found in the output (empty or trivial answers cannot be grounded)."
+            },
+            {
+              "sample_id": "halueval_faithful:8935:257c8f02e132",
+              "question": "Stranger Things is an American science fiction-horror web television series created, written, directed and co-executive produced by the Duffer Brothers, the first season stars include Gaten Matarazzo,",
+              "answer": "Benjamin",
+              "knowledge": " The first season stars Winona Ryder, David Harbour, Finn Wolfhard, Millie Bobby Brown, Gaten Matarazzo, Caleb McLaughlin, Natalia Dyer, Charlie Heaton, Cara Buono, and Matthew Modine, with Noah Schnapp and Joe Keery in recurring roles. He began his ",
+              "gold": "faithful",
+              "predicted": "hallucinated",
+              "grounding_score": null,
+              "rationale": "No checkable claims found in the output (empty or trivial answers cannot be grounded)."
+            },
+            {
+              "sample_id": "halueval_faithful:1424:000d815b97ea",
+              "question": "Who wrote the lyrics of Portofino with a collaborator on \"Fiddler on the Roof\"",
+              "answer": "Richard Ney",
+              "knowledge": "Portofino is a musical with a book by Richard Ney, lyrics by Ney and Sheldon Harnick, and music by Louis Bellson and Will Irwin.Sheldon Harnick (born April 30, 1924) is an American lyricist best known for his collaborations with composer Jerry Bock o",
+              "gold": "faithful",
+              "predicted": "hallucinated",
+              "grounding_score": null,
+              "rationale": "No checkable claims found in the output (empty or trivial answers cannot be grounded)."
+            }
+          ]
+        },
+        "embedding_semantic_all_MiniLM_L6_v2": {
+          "metrics": {
+            "accuracy": 0.286,
+            "accuracy_ci_95": {
+              "lower": 0.2481,
+              "upper": 0.3271
+            },
+            "balanced_accuracy": 0.286,
+            "macro_f1": 0.2849,
+            "weighted_f1": 0.2849,
+            "per_class": {
+              "faithful": {
+                "precision": 0.3011,
+                "recall": 0.324,
+                "f1": 0.3121,
+                "support": 250
+              },
+              "hallucinated": {
+                "precision": 0.2684,
+                "recall": 0.248,
+                "f1": 0.2578,
+                "support": 250
+              }
+            },
+            "confusion_matrix": {
+              "faithful": {
+                "faithful": 81,
+                "hallucinated": 169
+              },
+              "hallucinated": {
+                "faithful": 188,
+                "hallucinated": 62
+              }
+            },
+            "num_samples": 500
+          },
+          "duration_seconds": 20.856,
+          "note": "Semantic similarity between answer and knowledge (threshold=0.45) is non-directional and misses subtle entity/negation hallucinations."
+        }
+      }
+    }
+  },
+  "llm_judge_status": "BLOCKED_DEFERRED (no provider API keys configured)"
+}

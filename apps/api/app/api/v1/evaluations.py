@@ -135,7 +135,10 @@ async def preview_evaluation(
             inp.contexts = inp.contexts or base.contexts
             inp.expected_output = inp.expected_output or base.expected_output
             inp.metadata = {**base.metadata, **inp.metadata}
-    outcomes = registry.run_many(payload.evaluator_types, inp, payload.config)
+    try:
+        outcomes = registry.run_many(payload.evaluator_types, inp, payload.config)
+    except (ValueError, RuntimeError, NotImplementedError, TimeoutError) as exc:
+        raise ValidationError(str(exc)) from exc
     # dedupe claims across evaluators that share grounding (keep first per claim text+type order)
     seen_claims: set[tuple[str, int]] = set()
     previews: list[EvalResultPreview] = []
@@ -197,17 +200,22 @@ async def create_eval_run(
             "Either dataset_version_id or trace_id is required to create an evaluation run"
         )
     svc = EvaluationService(db)
-    run = await svc.create_eval_run(
-        org_id=str(project.org_id),
-        project_id=str(project.id),
-        created_by=str(current_user.id),
-        name=payload.name,
-        dataset_version_id=str(payload.dataset_version_id) if payload.dataset_version_id else None,
-        trace_id=payload.trace_id,
-        evaluator_types=list(payload.evaluator_types),
-        config=payload.config,
-        execution_mode=payload.execution_mode,
-    )
+    try:
+        run = await svc.create_eval_run(
+            org_id=str(project.org_id),
+            project_id=str(project.id),
+            created_by=str(current_user.id),
+            name=payload.name,
+            dataset_version_id=str(payload.dataset_version_id)
+            if payload.dataset_version_id
+            else None,
+            trace_id=payload.trace_id,
+            evaluator_types=list(payload.evaluator_types),
+            config=payload.config,
+            execution_mode=payload.execution_mode,
+        )
+    except (ValueError, RuntimeError, NotImplementedError, TimeoutError) as exc:
+        raise ValidationError(str(exc)) from exc
     AuditService(db).add_event(
         action="evaluation.run_created",
         resource_type="eval_run",

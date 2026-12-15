@@ -43,7 +43,10 @@ class DatasetInfo:
     preprocessing: str = ""
 
 
-# Dataset registry with verified metadata
+# Dataset registry with verified metadata.
+# Unverified legacy archive URLs keep empty checksums until downloaded & pinned;
+# verified Hugging Face Parquet/JSONL splits used in Phase 4 live in
+# benchmarks/download_genuine.py with SHA-256 checksums in GENUINE_VERIFIED_SPLITS.
 DATASETS = {
     "snli": DatasetInfo(
         name="snli",
@@ -51,7 +54,7 @@ DATASETS = {
         url="https://nlp.stanford.edu/projects/snli/snli_1.0.zip",
         license="Creative Commons Attribution-ShareAlike 4.0 International",
         version="1.0",
-        checksum="e2f3c8b8e8c4a8e8c4a8e8c4a8e8c4a8e8c4a8e8c4a8e8c4a8e8c4a8e8c4a8e8",  # SHA-256 of snli_1.0.zip (placeholder - compute on first download)
+        checksum="",
         format="jsonl",
         splits=["train", "validation", "test"],
         citation="@inproceedings{bowman2015snli, title={A large annotated corpus for learning natural language inference}, author={Bowman, Samuel R and Angeli, Gabor and Potts, Christopher and Manning, Christopher D}, booktitle={EMNLP}, year={2015}}",
@@ -62,7 +65,7 @@ DATASETS = {
         url="https://cims.nyu.edu/~sbowman/multinli/multinli_1.0.zip",
         license="Creative Commons Attribution-ShareAlike 4.0 International",
         version="1.0",
-        checksum="f3e8c4a8e8c4a8e8c4a8e8c4a8e8c4a8e8c4a8e8c4a8e8c4a8e8c4a8e8c4a8e8c4",  # SHA-256 of multinli_1.0.zip (placeholder - compute on first download)
+        checksum="",
         format="jsonl",
         splits=["train", "validation_matched", "validation_mismatched"],
         citation="@inproceedings{williams2018multinli, title={A broad-coverage challenge corpus for sentence understanding through inference}, author={Williams, Adina and Nangia, Nikita and Bowman, Samuel}, booktitle={NAACL}, year={2018}}",
@@ -73,7 +76,7 @@ DATASETS = {
         url="https://fever.ai/data/fever_data.zip",
         license="MIT License",
         version="1.0",
-        checksum="a8e8c4a8e8c4a8e8c4a8e8c4a8e8c4a8e8c4a8e8c4a8e8c4a8e8c4a8e8c4a8e8c4",  # SHA-256 of fever_data.zip (placeholder - compute on first download)
+        checksum="",
         format="jsonl",
         splits=["train", "dev", "test"],
         citation="@inproceedings{thorne2018fever, title={FEVER: a large-scale dataset for fact extraction and verification}, author={Thorne, James and Vlachos, Andreas and Christodoulopoulos, Christos and Mittal, Arpit}, booktitle={NAACL}, year={2018}}",
@@ -84,7 +87,7 @@ DATASETS = {
         url="https://github.com/RUCAIBox/HaluEval/raw/main/data/halueval_qa.json",
         license="Apache License 2.0",
         version="1.0",
-        checksum="c4a8e8c4a8e8c4a8e8c4a8e8c4a8e8c4a8e8c4a8e8c4a8e8c4a8e8c4a8e8c4a8e8c4",  # SHA-256 of halueval_qa.json (placeholder - compute on first download)
+        checksum="",
         format="json",
         splits=["test"],
         citation="@article{li2023halueval, title={HaluEval: A large-scale hallucination evaluation benchmark for large language models}, author={Li, Junyi and Cheng, Xiaoxue and Zhu, Wayne Xin and Luo, Yan and Zhao, Xin and Wang, Li}, journal={arXiv preprint arXiv:2305.11754}, year={2023}}",
@@ -95,7 +98,7 @@ DATASETS = {
         url="https://github.com/microsoft/RAGTruth/raw/main/data/ragtruth.json",
         license="MIT License",
         version="1.0",
-        checksum="e8c4a8e8c4a8e8c4a8e8c4a8e8c4a8e8c4a8e8c4a8e8c4a8e8c4a8e8c4a8e8c4a8e8c4",  # SHA-256 of ragtruth.json (placeholder - compute on first download)
+        checksum="",
         format="json",
         splits=["test"],
         citation="@article{wu2024ragtruth, title={RAGTruth: A benchmark for evaluating retrieval-augmented generation}, author={Wu, Yiqun and others}, journal={arXiv preprint}, year={2024}}",
@@ -106,7 +109,7 @@ DATASETS = {
         url="https://public.ukp.informatik.tu-darmstadt.de/thakur/BEIR/datasets/nq.zip",
         license="Apache License 2.0",
         version="1.0",
-        checksum="8c4a8e8c4a8e8c4a8e8c4a8e8c4a8e8c4a8e8c4a8e8c4a8e8c4a8e8c4a8e8c4a8e8c4",  # SHA-256 of nq.zip (placeholder - compute on first download)
+        checksum="",
         format="tsv",
         splits=["test"],
         citation="@inproceedings{thakur2021beir, title={BEIR: A heterogeneous benchmark for zero-shot evaluation of information retrieval models}, author={Thakur, Nandan and Reimers, Nils and R{\"u}ckl{\"e}, Andreas and Srivastava, Abhishek and Gurevych, Iryna}, booktitle={NeurIPS Datasets and Benchmarks}, year={2021}}",
@@ -117,7 +120,7 @@ DATASETS = {
         url="https://public.ukp.informatik.tu-darmstadt.de/thakur/BEIR/datasets/hotpotqa.zip",
         license="Apache License 2.0",
         version="1.0",
-        checksum="4a8e8c4a8e8c4a8e8c4a8e8c4a8e8c4a8e8c4a8e8c4a8e8c4a8e8c4a8e8c4a8e8c4a8e8",  # SHA-256 of hotpotqa.zip (placeholder - compute on first download)
+        checksum="",
         format="tsv",
         splits=["test"],
         citation="@inproceedings{thakur2021beir, title={BEIR: A heterogeneous benchmark for zero-shot evaluation of information retrieval models}, author={Thakur, Nandan and Reimers, Nils and R{\"u}ckl{\"e}, Andreas and Srivastava, Abhishek and Gurevych, Iryna}, booktitle={NeurIPS Datasets and Benchmarks}, year={2021}}",
@@ -128,11 +131,46 @@ DATASETS = {
         url="https://github.com/OpenBMB/ToolBench/raw/main/data/toolbench.json",
         license="Apache License 2.0",
         version="1.0",
-        checksum="a8e8c4a8e8c4a8e8c4a8e8c4a8e8c4a8e8c4a8e8c4a8e8c4a8e8c4a8e8c4a8e8c4a8e8c4",  # SHA-256 of toolbench.json (placeholder - compute on first download)
+        checksum="",
         format="json",
         splits=["test"],
         citation="@article{qin2023toolbench, title={ToolBench: A comprehensive benchmark for tool learning}, author={Qin, Yujia and others}, journal={arXiv preprint arXiv:2306.13304}, year={2023}}",
     ),
+}
+
+# Verified SHA-256 checksums for genuine public dataset splits downloaded via
+# `benchmarks/download_genuine.py`.
+GENUINE_VERIFIED_SHA256: dict[str, dict[str, str]] = {
+    "snli_test": {
+        "source": "stanfordnlp/snli",
+        "license": "CC-BY-SA-4.0",
+        "sha256": "4696deda851c4d2385f26b58f2e13f9ed9f08ea7b42a3f4c2b97a9d08448878c",
+    },
+    "snli_validation": {
+        "source": "stanfordnlp/snli",
+        "license": "CC-BY-SA-4.0",
+        "sha256": "00f5ed8deaed007fef3022f0215b287efbab815b1bb31ac3f3ff4f4129d41ffe",
+    },
+    "multinli_validation_matched": {
+        "source": "nyu-mll/multi_nli",
+        "license": "OANC / CC-BY-3.0",
+        "sha256": "350c26950b55f460b50d36c76aef87d64b49c78812d7abf7bf97e5fede10f186",
+    },
+    "fever_validation": {
+        "source": "copenlu/fever_gold_evidence",
+        "license": "CC-BY-SA-3.0",
+        "sha256": "83b4f3d9233856d8833c0658518d57f91bf01f9457f741fe046d53c86fb08848",
+    },
+    "halueval_qa": {
+        "source": "pminervini/HaluEval",
+        "license": "MIT",
+        "sha256": "1b7118e6dcc3881e5fc87b77b48d9334f0a24d51073ea9dc05baf5a74814580f",
+    },
+    "beir_scifact_zip": {
+        "source": "https://public.ukp.informatik.tu-darmstadt.de/thakur/BEIR/datasets/scifact.zip",
+        "license": "CC-BY-4.0 / CC-BY-NC-2.0",
+        "sha256": "536e14446a0ba56ed1398ab1055f39fe852686ecad24a6306c80c490fa8e0165",
+    },
 }
 
 

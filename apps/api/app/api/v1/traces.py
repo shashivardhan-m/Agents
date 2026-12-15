@@ -137,12 +137,12 @@ async def _enforce_ingest_body_size(request: Request) -> None:
 async def ingest_trace(
     request: Request,
     response: Response,
+    _body_limit: Annotated[None, Depends(_enforce_ingest_body_size)],
     trace_data: TraceCreate,
     db: Annotated[AsyncSession, Depends(get_db)],
     project_id: Annotated[uuid.UUID, Depends(require_api_key_project)],
 ):
     """Ingest a single trace using project API key authentication."""
-    await _enforce_ingest_body_size(request)
     await check_rate_limit(request, response, "trace_ingest")
 
     org_id_raw = getattr(request.state, "org_id", None)
@@ -192,12 +192,12 @@ async def ingest_trace(
 async def ingest_traces_batch(
     http_request: Request,
     response: Response,
+    _body_limit: Annotated[None, Depends(_enforce_ingest_body_size)],
     request: BatchTraceIngestionRequest,
     db: Annotated[AsyncSession, Depends(get_db)],
     project_id: Annotated[uuid.UUID, Depends(require_api_key_project)],
 ):
     """Ingest multiple traces with explicit per-trace outcomes."""
-    await _enforce_ingest_body_size(http_request)
     if len(request.traces) > settings.MAX_BATCH_TRACES:
         raise ValidationError(f"Batch size exceeds maximum of {settings.MAX_BATCH_TRACES} traces")
     await check_rate_limit(http_request, response, "batch_ingest")

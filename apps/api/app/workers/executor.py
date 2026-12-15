@@ -25,6 +25,8 @@ from app.middleware import redact_sensitive_text
 from app.models import (
     AuditLog,
     BackgroundJob,
+    EvalRun,
+    ExperimentRun,
     JobAttempt,
     JobStatus,
     OutboxEvent,
@@ -366,6 +368,27 @@ class JobExecutor:
             if should_dead_letter:
                 job.status = JobStatus.DEAD_LETTERED
                 job.completed_at = now
+                meta = job.job_metadata or {}
+                if meta.get("eval_run_id"):
+                    db.execute(
+                        update(EvalRun)
+                        .where(EvalRun.id == str(meta["eval_run_id"]))
+                        .values(
+                            status="failed",
+                            error_code=error_code[:64],
+                            sanitized_error=sanitized_msg,
+                            completed_at=now,
+                        )
+                    )
+                if meta.get("experiment_run_id"):
+                    db.execute(
+                        update(ExperimentRun)
+                        .where(ExperimentRun.id == str(meta["experiment_run_id"]))
+                        .values(
+                            status="failed",
+                            completed_at=now,
+                        )
+                    )
                 reconcile_project_operational_summary(
                     db, project_id=job.project_id, org_id=job.org_id
                 )

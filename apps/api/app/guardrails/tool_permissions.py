@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import posixpath
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from enum import StrEnum
@@ -25,6 +26,7 @@ class ToolPolicy:
     rate_limit: int | None = None  # calls per minute
     requires_approval_for: list[str] = field(default_factory=list)
     metadata: dict[str, Any] = field(default_factory=dict)
+    reason: str | None = None
 
 
 @dataclass
@@ -85,7 +87,7 @@ class ToolPermissionEngine:
         if policy.permission == ToolPermission.DENY:
             return ToolCallDecision(
                 allowed=False,
-                reason=f"Tool {request.tool_name} is denied by policy",
+                reason=policy.reason or f"Tool {request.tool_name} is denied by policy",
             )
 
         if policy.permission == ToolPermission.REQUIRE_APPROVAL:
@@ -106,35 +108,71 @@ class ToolPermissionEngine:
                     approval_required=True,
                 )
 
-        # Check allowed/denied params
-        modified_params = dict(request.parameters)
-
-        # Remove denied params
+        # Check denied params first: deny call rather than stripping and allowing
         for denied_key, denied_values in policy.denied_params.items():
-            if denied_key in modified_params:
-                param_value = modified_params[denied_key]
-                if isinstance(denied_values, list) and param_value in denied_values:
-                    del modified_params[denied_key]
-                elif param_value == denied_values:
-                    del modified_params[denied_key]
+            if denied_key not in request.parameters:
+                continue
+            param_value = request.parameters[denied_key]
+            denied_list = denied_values if isinstance(denied_values, list) else [denied_values]
+            if self._value_matches_denied(denied_key, param_value, denied_list):
+                return ToolCallDecision(
+                    allowed=False,
+                    reason=(
+                        f"Parameter '{denied_key}' denied by policy for tool {request.tool_name}"
+                    ),
+                )
 
-        # Validate allowed params (if specified, only allow those)
+        # Validate allowed params (if specified, every key/value must satisfy allowlist)
         if policy.allowed_params:
-            filtered_params = {}
-            for key, value in modified_params.items():
-                if key in policy.allowed_params:
-                    allowed_values = policy.allowed_params[key]
-                    if isinstance(allowed_values, list) and value in allowed_values:
-                        filtered_params[key] = value
-                    elif value == allowed_values:
-                        filtered_params[key] = value
-            modified_params = filtered_params
+            for key, value in request.parameters.items():
+                if key not in policy.allowed_params:
+                    return ToolCallDecision(
+                        allowed=False,
+                        reason=f"Parameter '{key}' not permitted for tool {request.tool_name}",
+                    )
+                allowed_vals = policy.allowed_params[key]
+                allowed_list = allowed_vals if isinstance(allowed_vals, list) else [allowed_vals]
+                if value not in allowed_list:
+                    return ToolCallDecision(
+                        allowed=False,
+                        reason=(
+                            f"Value for parameter '{key}' not permitted "
+                            f"for tool {request.tool_name}"
+                        ),
+                    )
 
         return ToolCallDecision(
             allowed=True,
             reason="Permission granted",
-            modified_params=modified_params if modified_params != request.parameters else None,
         )
+
+    @staticmethod
+    def _value_matches_denied(key: str, value: Any, denied_rules: list[Any]) -> bool:
+        if value in denied_rules:
+            return True
+        if not isinstance(value, str):
+            return False
+        raw = value.strip()
+        raw_lower = raw.lower()
+        norm_path = posixpath.normpath(raw.replace("\\", "/")) if key == "path" else raw
+        for rule in denied_rules:
+            if not isinstance(rule, str):
+                continue
+            r_str = rule.strip()
+            r_lower = r_str.lower()
+            if raw == r_str or raw_lower == r_lower or norm_path == r_str:
+                return True
+            if r_str.endswith(("/", ".")) and (
+                raw_lower.startswith(r_lower) or norm_path.startswith(r_str)
+            ):
+                return True
+            if (r_lower.startswith("http://") or r_lower.startswith("https://")) and (
+                raw_lower.startswith(r_lower)
+            ):
+                return True
+            if key == "path" and norm_path.startswith(r_str.rstrip("/") + "/"):
+                return True
+        return False
 
 
 class GuardrailRuntime:

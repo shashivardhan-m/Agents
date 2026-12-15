@@ -113,6 +113,173 @@ const ALLOWLIST_RULES: readonly ProxyPolicyRule[] = [
     pattern: new RegExp(`^v1/projects/${UUID_RE}/operations/status$`, 'i'),
     methods: ['GET'],
   },
+  // Phase 2: Evaluations
+  {
+    name: 'project-evaluations-evaluators',
+    pattern: new RegExp(`^v1/projects/${UUID_RE}/evaluations/evaluators$`, 'i'),
+    methods: ['GET'],
+  },
+  {
+    name: 'project-evaluations-preview',
+    pattern: new RegExp(`^v1/projects/${UUID_RE}/evaluations/preview$`, 'i'),
+    methods: ['POST'],
+  },
+  {
+    name: 'project-evaluations-runs',
+    pattern: new RegExp(`^v1/projects/${UUID_RE}/evaluations/runs$`, 'i'),
+    methods: ['GET', 'POST'],
+  },
+  {
+    name: 'project-evaluations-run-detail',
+    pattern: new RegExp(`^v1/projects/${UUID_RE}/evaluations/runs/${UUID_RE}$`, 'i'),
+    methods: ['GET'],
+  },
+  // Phase 2: Datasets
+  {
+    name: 'project-datasets',
+    pattern: new RegExp(`^v1/projects/${UUID_RE}/datasets$`, 'i'),
+    methods: ['GET', 'POST'],
+  },
+  {
+    name: 'project-dataset-detail',
+    pattern: new RegExp(`^v1/projects/${UUID_RE}/datasets/${UUID_RE}$`, 'i'),
+    methods: ['GET', 'DELETE'],
+  },
+  {
+    name: 'project-dataset-versions',
+    pattern: new RegExp(`^v1/projects/${UUID_RE}/datasets/${UUID_RE}/versions$`, 'i'),
+    methods: ['GET', 'POST'],
+  },
+  {
+    name: 'project-dataset-version-detail',
+    pattern: new RegExp(
+      `^v1/projects/${UUID_RE}/datasets/${UUID_RE}/versions/${UUID_RE}$`,
+      'i',
+    ),
+    methods: ['GET'],
+  },
+  // Phase 2: Experiments & Regressions
+  {
+    name: 'project-experiments',
+    pattern: new RegExp(`^v1/projects/${UUID_RE}/experiments$`, 'i'),
+    methods: ['GET', 'POST'],
+  },
+  {
+    name: 'project-experiment-runs',
+    pattern: new RegExp(`^v1/projects/${UUID_RE}/experiments/${UUID_RE}/runs$`, 'i'),
+    methods: ['GET', 'POST'],
+  },
+  {
+    name: 'project-experiment-run-detail',
+    pattern: new RegExp(
+      `^v1/projects/${UUID_RE}/experiments/${UUID_RE}/runs/${UUID_RE}$`,
+      'i',
+    ),
+    methods: ['GET'],
+  },
+  {
+    name: 'project-experiment-run-cancel',
+    pattern: new RegExp(
+      `^v1/projects/${UUID_RE}/experiments/${UUID_RE}/runs/${UUID_RE}/cancel$`,
+      'i',
+    ),
+    methods: ['POST'],
+  },
+  {
+    name: 'project-experiments-regressions',
+    pattern: new RegExp(`^v1/projects/${UUID_RE}/experiments/regressions$`, 'i'),
+    methods: ['GET'],
+  },
+  {
+    name: 'project-experiments-regressions-compare',
+    pattern: new RegExp(`^v1/projects/${UUID_RE}/experiments/regressions/compare$`, 'i'),
+    methods: ['POST'],
+  },
+  // Phase 2: Prompts
+  {
+    name: 'project-prompts',
+    pattern: new RegExp(`^v1/projects/${UUID_RE}/prompts$`, 'i'),
+    methods: ['GET', 'POST'],
+  },
+  {
+    name: 'project-prompt-versions',
+    pattern: new RegExp(`^v1/projects/${UUID_RE}/prompts/${UUID_RE}/versions$`, 'i'),
+    methods: ['GET', 'POST'],
+  },
+  {
+    name: 'project-prompt-version-activate',
+    pattern: new RegExp(
+      `^v1/projects/${UUID_RE}/prompts/${UUID_RE}/versions/${UUID_RE}/activate$`,
+      'i',
+    ),
+    methods: ['POST'],
+  },
+  {
+    name: 'project-prompt-version-render',
+    pattern: new RegExp(
+      `^v1/projects/${UUID_RE}/prompts/${UUID_RE}/versions/${UUID_RE}/render$`,
+      'i',
+    ),
+    methods: ['POST'],
+  },
+  // Phase 2: Guardrails
+  {
+    name: 'project-guardrails-rules',
+    pattern: new RegExp(`^v1/projects/${UUID_RE}/guardrails/rules$`, 'i'),
+    methods: ['GET', 'POST'],
+  },
+  {
+    name: 'project-guardrails-rule-detail',
+    pattern: new RegExp(`^v1/projects/${UUID_RE}/guardrails/rules/${UUID_RE}$`, 'i'),
+    methods: ['PATCH', 'DELETE'],
+  },
+  {
+    name: 'project-guardrails-scan',
+    pattern: new RegExp(`^v1/projects/${UUID_RE}/guardrails/scan$`, 'i'),
+    methods: ['POST'],
+  },
+  {
+    name: 'project-guardrails-decisions',
+    pattern: new RegExp(`^v1/projects/${UUID_RE}/guardrails/decisions$`, 'i'),
+    methods: ['GET'],
+  },
+  // Phase 2: Alerts
+  {
+    name: 'project-alerts-rules',
+    pattern: new RegExp(`^v1/projects/${UUID_RE}/alerts/rules$`, 'i'),
+    methods: ['GET', 'POST'],
+  },
+  {
+    name: 'project-alerts-rule-detail',
+    pattern: new RegExp(`^v1/projects/${UUID_RE}/alerts/rules/${UUID_RE}$`, 'i'),
+    methods: ['PATCH', 'DELETE'],
+  },
+  {
+    name: 'project-alerts-evaluate',
+    pattern: new RegExp(`^v1/projects/${UUID_RE}/alerts/evaluate$`, 'i'),
+    methods: ['POST'],
+  },
+  {
+    name: 'project-alerts-incidents',
+    pattern: new RegExp(`^v1/projects/${UUID_RE}/alerts/incidents$`, 'i'),
+    methods: ['GET'],
+  },
+  {
+    name: 'project-alerts-incident-acknowledge',
+    pattern: new RegExp(
+      `^v1/projects/${UUID_RE}/alerts/incidents/${UUID_RE}/acknowledge$`,
+      'i',
+    ),
+    methods: ['POST'],
+  },
+  {
+    name: 'project-alerts-incident-resolve',
+    pattern: new RegExp(
+      `^v1/projects/${UUID_RE}/alerts/incidents/${UUID_RE}/resolve$`,
+      'i',
+    ),
+    methods: ['POST'],
+  },
 ];
 
 export type ProxyValidationResult =

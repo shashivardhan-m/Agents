@@ -1,0 +1,56 @@
+{
+  "hermes_single_turn": {
+    "count": 200,
+    "positive_selection_pass_rate": 1.0,
+    "positive_arguments_pass_rate": 1.0,
+    "negative_selection_false_pass_rate": 0.0,
+    "negative_arguments_false_pass_rate": 0.0
+  },
+  "diagnostic_scenarios": {
+    "tool_sequence_pass": {
+      "score": 1.0,
+      "passed": true
+    },
+    "tool_sequence_fail": {
+      "score": 0.5,
+      "passed": false
+    },
+    "tool_execution_error_detected": {
+      "score": 0.5,
+      "passed": false
+    },
+    "loop_detected": {
+      "score": 0.6,
+      "passed": false
+    },
+    "budget_violation_detected": {
+      "score": 0.0,
+      "passed": false
+    },
+    "structured_output_valid": {
+      "score": 1.0,
+      "passed": true
+    },
+    "structured_output_invalid": {
+      "score": 0.0,
+      "passed": false
+    },
+    "multi_step_task": {
+      "score": 1.0,
+      "passed": true
+    },
+    "task_completion": {
+      "score": 1.0,
+      "passed": true
+    },
+    "unauthorized_shell_denied": {
+      "allowed": false,
+      "reason": "Shell command execution not allowed"
+    },
+    "approval_required_http": {
+      "allowed": false,
+      "approval_required": true,
+      "reason": "Tool http_request requires approval for params: ['url', 'method', 'headers', 'body']"
+    }
+  }
+}

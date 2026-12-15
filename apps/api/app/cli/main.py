@@ -21,7 +21,8 @@ console = Console()
 @click.group()
 @click.option("--config", "-c", type=click.Path(exists=True), help="Path to CLI config file")
 @click.option("--api-url", envvar="ARP_API_URL", help="API base URL")
-@click.option("--api-key", envvar="ARP_API_KEY", help="API key for authentication")
+@click.option("--api-key", envvar="ARP_API_KEY", help="API key or Bearer token")
+@click.option("--token", envvar="ARP_ACCESS_TOKEN", help="JWT access token")
 @click.option("--org-id", envvar="ARP_ORG_ID", help="Organization ID")
 @click.option("--project-id", envvar="ARP_PROJECT_ID", help="Project ID")
 @click.option("--output", "-o", type=click.Choice(["json", "yaml", "table"]), default="table")
@@ -32,6 +33,7 @@ def main(
     config: str | None,
     api_url: str | None,
     api_key: str | None,
+    token: str | None,
     org_id: str | None,
     project_id: str | None,
     output: str,
@@ -50,6 +52,8 @@ def main(
         cli_config.api_url = api_url
     if api_key:
         cli_config.api_key = api_key
+    if token:
+        cli_config.access_token = token
     if org_id:
         cli_config.org_id = org_id
     if project_id:

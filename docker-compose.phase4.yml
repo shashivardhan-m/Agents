@@ -1,0 +1,237 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: arp_p4_postgres
+    environment:
+      POSTGRES_USER: ${P4_POSTGRES_USER:-arp_user}
+      POSTGRES_PASSWORD: ${P4_POSTGRES_PASSWORD:-arp_p4_secret_pass_123}
+      POSTGRES_DB: ${P4_POSTGRES_DB:-arp_db_p4}
+    ports:
+      - "127.0.0.1:25432:5432"
+    volumes:
+      - p4_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: arp_p4_redis
+    command: redis-server --appendonly yes
+    ports:
+      - "127.0.0.1:26379:6379"
+    volumes:
+      - p4_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  migrate:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/api/Dockerfile
+    container_name: arp_p4_migrate
+    environment:
+      APP_ENV: staging
+      DATABASE_URL: postgresql+asyncpg://${P4_POSTGRES_USER:-arp_user}:${P4_POSTGRES_PASSWORD:-arp_p4_secret_pass_123}@postgres:5432/${P4_POSTGRES_DB:-arp_db_p4}
+      POSTGRES_USER: ${P4_POSTGRES_USER:-arp_user}
+      POSTGRES_PASSWORD: ${P4_POSTGRES_PASSWORD:-arp_p4_secret_pass_123}
+      POSTGRES_DB: ${P4_POSTGRES_DB:-arp_db_p4}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      SECRET_KEY: ${P4_SECRET_KEY:-phase4-isolated-staging-secret-key-min-32-chars}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: ["python", "-m", "app.core.migrate"]
+
+  api:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/api/Dockerfile
+    container_name: arp_p4_api
+    environment:
+      APP_ENV: staging
+      DEBUG: "false"
+      REQUIRE_SCHEMA_HEAD_ON_STARTUP: "true"
+      COOKIE_SECURE: "false"
+      ALLOW_PRIVATE_WEBHOOKS: "true"
+      ALLOWED_ORIGINS: http://127.0.0.1:23000,http://localhost:23000
+      DATABASE_URL: postgresql+asyncpg://${P4_POSTGRES_USER:-arp_user}:${P4_POSTGRES_PASSWORD:-arp_p4_secret_pass_123}@postgres:5432/${P4_POSTGRES_DB:-arp_db_p4}
+      POSTGRES_USER: ${P4_POSTGRES_USER:-arp_user}
+      POSTGRES_PASSWORD: ${P4_POSTGRES_PASSWORD:-arp_p4_secret_pass_123}
+      POSTGRES_DB: ${P4_POSTGRES_DB:-arp_db_p4}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      SECRET_KEY: ${P4_SECRET_KEY:-phase4-isolated-staging-secret-key-min-32-chars}
+    ports:
+      - "127.0.0.1:28000:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready')\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+    command: >
+      sh -c "cd /app && uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1 --no-proxy-headers"
+
+  dispatcher:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/worker/Dockerfile
+      args:
+        INSTALL_NEURAL: "false"
+    container_name: arp_p4_dispatcher
+    environment:
+      APP_ENV: staging
+      DATABASE_URL: postgresql+asyncpg://${P4_POSTGRES_USER:-arp_user}:${P4_POSTGRES_PASSWORD:-arp_p4_secret_pass_123}@postgres:5432/${P4_POSTGRES_DB:-arp_db_p4}
+      POSTGRES_USER: ${P4_POSTGRES_USER:-arp_user}
+      POSTGRES_PASSWORD: ${P4_POSTGRES_PASSWORD:-arp_p4_secret_pass_123}
+      POSTGRES_DB: ${P4_POSTGRES_DB:-arp_db_p4}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      SECRET_KEY: ${P4_SECRET_KEY:-phase4-isolated-staging-secret-key-min-32-chars}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "from app.core.redis_client import get_sync_redis; assert get_sync_redis().get('arp:dispatcher:heartbeat') is not None"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    command: ["python", "-m", "app.workers.dispatcher"]
+
+  worker:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/worker/Dockerfile
+      args:
+        INSTALL_NEURAL: "true"
+    container_name: arp_p4_worker
+    environment:
+      APP_ENV: staging
+      ALLOW_PRIVATE_WEBHOOKS: "true"
+      HF_HOME: /home/arp/.cache/huggingface
+      DATABASE_URL: postgresql+asyncpg://${P4_POSTGRES_USER:-arp_user}:${P4_POSTGRES_PASSWORD:-arp_p4_secret_pass_123}@postgres:5432/${P4_POSTGRES_DB:-arp_db_p4}
+      POSTGRES_USER: ${P4_POSTGRES_USER:-arp_user}
+      POSTGRES_PASSWORD: ${P4_POSTGRES_PASSWORD:-arp_p4_secret_pass_123}
+      POSTGRES_DB: ${P4_POSTGRES_DB:-arp_db_p4}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      SECRET_KEY: ${P4_SECRET_KEY:-phase4-isolated-staging-secret-key-min-32-chars}
+    volumes:
+      - ${HOME}/.cache/huggingface:/home/arp/.cache/huggingface
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "from app.core.redis_client import get_sync_redis; assert get_sync_redis().ping()"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    command: >
+      sh -c "cd /app && python -c 'from app.core.migrate import wait_for_schema_head; wait_for_schema_head()' && celery -A app.core.celery_app worker --loglevel=info --concurrency=2 --max-tasks-per-child=500"
+
+  beat:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/worker/Dockerfile
+      args:
+        INSTALL_NEURAL: "false"
+    container_name: arp_p4_beat
+    environment:
+      APP_ENV: staging
+      ALLOW_PRIVATE_WEBHOOKS: "true"
+      DATABASE_URL: postgresql+asyncpg://${P4_POSTGRES_USER:-arp_user}:${P4_POSTGRES_PASSWORD:-arp_p4_secret_pass_123}@postgres:5432/${P4_POSTGRES_DB:-arp_db_p4}
+      POSTGRES_USER: ${P4_POSTGRES_USER:-arp_user}
+      POSTGRES_PASSWORD: ${P4_POSTGRES_PASSWORD:-arp_p4_secret_pass_123}
+      POSTGRES_DB: ${P4_POSTGRES_DB:-arp_db_p4}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      SECRET_KEY: ${P4_SECRET_KEY:-phase4-isolated-staging-secret-key-min-32-chars}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    command: >
+      sh -c "cd /app && python -c 'from app.core.migrate import wait_for_schema_head; wait_for_schema_head()' && celery -A app.core.celery_app beat --loglevel=info --schedule=/tmp/celerybeat-schedule"
+
+  web:
+    build:
+      context: ./apps/web
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: http://127.0.0.1:28000/api/v1
+    container_name: arp_p4_web
+    environment:
+      INTERNAL_API_URL: http://api:8000
+      NEXT_PUBLIC_API_URL: http://127.0.0.1:28000/api/v1
+      COOKIE_SECURE: "false"
+      TRUST_PROXY: "false"
+    ports:
+      - "127.0.0.1:23000:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 8
+      start_period: 15s
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    container_name: arp_p4_prometheus
+    volumes:
+      - ./infrastructure/monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - p4_prometheus_data:/prometheus
+    ports:
+      - "127.0.0.1:29090:9090"
+    depends_on:
+      api:
+        condition: service_healthy
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    container_name: arp_p4_grafana
+    environment:
+      GF_SECURITY_ADMIN_USER: arp_ops
+      GF_SECURITY_ADMIN_PASSWORD: p4-grafana-password
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./infrastructure/monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infrastructure/monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - p4_grafana_data:/var/lib/grafana
+    ports:
+      - "127.0.0.1:23001:3000"
+    depends_on:
+      - prometheus
+
+volumes:
+  p4_postgres_data:
+  p4_redis_data:
+  p4_prometheus_data:
+  p4_grafana_data:
