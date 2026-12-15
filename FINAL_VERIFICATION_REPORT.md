@@ -17,8 +17,8 @@
 | Frontend Lint & Typecheck | `cd apps/web && npm run lint && npm run typecheck` | Exit `0` — 0 errors | < 5s |
 | Frontend Unit Tests | `cd apps/web && npm test` (Vitest `4.1.12`) | Exit `0` — **`7 files, 25 passed`** | `2.01s` |
 | Frontend Production Build | `cd apps/web && NEXT_PUBLIC_API_URL=http://127.0.0.1:8000/api/v1 npm run build` | Exit `0` — Next.js `16.5.1` (`11/11` static pages) | < 3s |
-| Terraform Validation | `terraform fmt && init -backend=false && validate` (`hashicorp/terraform:1.10`) | Exit `0` — `Success! The configuration is valid.` (`0` warnings/errors) | — |
-| Staging Workflow YAML Check | `yaml.safe_load(open('.github/workflows/deploy-staging.yml'))` | Exit `0` — `precheck`, `build-scan-publish`, `deploy-staging` | < 1s |
+| Terraform Validation & Trivy IaC Scan | `terraform fmt && init -backend=false && validate` + `trivy config --severity CRITICAL,HIGH,MEDIUM infrastructure/terraform` | Exit `0` — `Success! The configuration is valid.` + **`0` IaC misconfigurations** (`KMS`, VPC Flow Logs, OIDC trust, AWS Budgets, restricted egress) | — |
+| Staging Workflow YAML & Input Hardening Check | `yaml.safe_load(open('.github/workflows/deploy-staging.yml'))` | Exit `0` — `precheck`, `build-scan-publish`, `deploy-staging` (`env:`-isolated inputs + `@sha256` digests) | < 1s |
 | Production Compose Validation | `docker compose -f docker-compose.production.yml --env-file .env.production.example config --quiet` | Exit `0` — valid production service topology | < 1s |
 | Local Production Stack + Caddy TLS + Split Workers + Encrypted DR | `python3 scripts/phase6_local_prod_verify.py` (`docker-compose.production.yml`) | Exit `0` — HTTPS TLS headers, private DB/Redis, registration invite gate, demo provider block, split `worker-neural` DeBERTa eval, Prometheus `8` rules + Grafana, AES-256 encrypted backup & 19-table restore (`4.59s` RTO) | `1m6s` |
 | Image & Dependency Vulnerability Scans | Trivy (`api`, `worker-ops`, `worker-neural`, `web`, `bookworm` comparison), `pip-audit`, `npm audit --omit=dev` | Exit `0` — `0` fixed HIGH/CRITICAL CVEs (`47` unfixed Debian 13 OS advisories audited in [`SECURITY_HARDENING_REPORT.md`](SECURITY_HARDENING_REPORT.md); `0` web CVEs; `0` pip CVEs across `70` API / `101` worker pkgs; `0` npm prod vulns) | — |
@@ -33,8 +33,9 @@
   2. Added the single historical commit-line fingerprint from commit `769c53b` to `.gitleaksignore` without weakening scanning or excluding `.env*` paths globally.
   3. Verified Gitleaks reports `0` leaks over both `882e371..HEAD` and `9f49455..HEAD`.
 
-## Phase 6 Documentation Deliverables
+## Phase 6 / 6B Documentation Deliverables
 
+- [PHASE_6B_VALIDATION.md](PHASE_6B_VALIDATION.md)
 - [PHASE_6_DEPLOYMENT_PLAN.md](PHASE_6_DEPLOYMENT_PLAN.md)
 - [PRODUCTION_DEPLOYMENT.md](PRODUCTION_DEPLOYMENT.md)
 - [AWS_INFRASTRUCTURE.md](AWS_INFRASTRUCTURE.md)

@@ -1,25 +1,24 @@
 # AWS Infrastructure Architecture (`infrastructure/terraform/`)
 
-**Target Architecture**: Single-region AWS EC2 deployment (`us-east-1`), avoiding unnecessary Kubernetes/EKS, ECS clusters, or managed RDS/ElastiCache overhead for the initial public demonstration & staging phase.
-**Provisioning Status**: `VERIFIED_STATIC` (`terraform fmt`, `init -backend=false`, `validate` passed with `0` warnings/errors). `terraform apply` has **NOT** been executed pending explicit user cost approval.
+**Target Architecture**: Single-region AWS EC2 deployment (`us-east-1` recommended, or `ap-south-1` Mumbai), avoiding unnecessary Kubernetes/EKS, ECS clusters, or managed RDS/ElastiCache overhead for the initial public demonstration & staging phase.
+**Provisioning Status**: `VERIFIED_STATIC` (`terraform fmt`, `init -backend=false`, `validate` passed with `0` warnings/errors, and `trivy config` passed with **`0` misconfigurations**). `terraform apply` has **NOT** been executed pending explicit user cost approval.
 
 ---
 
 ## 1. Resource Topology
 
-Defined in [`infrastructure/terraform/main.tf`](infrastructure/terraform/main.tf) and [`infrastructure/terraform/variables.tf`](infrastructure/terraform/variables.tf):
+Defined in [`infrastructure/terraform/main.tf`](infrastructure/terraform/main.tf), [`variables.tf`](infrastructure/terraform/variables.tf), [`outputs.tf`](infrastructure/terraform/outputs.tf), and [`backend.tf.example`](infrastructure/terraform/backend.tf.example):
 
-1. **Networking**:
-   - Single VPC (`10.42.0.0/16`) + public subnet (`10.42.1.0/24`) + Internet Gateway + Elastic IPv4.
-   - Strict edge Security Group (`arp-<env>-host-sg`): allows ONLY HTTP (`80` for ACME/HTTPS redirect) and HTTPS (`443`) from configurable `allowed_https_cidrs` (`[]` default until explicit operator allowlist or public go-live approval), plus optional `allowed_ssh_cidrs` (`[]` default; SSH disabled in favor of AWS Systems Manager). PostgreSQL (`5432`), Redis (`6379`), FastAPI (`8000`), Prometheus (`9090`), and Grafana (`3001`) remain completely blocked from public ingress.
+1. **Networking & Flow Visibility**:
+   - Single VPC (`10.42.0.0/16`) + public subnet (`10.42.1.0/24`) + Internet Gateway + Elastic IPv4 + VPC Flow Logs (`aws_flow_log.vpc` -> `/arp/<env>/vpc-flow-logs`, 7d retention).
+   - Strict edge Security Group (`arp-<env>-host-sg`): allows ONLY HTTP (`80`) and HTTPS (`443`) from configurable `allowed_https_cidrs` (`[]` default until explicit operator allowlist or public go-live approval), plus optional `allowed_ssh_cidrs` (`[]` default; SSH disabled in favor of AWS SSM). Egress is restricted to TCP `443`, `80`, and DNS `53` only. PostgreSQL (`5432`), Redis (`6379`), FastAPI (`8000`), Prometheus (`9090`), and Grafana (`3001`) remain private inside Docker `arp_internal`.
 2. **Compute & Storage**:
-   - Ubuntu 24.04 LTS AMI (`ami` resolved dynamically from Canonical `099720109477`), IMDSv2 enforced (`http_tokens = "required"`).
-   - Encrypted `gp3` root EBS (`80 GB`: OS, Docker images, HuggingFace model cache).
-   - Encrypted `gp3` secondary EBS volume (`50 GB` mounted at `/var/lib/arp-data` for PostgreSQL, Redis AOF, Prometheus TSDB, Grafana, and staging backup staging dir).
-3. **IAM, Secrets & Backups**:
-   - Instance profile with `AmazonSSMManagedInstanceCore` (zero static SSH keys needed) and least-privilege inline policy scoped strictly to `/arp/<env>/*` SSM parameters, `arp/<env>/*` Secrets Manager entries, the encrypted S3 backup bucket (`AES256`, versioning enabled, public access blocked, `35d` lifecycle expiration), and `/arp/<env>/docker` CloudWatch Log Group (`30d` retention).
-   - CloudWatch alarm (`arp-<env>-status-check-failed`) triggers after 2 failed 1-minute EC2 status checks.
-   - Optional Route 53 A record (`enable_route53_dns = false` by default).
+   - Ubuntu 24.04 LTS AMI (`099720109477`), `ebs_optimized = true`, detailed CloudWatch monitoring (`monitoring = true`), IMDSv2 enforced (`http_tokens = "required"`).
+   - Encrypted `gp3` root EBS (`80 GB`) + encrypted `gp3` secondary EBS (`50 GB` at `/var/lib/arp-data`).
+3. **IAM, OIDC, KMS Backups & Cost Alerts**:
+   - EC2 IAM profile with `AmazonSSMManagedInstanceCore` and least-privilege access to `/arp/<env>/*` SSM/Secrets, the backup S3 bucket + customer-managed rotating KMS key (`aws_kms_key.backups`, `AWS-0132` resolved), TLS-only bucket policy denying `aws:SecureTransport=false`, and CloudWatch log streams.
+   - Optional scoped GitHub Actions OIDC IAM role (`enable_github_oidc_role`) restricted strictly to `repo:shashivardhan-m/Agents:environment:staging`.
+   - AWS CloudWatch `StatusCheckFailed` alarm and optional `aws_budgets_budget.monthly` notification rule (alerts only — does not auto-stop resources).
 
 ---
 

@@ -98,3 +98,39 @@ variable "domain_name" {
   description = "Fully-qualified domain name for Caddy automatic HTTPS and Route 53 record."
   default     = ""
 }
+
+variable "budget_alert_email" {
+  type        = string
+  description = "Email address for AWS Budgets cost threshold notifications. NOTE: AWS Budgets notify only and do NOT automatically stop resources."
+  default     = ""
+}
+
+variable "monthly_budget_usd" {
+  type        = string
+  description = "Monthly AWS Budget alert limit in USD."
+  default     = "160"
+}
+
+variable "enable_github_oidc_role" {
+  type        = bool
+  description = "Create a tightly scoped GitHub Actions OIDC IAM deploy role bound to github_repo + github_environment."
+  default     = false
+}
+
+variable "existing_github_oidc_provider_arn" {
+  type        = string
+  description = "Existing GitHub OIDC IAM provider ARN if already registered in the AWS account; leave blank to create one when enable_github_oidc_role is true."
+  default     = ""
+}
+
+variable "github_repo" {
+  type        = string
+  description = "GitHub owner/repository permitted to assume the OIDC deploy role."
+  default     = "shashivardhan-m/Agents"
+}
+
+variable "github_environment" {
+  type        = string
+  description = "GitHub Deployment Environment name permitted to assume the OIDC deploy role."
+  default     = "staging"
+}

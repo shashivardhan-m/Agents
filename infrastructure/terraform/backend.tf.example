@@ -1,0 +1,12 @@
+# Optional Remote Terraform State Backend Template (recommended before live apply).
+# Copy to backend.tf and substitute an encrypted private S3 state bucket created for ops state.
+#
+# terraform {
+#   backend "s3" {
+#     bucket       = "arp-terraform-state-<account-id>-us-east-1"
+#     key          = "arp/staging/terraform.tfstate"
+#     region       = "us-east-1"
+#     encrypt      = true
+#     use_lockfile = true
+#   }
+# }

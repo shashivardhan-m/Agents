@@ -71,8 +71,9 @@ else
 fi
 
 if [ -n "${BACKUP_S3_BUCKET:-}" ]; then
-  aws s3 cp "$ENC_FILE" "s3://${BACKUP_S3_BUCKET}/postgres/$(basename "$ENC_FILE")" --sse AES256
-  aws s3 cp "$SHA_FILE" "s3://${BACKUP_S3_BUCKET}/postgres/$(basename "$SHA_FILE")" --sse AES256
+  # Bucket enforces SSE-KMS default encryption and TLS-only bucket policy
+  aws s3 cp "$ENC_FILE" "s3://${BACKUP_S3_BUCKET}/postgres/$(basename "$ENC_FILE")"
+  aws s3 cp "$SHA_FILE" "s3://${BACKUP_S3_BUCKET}/postgres/$(basename "$SHA_FILE")"
 fi
 
 # Prune local expired dumps safely

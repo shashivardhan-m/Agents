@@ -22,3 +22,8 @@ output "ec2_iam_role_arn" {
   description = "Least-privilege IAM role ARN attached to the host instance profile."
   value       = aws_iam_role.ec2_host.arn
 }
+
+output "github_deploy_role_arn" {
+  description = "Scoped GitHub Actions OIDC IAM role ARN (when enable_github_oidc_role is true)."
+  value       = length(aws_iam_role.github_deploy) > 0 ? aws_iam_role.github_deploy[0].arn : null
+}

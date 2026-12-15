@@ -11,4 +11,6 @@
 - [x] **6.14** `ALLOW_PUBLIC_REGISTRATION=false` invite gate & `DEMO_RESTRICTED_MODE=true` paid-provider/budget limits verified live
 - [~] **6.15** Independent external developer usability testing guide written (`PENDING` uninvolved human feedback)
 - [x] **6.16–6.17** All 14 Phase 6 documents written with portable relative links (`0` `file:///` links) and 27 acceptance gates tracked
-- [ ] **6.18** Commit changes, obtain approval before pushing / before any `terraform apply` or paid resource creation, verify 7/7 remote CI jobs
+- [x] **6B.1–6B.2** AWS readiness audited (`aws` CLI/creds absent locally), `us-east-1` vs `ap-south-1` & `t3.large` vs `t3.xlarge` 24h/72h/7d/30d costs calculated, AWS Budgets alert + KMS backup key + VPC Flow Logs + scoped OIDC role added, `deploy-staging.yml` workflow input injection remediated, `terraform validate` & `trivy config` (`0` misconfigurations) verified (`PHASE_6B_VALIDATION.md`)
+- [ ] **6B.3–6B.12** Live AWS EC2 staging provisioning (`terraform apply`), external SDK/34-step verification, approved LLM execution, 30-min cloud soak, cloud failure injection, cloud S3 KMS restore, OWASP ZAP baseline, & portfolio capture (**STOPPED AT APPROVAL BOUNDARY**)
+- [ ] **6B.15** Push Phase 6B preparation updates (pending approval) and verify remote CI passes all 7 jobs
