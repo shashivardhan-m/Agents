@@ -19,8 +19,19 @@
 | Frontend Production Build | `cd apps/web && NEXT_PUBLIC_API_URL=http://127.0.0.1:8000/api/v1 npm run build` | Exit `0` — Next.js `16.5.1` (`11/11` static pages) | < 3s |
 | Terraform Validation | `terraform fmt && init -backend=false && validate` (`hashicorp/terraform:1.10`) | Exit `0` — `Success! The configuration is valid.` (`0` warnings/errors) | — |
 | Staging Workflow YAML Check | `yaml.safe_load(open('.github/workflows/deploy-staging.yml'))` | Exit `0` — `precheck`, `build-scan-publish`, `deploy-staging` | < 1s |
+| Production Compose Validation | `docker compose -f docker-compose.production.yml --env-file .env.production.example config --quiet` | Exit `0` — valid production service topology | < 1s |
 | Local Production Stack + Caddy TLS + Split Workers + Encrypted DR | `python3 scripts/phase6_local_prod_verify.py` (`docker-compose.production.yml`) | Exit `0` — HTTPS TLS headers, private DB/Redis, registration invite gate, demo provider block, split `worker-neural` DeBERTa eval, Prometheus `8` rules + Grafana, AES-256 encrypted backup & 19-table restore (`4.59s` RTO) | `1m6s` |
 | Image & Dependency Vulnerability Scans | Trivy (`api`, `worker-ops`, `worker-neural`, `web`, `bookworm` comparison), `pip-audit`, `npm audit --omit=dev` | Exit `0` — `0` fixed HIGH/CRITICAL CVEs (`47` unfixed Debian 13 OS advisories audited in [`SECURITY_HARDENING_REPORT.md`](SECURITY_HARDENING_REPORT.md); `0` web CVEs; `0` pip CVEs across `70` API / `101` worker pkgs; `0` npm prod vulns) | — |
+| Secret Scanning & CI Run `49524488856` Remediation | `gitleaks git --log-opts="882e371..HEAD"` & `9f49455..HEAD` | Exit `0` — `0` leaks found | < 2s |
+
+## Security Scan Finding & Resolution (CI Run `49524488856`)
+
+- **Issue**: Remote CI `Dependency, Secret & Container Security Scans` on commit `9f49455` failed at `Run Gitleaks secret scanner` because historical commit `769c53b` contained a high-entropy `generic-api-key` match on line 15 of `.env.production.example`.
+- **Assessment**: Inspected directly and confirmed to be a static uppercase template placeholder (`0` exposure; never a real cryptographic key or credential).
+- **Resolution**:
+  1. Updated `.env.production.example` with clearly non-secret `changeme-*` placeholders and format/length comments (`openssl rand -hex 32` guidance for `SECRET_KEY`), preserving both `docker compose config --quiet` validation and runtime `validate_production_security()` rejection.
+  2. Added the single historical commit-line fingerprint from commit `769c53b` to `.gitleaksignore` without weakening scanning or excluding `.env*` paths globally.
+  3. Verified Gitleaks reports `0` leaks over both `882e371..HEAD` and `9f49455..HEAD`.
 
 ## Phase 6 Documentation Deliverables
 

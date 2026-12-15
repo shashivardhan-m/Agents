@@ -1,0 +1,3 @@
+# Narrow exception for a single historical dummy template placeholder in commit 769c53b (.env.production.example line 15).
+# Verified not to be a real credential; current files use low-entropy changeme-* placeholders and full secret scanning remains enabled.
+769c53b21ce5d6a2c9c325074403b1308351fd33:.env.production.example:generic-api-key:15
