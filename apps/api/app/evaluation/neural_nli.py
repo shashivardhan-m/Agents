@@ -16,8 +16,6 @@ from concurrent.futures import TimeoutError as FuturesTimeoutError
 from dataclasses import dataclass, field
 from typing import Any
 
-import numpy as np
-
 from app.evaluation.nli import NLIEngine, NLIResult
 from app.evaluation.text import token_overlap
 
@@ -259,9 +257,10 @@ class NeuralNLIEngine:
 
         results = []
         for i, (premise, hypothesis) in enumerate(zip(premises, hypotheses, strict=True)):
-            prob_dict = {NLI_LABEL_MAP[j]: float(probs[i, j]) for j in range(probs.shape[1])}
+            row_probs = [float(probs[i, j]) for j in range(probs.shape[1])]
+            prob_dict = {NLI_LABEL_MAP[j]: row_probs[j] for j in range(len(row_probs))}
             # Determine label from probabilities
-            label_idx = int(np.argmax(probs[i]))
+            label_idx = max(range(len(row_probs)), key=row_probs.__getitem__)
             label = NLI_LABEL_MAP[label_idx]
 
             # Compute overlap for compatibility with lexical features

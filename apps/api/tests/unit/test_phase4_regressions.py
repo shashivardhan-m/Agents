@@ -7,7 +7,6 @@ from contextlib import nullcontext
 from datetime import UTC, datetime
 from unittest.mock import MagicMock, patch
 
-import numpy as np
 import pytest
 
 from app.evaluation.core import EvalInput
@@ -88,9 +87,20 @@ def test_arp_p4_004_semantic_rag_no_fallback_and_scalar_similarity():
         contexts=["Seasons are caused by Earth's tilted axis as it orbits the Sun."],
     )
 
+    class _FakeMatrix:
+        def __init__(self, val: float = 1.0):
+            self._val = val
+            self.T = self
+
+        def __matmul__(self, _other):
+            return self
+
+        def __getitem__(self, _idx):
+            return self._val
+
     class _FakeEncoder:
         def encode(self, texts, normalize_embeddings=True):
-            return np.tile(np.array([[1.0, 0.0]], dtype=np.float32), (len(texts), 1))
+            return _FakeMatrix(1.0)
 
     with patch("app.evaluation.rag._get_embedding_model", return_value=_FakeEncoder()):
         out = evaluate_answer_relevance_semantic(inp)
