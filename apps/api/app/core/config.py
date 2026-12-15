@@ -113,6 +113,17 @@ class Settings(BaseSettings):
     # Metrics protection
     METRICS_TOKEN: str | None = Field(default=None)
 
+    # Production hardening, worker routing, & demo environment restrictions
+    STRICT_PRODUCTION_SECRETS: bool = Field(default=False)
+    SPLIT_WORKER_QUEUES: bool = Field(default=False)
+    JSON_LOGS: bool = Field(default=False)
+    ALLOW_PUBLIC_REGISTRATION: bool = Field(default=True)
+    REGISTRATION_INVITE_CODE: str | None = Field(default=None)
+    ALLOW_LEXICAL_FALLBACK_ON_NEURAL: bool = Field(default=False)
+    DEMO_RESTRICTED_MODE: bool = Field(default=False)
+    DEMO_MAX_EVAL_ITEMS: int = Field(default=50)
+    DEMO_MAX_EXPERIMENT_BUDGET_USD: float = Field(default=1.0)
+
     # LLM Provider (optional demo)
     GROQ_API_KEY: str | None = Field(default=None)
     GROQ_BASE_URL: str = Field(default="https://api.groq.com/v1")
@@ -239,6 +250,25 @@ class Settings(BaseSettings):
 
         if self.REDIS_HOST in {"0.0.0.0"}:
             errors.append("REDIS_HOST cannot bind to public wildcard 0.0.0.0 in production")
+
+        if self.ALLOW_LEXICAL_FALLBACK_ON_NEURAL:
+            errors.append("ALLOW_LEXICAL_FALLBACK_ON_NEURAL must be false in production")
+
+        if self.STRICT_PRODUCTION_SECRETS:
+            redis_pw = self.REDIS_PASSWORD or ""
+            if len(redis_pw) < 12 or redis_pw.lower() in _DEFAULT_DB_PASSWORDS:
+                errors.append("Strong REDIS_PASSWORD (>=12 chars) is required in production")
+            metrics_tok = self.METRICS_TOKEN or ""
+            if len(metrics_tok) < 16 or any(
+                frag in metrics_tok.lower() for frag in _WEAK_SECRET_FRAGMENTS
+            ):
+                errors.append("Strong METRICS_TOKEN (>=16 chars) is required in production")
+            for origin in self.ALLOWED_ORIGINS:
+                parsed_orig = urlparse(origin)
+                if parsed_orig.hostname in {"localhost", "127.0.0.1"}:
+                    errors.append(
+                        f"Localhost origin '{origin}' is forbidden under STRICT_PRODUCTION_SECRETS"
+                    )
 
         # Validate trusted proxy CIDRs eagerly
         try:

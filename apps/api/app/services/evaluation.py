@@ -31,8 +31,12 @@ from app.models import (
 
 
 def _str_contexts(raw: Any) -> list[str]:
+    if raw is None:
+        return []
+    if isinstance(raw, str):
+        return [raw] if raw.strip() else []
     out: list[str] = []
-    for item in raw or []:
+    for item in raw:
         if isinstance(item, dict):
             txt = item.get("text") or item.get("content") or item.get("chunk")
             if txt:
@@ -42,8 +46,27 @@ def _str_contexts(raw: Any) -> list[str]:
     return out
 
 
+def _normalize_context_fields(
+    raw_context_text: Any,
+    raw_contexts: Any,
+) -> tuple[str | None, list[str]]:
+    """Coerce list-valued context attributes into contexts rather than context_text."""
+    contexts_list = _str_contexts(raw_contexts)
+    if isinstance(raw_context_text, (list, tuple)):
+        contexts_list = contexts_list or _str_contexts(raw_context_text)
+        return None, contexts_list
+    if isinstance(raw_context_text, dict):
+        txt = raw_context_text.get("text") or raw_context_text.get("content")
+        return (str(txt) if txt is not None else str(raw_context_text)), contexts_list
+    return (str(raw_context_text) if raw_context_text is not None else None), contexts_list
+
+
 def input_from_dataset_item(item: DatasetItem) -> EvalInput:
     meta = dict(item.item_metadata or {})
+    ctx_text, ctx_list = _normalize_context_fields(
+        item.context_text or meta.get("context"),
+        item.contexts or meta.get("contexts"),
+    )
     return EvalInput(
         input_text=item.input_text or meta.get("input") or meta.get("question"),
         output_text=item.actual_output
@@ -51,8 +74,8 @@ def input_from_dataset_item(item: DatasetItem) -> EvalInput:
         or meta.get("output")
         or meta.get("answer"),
         expected_output=item.expected_output or meta.get("expected_output") or meta.get("expected"),
-        context_text=item.context_text or meta.get("context"),
-        contexts=_str_contexts(item.contexts) or _str_contexts(meta.get("contexts")),
+        context_text=ctx_text,
+        contexts=ctx_list,
         dataset_item_id=str(item.id),
         metadata=meta,
     )
@@ -70,6 +93,10 @@ def input_from_payload(payload: dict[str, Any]) -> EvalInput:
     ):
         if payload.get(key) is not None:
             meta[key] = payload.get(key)
+    ctx_text, ctx_list = _normalize_context_fields(
+        payload.get("context_text") or payload.get("context"),
+        payload.get("contexts"),
+    )
     return EvalInput(
         input_text=payload.get("input_text") or payload.get("input") or payload.get("question"),
         output_text=payload.get("output_text")
@@ -77,8 +104,8 @@ def input_from_payload(payload: dict[str, Any]) -> EvalInput:
         or payload.get("actual_output")
         or payload.get("answer"),
         expected_output=payload.get("expected_output") or payload.get("expected"),
-        context_text=payload.get("context_text") or payload.get("context"),
-        contexts=_str_contexts(payload.get("contexts")),
+        context_text=ctx_text,
+        contexts=ctx_list,
         trace_id=payload.get("trace_id"),
         span_id=payload.get("span_id"),
         metadata=meta,
@@ -114,12 +141,18 @@ def input_from_trace(trace: Trace, spans: list[Span]) -> EvalInput:
         or pooled.get("retrieved_contexts")
         or pooled.get("retrieval_contexts")
     )
+    raw_in = _pick(pooled, ("input", "prompt", "question", "input_text"))
+    raw_exp = _pick(pooled, ("expected_output", "expected", "reference"))
+    ctx_text, ctx_list = _normalize_context_fields(
+        _pick(pooled, ("context", "context_text", "evidence")),
+        contexts_raw,
+    )
     return EvalInput(
-        input_text=_pick(pooled, ("input", "prompt", "question", "input_text")),
+        input_text=str(raw_in) if raw_in is not None else None,
         output_text=str(output) if output is not None else None,
-        expected_output=_pick(pooled, ("expected_output", "expected", "reference")),
-        context_text=_pick(pooled, ("context", "context_text", "evidence")),
-        contexts=_str_contexts(contexts_raw),
+        expected_output=str(raw_exp) if raw_exp is not None else None,
+        context_text=ctx_text,
+        contexts=ctx_list,
         trace_id=trace.trace_id,
         metadata={
             k: pooled[k]

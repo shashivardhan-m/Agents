@@ -29,7 +29,11 @@ logging.basicConfig(level=logging.INFO)
 structlog.configure(
     processors=[
         structlog.processors.TimeStamper(fmt="iso"),
-        structlog.dev.ConsoleRenderer(),
+        (
+            structlog.processors.JSONRenderer()
+            if (settings.JSON_LOGS or settings.is_production)
+            else structlog.dev.ConsoleRenderer()
+        ),
     ],
     logger_factory=structlog.stdlib.LoggerFactory(),
     wrapper_class=structlog.stdlib.BoundLogger,

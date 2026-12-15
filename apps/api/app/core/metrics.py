@@ -109,6 +109,21 @@ DISPATCHER_LAST_HEARTBEAT_TIMESTAMP = Gauge(
     registry=METRICS_REGISTRY,
 )
 
+NEURAL_INFERENCE_DURATION_SECONDS = Histogram(
+    "arp_neural_inference_duration_seconds",
+    "Batch duration of neural NLI model inference in seconds",
+    labelnames=("model_id", "device"),
+    buckets=(0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 15.0, 30.0),
+    registry=METRICS_REGISTRY,
+)
+
+EXTERNAL_PROVIDER_ERRORS_TOTAL = Counter(
+    "arp_external_provider_errors_total",
+    "External LLM provider invocation errors",
+    labelnames=("provider", "error_type"),
+    registry=METRICS_REGISTRY,
+)
+
 
 def render_prometheus_metrics() -> bytes:
     """Serialize metrics in Prometheus text exposition format."""

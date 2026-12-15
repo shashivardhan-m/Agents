@@ -9,7 +9,8 @@ from typing import Any
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import NotFoundError
+from app.core.config import settings
+from app.core.exceptions import ForbiddenError, NotFoundError
 from app.evaluation import (
     ExperimentVariantResult,
     compare_aggregates,
@@ -31,6 +32,7 @@ from app.models import (
     JobStatus,
     OutboxEvent,
     OutboxStatus,
+    Project,
     PromptTemplate,
     PromptVersion,
     RegressionComparison,
@@ -147,6 +149,29 @@ class ExperimentService:
         effective_ds_id = dataset_version_id or experiment.dataset_version_id
         effective_pv_id = prompt_version_id or experiment.prompt_version_id
         run_config = dict(config or {})
+
+        if settings.DEMO_RESTRICTED_MODE:
+            proj = (
+                await self.db.execute(
+                    select(Project).where(Project.id == str(experiment.project_id))
+                )
+            ).scalar_one_or_none()
+            if proj is not None and (
+                str(proj.environment).lower() == "demo" or "demo sandbox" in proj.name.lower()
+            ):
+                req_provider = str(run_config.get("provider") or "local_variant").lower()
+                if req_provider in {"openai", "anthropic", "groq", "gemini"}:
+                    raise ForbiddenError(
+                        "External paid LLM providers are disabled for demo workspaces"
+                    )
+                req_budget = run_config.get("budget_usd")
+                if req_budget is not None and float(req_budget) > float(
+                    settings.DEMO_MAX_EXPERIMENT_BUDGET_USD
+                ):
+                    max_usd = float(settings.DEMO_MAX_EXPERIMENT_BUDGET_USD)
+                    raise ForbiddenError(f"Demo workspace budget capped at ${max_usd:.2f}")
+                run_config.setdefault("budget_usd", settings.DEMO_MAX_EXPERIMENT_BUDGET_USD)
+                run_config.setdefault("max_examples", settings.DEMO_MAX_EVAL_ITEMS)
         mode = resolve_experiment_mode(
             run_config,
             prompt_version_id=effective_pv_id,

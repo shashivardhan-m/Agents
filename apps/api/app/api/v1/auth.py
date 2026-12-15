@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+import secrets
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response, status
 from fastapi.security import HTTPAuthorizationCredentials, OAuth2PasswordRequestForm
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -48,8 +49,20 @@ async def register(
     request: RegistrationRequest,
     db: Annotated[AsyncSession, Depends(get_db)],
     auth_service: Annotated[AuthService, Depends(get_auth_service)],
+    x_invite_code: str | None = Header(default=None),
 ):
     """Register a new user."""
+    if not settings.ALLOW_PUBLIC_REGISTRATION:
+        expected_code = settings.REGISTRATION_INVITE_CODE or ""
+        if (
+            not expected_code
+            or not x_invite_code
+            or not secrets.compare_digest(x_invite_code, expected_code)
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Public registration is disabled in this environment",
+            )
     await check_rate_limit(http_request, response, "register")
     existing = await auth_service.user_repo.get_by_email(request.email.lower())
     if existing:

@@ -254,6 +254,15 @@ class NeuralNLIEngine:
                 ) from exc
 
         elapsed = time.monotonic() - start_time
+        try:
+            from app.core.metrics import NEURAL_INFERENCE_DURATION_SECONDS
+
+            NEURAL_INFERENCE_DURATION_SECONDS.labels(
+                model_id=self.config.model_id,
+                device=str(self._device or "cpu"),
+            ).observe(elapsed)
+        except Exception:
+            pass
 
         results = []
         for i, (premise, hypothesis) in enumerate(zip(premises, hypotheses, strict=True)):

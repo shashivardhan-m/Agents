@@ -40,6 +40,7 @@ COPY --from=builder /opt/venv /opt/venv
 COPY --chown=arp:arp apps/api/alembic.ini ./
 COPY --chown=arp:arp apps/api/app ./app
 COPY --chown=arp:arp apps/api/migrations ./migrations
+RUN mkdir -p /app/.cache/huggingface && chown -R arp:arp /app/.cache
 
 ENV PATH="/opt/venv/bin:$PATH" \
     PYTHONDONTWRITEBYTECODE=1 \

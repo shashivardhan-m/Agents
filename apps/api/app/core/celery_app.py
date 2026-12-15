@@ -37,6 +37,17 @@ celery_app.conf.update(
     task_reject_on_worker_lost=True,
     broker_connection_retry_on_startup=True,
     worker_max_tasks_per_child=500,
+    task_routes=(
+        {
+            "app.workers.tasks.eval_run_job": {"queue": "neural"},
+            "app.workers.tasks.experiment_run_job": {"queue": "neural"},
+            "app.workers.tasks.process_trace_job": {"queue": "ops"},
+            "app.workers.tasks.aggregate_project_summary_job": {"queue": "ops"},
+            "app.workers.tasks.security_analysis_job": {"queue": "ops"},
+        }
+        if settings.SPLIT_WORKER_QUEUES
+        else {}
+    ),
     beat_schedule={
         "recover-abandoned-jobs-every-30s": {
             "task": "app.workers.tasks.recover_abandoned_jobs",
