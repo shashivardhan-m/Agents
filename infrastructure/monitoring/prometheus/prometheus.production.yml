@@ -1,0 +1,15 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files:
+  - /etc/prometheus/alerts.yml
+
+scrape_configs:
+  - job_name: agent-reliability-api
+    metrics_path: /api/v1/system/metrics
+    authorization:
+      type: Bearer
+      credentials_file: /tmp/prometheus_metrics_token
+    static_configs:
+      - targets: ["api:8000"]

@@ -1,0 +1,347 @@
+# Production Docker Compose topology with HTTPS Caddy proxy, private data tier, split neural/ops Celery pools,
+# authenticated Prometheus scraping + alerts, Grafana dashboards, pinned versions, resource caps, and log rotation.
+# Usage: docker compose -f docker-compose.production.yml --env-file .env.production up -d --build
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+x-common-env: &common-backend-env
+  APP_ENV: production
+  STRICT_PRODUCTION_SECRETS: "true"
+  SPLIT_WORKER_QUEUES: "true"
+  JSON_LOGS: "true"
+  DEBUG: "false"
+  COOKIE_SECURE: "true"
+  REQUIRE_SCHEMA_HEAD_ON_STARTUP: "true"
+  ALLOW_LEXICAL_FALLBACK_ON_NEURAL: "false"
+  ALLOW_PUBLIC_REGISTRATION: ${ALLOW_PUBLIC_REGISTRATION:-false}
+  REGISTRATION_INVITE_CODE: ${REGISTRATION_INVITE_CODE:-}
+  DEMO_RESTRICTED_MODE: ${DEMO_RESTRICTED_MODE:-true}
+  DEMO_MAX_EVAL_ITEMS: ${DEMO_MAX_EVAL_ITEMS:-50}
+  DEMO_MAX_EXPERIMENT_BUDGET_USD: ${DEMO_MAX_EXPERIMENT_BUDGET_USD:-1.0}
+  DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:?Set POSTGRES_USER}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:?Set POSTGRES_DB}
+  POSTGRES_USER: ${POSTGRES_USER:?}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+  POSTGRES_DB: ${POSTGRES_DB:?}
+  REDIS_HOST: redis
+  REDIS_PORT: "6379"
+  REDIS_PASSWORD: ${REDIS_PASSWORD:?Set strong REDIS_PASSWORD}
+  SECRET_KEY: ${SECRET_KEY:?Set strong 32+ char SECRET_KEY}
+  METRICS_TOKEN: ${METRICS_TOKEN:?Set strong METRICS_TOKEN}
+  ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:?Set explicit HTTPS ALLOWED_ORIGINS}
+  TRUSTED_PROXY_IPS: ${TRUSTED_PROXY_IPS:-172.16.0.0/12,10.0.0.0/8}
+
+networks:
+  arp_internal:
+    driver: bridge
+    internal: true
+  arp_edge:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  redis_data:
+  hf_cache:
+  caddy_data:
+  caddy_config:
+  prometheus_data:
+  grafana_data:
+
+services:
+  postgres:
+    image: postgres:16.6-alpine
+    restart: unless-stopped
+    networks:
+      - arp_internal
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: ${POSTGRES_DB:?}
+    command:
+      - postgres
+      - -c
+      - max_connections=200
+      - -c
+      - shared_buffers=512MB
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    mem_limit: 2g
+    cpus: "1.5"
+    stop_grace_period: 30s
+    logging: *default-logging
+
+  redis:
+    image: redis:7.4.2-alpine
+    restart: unless-stopped
+    networks:
+      - arp_internal
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --maxmemory
+      - 512mb
+      - --maxmemory-policy
+      - noeviction
+      - --requirepass
+      - ${REDIS_PASSWORD:?}
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$REDIS_PASSWORD\" redis-cli ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    mem_limit: 768m
+    cpus: "0.75"
+    stop_grace_period: 20s
+    logging: *default-logging
+
+  migrate:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/api/Dockerfile
+    image: ${API_IMAGE:-arp-api:prod-local}
+    restart: "no"
+    networks:
+      - arp_internal
+    environment: *common-backend-env
+    command: ["python", "-m", "app.core.migrate"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    mem_limit: 512m
+    logging: *default-logging
+
+  api:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/api/Dockerfile
+    image: ${API_IMAGE:-arp-api:prod-local}
+    restart: unless-stopped
+    networks:
+      - arp_internal
+      - arp_edge
+    environment: *common-backend-env
+    command: >
+      sh -c "cd /app && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 2 --proxy-headers --forwarded-allow-ips=\"${TRUSTED_PROXY_IPS:-172.16.0.0/12,10.0.0.0/8}\""
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/system/health').read()\""]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    mem_limit: 1g
+    cpus: "1.5"
+    stop_grace_period: 30s
+    logging: *default-logging
+
+  dispatcher:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/worker/Dockerfile
+      args:
+        INSTALL_NEURAL: "false"
+    image: ${WORKER_OPS_IMAGE:-arp-worker-ops:prod-local}
+    restart: unless-stopped
+    networks:
+      - arp_internal
+    environment: *common-backend-env
+    command: ["python", "-m", "app.workers.dispatcher"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    mem_limit: 512m
+    cpus: "0.5"
+    stop_grace_period: 30s
+    logging: *default-logging
+
+  worker-ops:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/worker/Dockerfile
+      args:
+        INSTALL_NEURAL: "false"
+    image: ${WORKER_OPS_IMAGE:-arp-worker-ops:prod-local}
+    restart: unless-stopped
+    networks:
+      - arp_internal
+      - arp_edge
+    environment: *common-backend-env
+    command: ["celery", "-A", "app.core.celery_app", "worker", "--loglevel=info", "--concurrency=2", "-Q", "ops,celery"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import os, redis; r=redis.Redis(host='redis', port=6379, password=os.environ['REDIS_PASSWORD']); assert r.ping()\""]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+    mem_limit: 1g
+    cpus: "1.0"
+    stop_grace_period: 45s
+    logging: *default-logging
+
+  worker-neural:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/worker/Dockerfile
+      args:
+        INSTALL_NEURAL: "true"
+    image: ${WORKER_NEURAL_IMAGE:-arp-worker-neural:prod-local}
+    restart: unless-stopped
+    networks:
+      - arp_internal
+      - arp_edge
+    environment:
+      <<: *common-backend-env
+      HF_HOME: /app/.cache/huggingface
+      TRANSFORMERS_CACHE: /app/.cache/huggingface
+    command: ["celery", "-A", "app.core.celery_app", "worker", "--loglevel=info", "--concurrency=1", "-Q", "neural"]
+    volumes:
+      - hf_cache:/app/.cache/huggingface
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import transformers, torch; import os, redis; r=redis.Redis(host='redis', port=6379, password=os.environ['REDIS_PASSWORD']); assert r.ping()\""]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    mem_limit: 4g
+    cpus: "2.0"
+    stop_grace_period: 60s
+    logging: *default-logging
+
+  beat:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/worker/Dockerfile
+      args:
+        INSTALL_NEURAL: "false"
+    image: ${WORKER_OPS_IMAGE:-arp-worker-ops:prod-local}
+    restart: unless-stopped
+    networks:
+      - arp_internal
+    environment: *common-backend-env
+    command: ["celery", "-A", "app.core.celery_app", "beat", "--loglevel=info", "--schedule=/tmp/celerybeat-schedule"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    mem_limit: 256m
+    cpus: "0.25"
+    stop_grace_period: 20s
+    logging: *default-logging
+
+  web:
+    build:
+      context: apps/web
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${PUBLIC_API_URL:?Set explicit HTTPS PUBLIC_API_URL}
+    image: ${WEB_IMAGE:-arp-web:prod-local}
+    restart: unless-stopped
+    networks:
+      - arp_edge
+    environment:
+      NODE_ENV: production
+      COOKIE_SECURE: "true"
+      TRUST_PROXY: "true"
+      INTERNAL_API_URL: http://api:8000
+      NEXT_PUBLIC_API_URL: ${PUBLIC_API_URL:?}
+    depends_on:
+      api:
+        condition: service_healthy
+    mem_limit: 768m
+    cpus: "1.0"
+    stop_grace_period: 30s
+    logging: *default-logging
+
+  caddy:
+    image: caddy:2.9.1-alpine
+    restart: unless-stopped
+    networks:
+      - arp_edge
+    ports:
+      - "${CADDY_HTTP_PORT:-80}:80"
+      - "${CADDY_HTTPS_PORT:-443}:443"
+    environment:
+      ARP_SITE_ADDRESS: ${ARP_SITE_ADDRESS:-https://localhost}
+    volumes:
+      - ./infrastructure/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      web:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+    mem_limit: 256m
+    cpus: "0.5"
+    stop_grace_period: 20s
+    logging: *default-logging
+
+  prometheus:
+    image: prom/prometheus:v3.2.1
+    restart: unless-stopped
+    networks:
+      - arp_internal
+      - arp_edge
+    environment:
+      METRICS_TOKEN: ${METRICS_TOKEN:?}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - "printf '%s' \"$$METRICS_TOKEN\" > /tmp/prometheus_metrics_token && exec /bin/prometheus --config.file=/etc/prometheus/prometheus.yml --storage.tsdb.path=/prometheus --storage.tsdb.retention.time=30d"
+    volumes:
+      - ./infrastructure/monitoring/prometheus/prometheus.production.yml:/etc/prometheus/prometheus.yml:ro
+      - ./infrastructure/monitoring/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus_data:/prometheus
+    depends_on:
+      api:
+        condition: service_healthy
+    mem_limit: 512m
+    cpus: "0.5"
+    logging: *default-logging
+
+  grafana:
+    image: grafana/grafana:11.5.2
+    restart: unless-stopped
+    networks:
+      - arp_internal
+      - arp_edge
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3001}:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:?Set GRAFANA_ADMIN_USER}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Set strong GRAFANA_ADMIN_PASSWORD}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_SERVER_ROOT_URL: http://127.0.0.1:3001
+    volumes:
+      - ./infrastructure/monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infrastructure/monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - prometheus
+    mem_limit: 512m
+    cpus: "0.5"
+    logging: *default-logging

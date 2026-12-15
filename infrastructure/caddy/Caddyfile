@@ -1,0 +1,66 @@
+{
+	# Admin API remains disabled/local-only inside container
+	admin off
+	servers {
+		timeouts {
+			read_body 30s
+			read_header 10s
+			write 120s
+			idle 120s
+		}
+	}
+}
+
+{$ARP_SITE_ADDRESS:https://localhost} {
+	encode zstd gzip
+
+	# Reject oversized payloads early except bounded ingest uploads
+	request_body {
+		max_size 5MB
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		Cross-Origin-Opener-Policy "same-origin"
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+		-Server
+	}
+
+	# Health and readiness probes
+	@health path /health /ready
+	handle @health {
+		reverse_proxy api:8000
+	}
+
+	# Block external scraping of Prometheus metrics at ingress (private network only)
+	@metrics path /metrics /api/v1/system/metrics
+	handle @metrics {
+		respond "Forbidden" 403
+	}
+
+	# Direct API routes (SDK ingestion, OTLP, auth API, CLI) with streaming flush enabled
+	@api path /api/v1/*
+	handle @api {
+		reverse_proxy api:8000 {
+			flush_interval -1
+			header_up X-Real-IP {remote_host}
+		}
+	}
+
+	# Next.js frontend and CSRF-protected BFF routes (/api/auth/*, /api/proxy/*, /api/health)
+	handle {
+		reverse_proxy web:3000 {
+			flush_interval -1
+			header_up X-Real-IP {remote_host}
+		}
+	}
+
+	log {
+		output stdout
+		format json
+	}
+}

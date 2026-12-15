@@ -1,0 +1,15 @@
+# Example non-secret Terraform variables for single-region staging deployment.
+# Do NOT set allowed_https_cidrs to ["0.0.0.0/0"] until security controls are verified.
+
+aws_region           = "us-east-1"
+environment          = "staging"
+name_prefix          = "arp"
+instance_type        = "t3.xlarge"
+root_volume_gb       = 80
+data_volume_gb       = 50
+allowed_https_cidrs  = ["203.0.113.10/32"]
+allowed_ssh_cidrs    = [] # Empty disables SSH; use AWS SSM Session Manager
+backup_retention_days = 35
+log_retention_days   = 30
+enable_route53_dns   = false
+domain_name          = "staging-arp.example.com"

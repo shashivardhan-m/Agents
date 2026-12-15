@@ -1,0 +1,74 @@
+groups:
+  - name: arp_platform_operations
+    rules:
+      - alert: ArpApiUnavailable
+        expr: up{job="agent-reliability-api"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          scope: platform_ops
+        annotations:
+          summary: "ARP FastAPI backend scrape failed for >1 minute"
+
+      - alert: ArpPostgresDown
+        expr: arp_dependency_up{dependency="postgres"} == 0
+        for: 30s
+        labels:
+          severity: critical
+          scope: platform_ops
+        annotations:
+          summary: "PostgreSQL dependency unreachable from FastAPI readiness probe"
+
+      - alert: ArpRedisDown
+        expr: arp_dependency_up{dependency="redis"} == 0
+        for: 30s
+        labels:
+          severity: critical
+          scope: platform_ops
+        annotations:
+          summary: "Redis broker / rate-limiter unreachable from FastAPI"
+
+      - alert: ArpElevatedHttp5xxRate
+        expr: sum(rate(arp_http_requests_total{status_code=~"5.."}[5m])) > 0.05
+        for: 2m
+        labels:
+          severity: warning
+          scope: platform_ops
+        annotations:
+          summary: "Elevated HTTP 5xx server error rate (>0.05 req/s over 5m)"
+
+      - alert: ArpHighHttpLatencyP95
+        expr: histogram_quantile(0.95, sum by (le) (rate(arp_http_request_duration_seconds_bucket[5m]))) > 1.0
+        for: 3m
+        labels:
+          severity: warning
+          scope: platform_ops
+        annotations:
+          summary: "API HTTP p95 latency exceeded 1.0s over 5m"
+
+      - alert: ArpOutboxBacklogHigh
+        expr: arp_outbox_pending_events > 250
+        for: 2m
+        labels:
+          severity: warning
+          scope: platform_ops
+        annotations:
+          summary: "Transactional outbox pending events exceeded 250"
+
+      - alert: ArpWorkerHeartbeatStale
+        expr: (time() - arp_worker_last_heartbeat_timestamp) > 120
+        for: 1m
+        labels:
+          severity: critical
+          scope: platform_ops
+        annotations:
+          summary: "Celery worker heartbeat is stale (>120s)"
+
+      - alert: ArpDeadLetterJobsPresent
+        expr: arp_background_jobs_backlog{status="dead_lettered"} > 0
+        for: 1m
+        labels:
+          severity: warning
+          scope: platform_ops
+        annotations:
+          summary: "One or more background jobs moved to dead_lettered status"

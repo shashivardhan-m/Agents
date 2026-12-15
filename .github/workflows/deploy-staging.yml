@@ -1,0 +1,216 @@
+name: Gated Staging Deploy & Rollback
+
+# Never auto-deploys on push/PR; requires manual workflow_dispatch + GitHub Environment approval.
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "Deployment action (deploy or rollback)"
+        required: true
+        default: deploy
+        type: choice
+        options:
+          - deploy
+          - rollback
+      target_tag:
+        description: "Immutable image tag for rollback (e.g. sha-882e371) or leave blank for sha-<short>"
+        required: false
+        default: ""
+      registry:
+        description: "Container registry backend (ghcr or ecr)"
+        required: true
+        default: ghcr
+        type: choice
+        options:
+          - ghcr
+          - ecr
+      public_api_url:
+        description: "HTTPS API URL baked into Next.js web image (e.g. https://staging.example.com/api/v1)"
+        required: true
+        default: "https://staging.example.com/api/v1"
+
+permissions:
+  contents: read
+  packages: write
+  id-token: write
+  security-events: write
+
+concurrency:
+  group: staging-deploy
+  cancel-in-progress: false
+
+jobs:
+  precheck:
+    name: Run Core Verification Tests
+    if: github.event.inputs.action == 'deploy'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Run Ruff, Mypy & API Unit Suite
+        env:
+          DATABASE_URL: postgresql+asyncpg://arp_user:arp_password@127.0.0.1:5432/arp_db
+        run: |
+          export SECRET_KEY="ci-$(python3 -c 'import secrets; print(secrets.token_hex(24))')"
+          pip install --upgrade pip
+          pip install -e "./apps/api[dev,test]" -e "./packages/python-sdk[dev]"
+          ruff check apps/api/app packages/python-sdk/agent_reliability
+          mypy packages/python-sdk/agent_reliability
+          cd apps/api && pytest tests/unit/ -v
+
+  build-scan-publish:
+    name: Build, Trivy Scan & Publish Immutable Images
+    needs: [precheck]
+    if: ${{ always() && (github.event.inputs.action == 'rollback' || needs.precheck.result == 'success') }}
+    runs-on: ubuntu-latest
+    outputs:
+      image_tag: ${{ steps.meta.outputs.tag }}
+      api_digest: ${{ steps.digests.outputs.api_digest }}
+      ops_digest: ${{ steps.digests.outputs.ops_digest }}
+      neural_digest: ${{ steps.digests.outputs.neural_digest }}
+      web_digest: ${{ steps.digests.outputs.web_digest }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Determine immutable image tag
+        id: meta
+        run: |
+          if [ "${{ github.event.inputs.action }}" = "rollback" ]; then
+            if [ -z "${{ github.event.inputs.target_tag }}" ]; then
+              echo "target_tag is required for rollback" >&2
+              exit 1
+            fi
+            echo "tag=${{ github.event.inputs.target_tag }}" >> "$GITHUB_OUTPUT"
+          elif [ -n "${{ github.event.inputs.target_tag }}" ]; then
+            echo "tag=${{ github.event.inputs.target_tag }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=sha-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Log in to GHCR (when registry=ghcr)
+        if: github.event.inputs.registry == 'ghcr' && github.event.inputs.action == 'deploy'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Configure AWS OIDC credentials (when registry=ecr)
+        if: github.event.inputs.registry == 'ecr' && github.event.inputs.action == 'deploy'
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION || 'us-east-1' }}
+
+      - name: Log in to Amazon ECR (when registry=ecr)
+        id: ecr-login
+        if: github.event.inputs.registry == 'ecr' && github.event.inputs.action == 'deploy'
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Resolve image prefix
+        id: prefix
+        run: |
+          if [ "${{ github.event.inputs.registry }}" = "ecr" ]; then
+            echo "repo=${{ steps.ecr-login.outputs.registry }}/arp" >> "$GITHUB_OUTPUT"
+          else
+            OWNER_LOWER=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
+            echo "repo=ghcr.io/${OWNER_LOWER}/arp" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build production images (api, worker-ops, worker-neural, web)
+        if: github.event.inputs.action == 'deploy'
+        run: |
+          TAG="${{ steps.meta.outputs.tag }}"
+          REPO="${{ steps.prefix.outputs.repo }}"
+          docker build -t "${REPO}-api:${TAG}" -f infrastructure/docker/api/Dockerfile .
+          docker build -t "${REPO}-worker-ops:${TAG}" --build-arg INSTALL_NEURAL=false -f infrastructure/docker/worker/Dockerfile .
+          docker build -t "${REPO}-worker-neural:${TAG}" --build-arg INSTALL_NEURAL=true -f infrastructure/docker/worker/Dockerfile .
+          docker build -t "${REPO}-web:${TAG}" --build-arg NEXT_PUBLIC_API_URL="${{ github.event.inputs.public_api_url }}" -f apps/web/Dockerfile apps/web
+
+      - name: Scan all production images with Trivy (fixed CRITICAL/HIGH gate)
+        if: github.event.inputs.action == 'deploy'
+        run: |
+          TAG="${{ steps.meta.outputs.tag }}"
+          REPO="${{ steps.prefix.outputs.repo }}"
+          for svc in api worker-ops worker-neural web; do
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasecurity/trivy:0.58.2 \
+              image --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1 "${REPO}-${svc}:${TAG}"
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasecurity/trivy:0.58.2 \
+              image --severity CRITICAL,HIGH --format json --output "trivy-${svc}-all.json" "${REPO}-${svc}:${TAG}" || true
+          done
+
+      - name: Push immutable images and record digests
+        id: digests
+        if: github.event.inputs.action == 'deploy'
+        run: |
+          TAG="${{ steps.meta.outputs.tag }}"
+          REPO="${{ steps.prefix.outputs.repo }}"
+          for svc in api worker-ops worker-neural web; do
+            docker push "${REPO}-${svc}:${TAG}"
+          done
+          echo "api_digest=$(docker inspect --format='{{index .RepoDigests 0}}' "${REPO}-api:${TAG}")" >> "$GITHUB_OUTPUT"
+          echo "ops_digest=$(docker inspect --format='{{index .RepoDigests 0}}' "${REPO}-worker-ops:${TAG}")" >> "$GITHUB_OUTPUT"
+          echo "neural_digest=$(docker inspect --format='{{index .RepoDigests 0}}' "${REPO}-worker-neural:${TAG}")" >> "$GITHUB_OUTPUT"
+          echo "web_digest=$(docker inspect --format='{{index .RepoDigests 0}}' "${REPO}-web:${TAG}")" >> "$GITHUB_OUTPUT"
+
+  deploy-staging:
+    name: Deploy to Approved Staging Environment (AWS SSM OIDC)
+    needs: [build-scan-publish]
+    runs-on: ubuntu-latest
+    environment: staging # Requires explicit manual reviewer approval in GitHub Environment settings
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials via OIDC (no static AWS keys)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION || 'us-east-1' }}
+
+      - name: Deploy immutable tag via AWS SSM & verify health + smoke test
+        run: |
+          TAG="${{ needs.build-scan-publish.outputs.image_tag }}"
+          ACTION="${{ github.event.inputs.action }}"
+          # NOTE: Database downgrades are never auto-executed on rollback; use encrypted backup restore for destructive schema rollbacks.
+          CMD_ID=$(aws ssm send-command \
+            --document-name "AWS-RunShellScript" \
+            --targets "Key=InstanceIds,Values=${{ vars.STAGING_INSTANCE_ID }}" \
+            --parameters commands="[
+              \"set -euo pipefail\",
+              \"cd /opt/arp/repo\",
+              \"export API_IMAGE=${{ vars.REGISTRY_PREFIX }}/arp-api:${TAG}\",
+              \"export WORKER_OPS_IMAGE=${{ vars.REGISTRY_PREFIX }}/arp-worker-ops:${TAG}\",
+              \"export WORKER_NEURAL_IMAGE=${{ vars.REGISTRY_PREFIX }}/arp-worker-neural:${TAG}\",
+              \"export WEB_IMAGE=${{ vars.REGISTRY_PREFIX }}/arp-web:${TAG}\",
+              \"docker compose -f docker-compose.production.yml --env-file /opt/arp/.env.production pull\",
+              \"if [ '${ACTION}' = 'deploy' ]; then docker compose -f docker-compose.production.yml --env-file /opt/arp/.env.production run --rm migrate; fi\",
+              \"docker compose -f docker-compose.production.yml --env-file /opt/arp/.env.production up -d --remove-orphans\",
+              \"for i in \\$(seq 1 30); do curl -fsS https://127.0.0.1/ready -k >/dev/null && break; sleep 2; done\",
+              \"curl -fsS https://127.0.0.1/ready -k | jq .\"
+            ]" \
+            --query "Command.CommandId" --output text)
+          aws ssm wait command-executed --command-id "$CMD_ID" --instance-id "${{ vars.STAGING_INSTANCE_ID }}"
+
+      - name: Record deployed release manifest
+        run: |
+          cat > deployed-release-manifest.json <<EOF
+          {
+            "action": "${{ github.event.inputs.action }}",
+            "commit_sha": "${{ github.sha }}",
+            "image_tag": "${{ needs.build-scan-publish.outputs.image_tag }}",
+            "api_digest": "${{ needs.build-scan-publish.outputs.api_digest }}",
+            "worker_ops_digest": "${{ needs.build-scan-publish.outputs.ops_digest }}",
+            "worker_neural_digest": "${{ needs.build-scan-publish.outputs.neural_digest }}",
+            "web_digest": "${{ needs.build-scan-publish.outputs.web_digest }}",
+            "deployed_at_utc": "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          }
+          EOF
+          cat deployed-release-manifest.json
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: staging-release-manifest-${{ github.run_number }}
+          path: deployed-release-manifest.json
