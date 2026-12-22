@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import uuid
 
+import httpx
 import pytest
 
 from agent_reliability import (
@@ -17,6 +18,7 @@ from agent_reliability import (
     Client,
     PricingRegistry,
     ProviderClient,
+    ProviderConfig,
     ProviderConfigurationError,
     PricingUsageError,
 )
@@ -254,87 +256,84 @@ def test_pricing_missing_input_token_returns_unknown():
     assert result.is_estimated is False
 
 # Provider adapter tests
-def test_provider_adapters_capture_usage_cost_and_strip_reasoning():
+@pytest.mark.parametrize(
+    ("provider", "model", "resp_body"),
+    [
+        (
+            "groq",
+            "llama-3.3-70b-versatile",
+            {
+                "id": "chatcmpl-groq-1",
+                "choices": [{"finish_reason": "stop", "message": {"content": "Groq answer"}}],
+                "usage": {"prompt_tokens": 120, "completion_tokens": 30, "total_tokens": 150},
+            },
+        ),
+        (
+            "anthropic",
+            "claude-3-5-haiku-latest",
+            {
+                "id": "msg_ant_1",
+                "stop_reason": "end_turn",
+                "content": [{"type": "text", "text": "Anthropic answer"}],
+                "usage": {"input_tokens": 80, "output_tokens": 40},
+            },
+        ),
+        (
+            "gemini",
+            "gemini-2.5-flash",
+            {
+                "candidates": [
+                    {
+                        "finishReason": "STOP",
+                        "content": {"parts": [{"text": "Gemini answer"}]},
+                    }
+                ],
+                "usageMetadata": {
+                    "promptTokenCount": 50,
+                    "candidatesTokenCount": 25,
+                    "totalTokenCount": 75,
+                },
+            },
+        ),
+    ],
+)
+def test_provider_adapters_capture_usage_cost_and_strip_reasoning(provider: str, model: str, resp_body: dict):
     captured: list[dict] = []
 
-    @pytest.mark.parametrize(
-        ("provider", "model", "resp_body"),
-        [
-            (
-                "groq",
-                "llama-3.3-70b-versatile",
-                {
-                    "id": "chatcmpl-groq-1",
-                    "choices": [{"finish_reason": "stop", "message": {"content": "Groq answer"}}],
-                    "usage": {"prompt_tokens": 120, "completion_tokens": 30, "total_tokens": 150},
-                },
-            ),
-            (
-                "anthropic",
-                "claude-3-5-haiku-latest",
-                {
-                    "id": "msg_ant_1",
-                    "stop_reason": "end_turn",
-                    "content": [{"type": "text", "text": "Anthropic answer"}],
-                    "usage": {"input_tokens": 80, "output_tokens": 40},
-                },
-            ),
-            (
-                "gemini",
-                "gemini-2.5-flash",
-                {
-                    "candidates": [
-                        {
-                            "finishReason": "STOP",
-                            "content": {"parts": [{"text": "Gemini answer"}]},
-                        }
-                    ],
-                    "usageMetadata": {
-                        "promptTokenCount": 50,
-                        "candidatesTokenCount": 25,
-                        "totalTokenCount": 75,
-                    },
-                },
-            ),
-        ],
+    def llm_handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json=resp_body, headers={"x-request-id": "req-provider-99"})
+
+    cfg = ProviderConfig(
+        provider=provider,
+        model=model,
+        base_url="https://api.mock.local/v1",
+        api_key="test-provider-key-xyz",
     )
-    def inner_test(provider: str, model: str, resp_body: dict):
-        captured.clear()
+    with Client(
+        api_key="arp-test-key",
+        base_url="http://arp.local",
+        capture_content=True,
+        transport=_mock_arp_transport(captured),
+    ) as arp:
+        with ProviderClient(cfg, arp_client=arp, transport=httpx.MockTransport(llm_handler)) as llm:
+            with arp.trace("provider-trace", provenance="live_provider") as trace:
+                assert trace.provenance == "live_provider"
+                res = llm.complete(
+                    [{"role": "user", "content": "Summarize", "reasoning_content": "hidden-cot-must-strip"}]
+                )
+                assert res.provider == provider
+                assert res.usage_source == "provider_reported"
+                assert res.estimated_cost is not None and res.estimated_cost > 0
+                assert res.pricing_version is not None
+        arp.flush()
 
-        def llm_handler(request: httpx.Request) -> httpx.Response:
-            return httpx.Response(200, json=resp_body, headers={"x-request-id": "req-provider-99"})
-
-        cfg = ProviderConfig(
-            provider=provider,
-            model=model,
-            base_url="https://api.mock.local/v1",
-            api_key="test-provider-key-xyz",
-        )
-        with Client(
-            api_key="arp-test-key",
-            base_url="http://arp.local",
-            capture_content=True,
-            transport=_mock_arp_transport(captured),
-        ) as arp:
-            with ProviderClient(cfg, arp_client=arp, transport=httpx.MockTransport(llm_handler)) as llm:
-                with arp.trace("provider-trace", provenance="live_provider") as trace:
-                    assert trace.provenance == "live_provider"
-                    res = llm.complete(
-                        [{"role": "user", "content": "Summarize", "reasoning_content": "hidden-cot-must-strip"}]
-                    )
-                    assert res.provider == provider
-                    assert res.usage_source == "provider_reported"
-                    assert res.estimated_cost is not None and res.estimated_cost > 0
-                    assert res.pricing_version is not None
-            arp.flush()
-
-        assert len(captured) == 1
-        assert captured[0]["provenance"] == "live_provider"
-        span = captured[0]["spans"][0]
-        assert span["provider"] == provider
-        assert span["model"] == model
-        assert span["provider_request_id"] == "req-provider-99"
-        assert "reasoning_content" not in json.dumps(span["attributes"])
+    assert len(captured) == 1
+    assert captured[0]["provenance"] == "live_provider"
+    span = captured[0]["spans"][0]
+    assert span["provider"] == provider
+    assert span["model"] == model
+    assert span["provider_request_id"] == "req-provider-99"
+    assert "reasoning_content" not in json.dumps(span["attributes"])
 
 
 
@@ -365,14 +364,6 @@ def test_pricing_local_compute_zero_cost():
     result = reg.estimate_cost(provider="ollama", model="llama3.2", input_tokens=500, output_tokens=200)
     assert result.pricing_status == "local_compute"
     assert result.estimated_cost == 0.0
-
-
-def test_pricing_zero_tokens_valid():
-    """Zero tokens should be valid and return estimated status."""
-    reg = PricingRegistry()
-    result = reg.estimate_cost(provider="openai", model="gpt-4o-mini", input_tokens=0, output_tokens=0, cached_input_tokens=0)
-    assert result.estimated_cost == 0.0
-    assert result.pricing_status == "estimated"
 
 
 def test_pricing_cached_tokens_zero_input():

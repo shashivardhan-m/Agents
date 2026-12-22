@@ -20,6 +20,7 @@ from app.evaluation.experiment_executor import (
     compute_paired_comparison,
     config_checksum,
     execute_active_experiment_inputs,
+    normalize_limits,
     resolve_experiment_mode,
 )
 from app.middleware import request_id_var
@@ -148,7 +149,9 @@ class ExperimentService:
         """Create an immutable experiment run plus linked EvalRun (queued or inline)."""
         effective_ds_id = dataset_version_id or experiment.dataset_version_id
         effective_pv_id = prompt_version_id or experiment.prompt_version_id
-        run_config = dict(config or {})
+        run_config = normalize_limits(config or {})
+        if "api_key" in run_config or "endpoint_url" in run_config:
+            raise ForbiddenError("Provider credentials and URLs must be configured on the server")
 
         if settings.DEMO_RESTRICTED_MODE:
             proj = (
@@ -160,18 +163,21 @@ class ExperimentService:
                 str(proj.environment).lower() == "demo" or "demo sandbox" in proj.name.lower()
             ):
                 req_provider = str(run_config.get("provider") or "local_variant").lower()
-                if req_provider in {"openai", "anthropic", "groq", "gemini"}:
+                if req_provider in {"openai", "anthropic", "groq", "gemini", "openai_compatible"}:
                     raise ForbiddenError(
                         "External paid LLM providers are disabled for demo workspaces"
                     )
-                req_budget = run_config.get("budget_usd")
+                req_budget = run_config.get("max_cost_usd")
                 if req_budget is not None and float(req_budget) > float(
                     settings.DEMO_MAX_EXPERIMENT_BUDGET_USD
                 ):
                     max_usd = float(settings.DEMO_MAX_EXPERIMENT_BUDGET_USD)
                     raise ForbiddenError(f"Demo workspace budget capped at ${max_usd:.2f}")
-                run_config.setdefault("budget_usd", settings.DEMO_MAX_EXPERIMENT_BUDGET_USD)
-                run_config.setdefault("max_examples", settings.DEMO_MAX_EVAL_ITEMS)
+                run_config.setdefault("max_cost_usd", settings.DEMO_MAX_EXPERIMENT_BUDGET_USD)
+                run_config["max_examples"] = min(
+                    run_config.get("max_examples", settings.DEMO_MAX_EVAL_ITEMS),
+                    settings.DEMO_MAX_EVAL_ITEMS,
+                )
         mode = resolve_experiment_mode(
             run_config,
             prompt_version_id=effective_pv_id,

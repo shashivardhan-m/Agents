@@ -245,3 +245,16 @@ Key environment variables:
 ## License
 
 MIT License
+### Active experiment limits
+
+Use `max_cost_usd` (legacy alias `budget_usd`), `max_total_tokens` and/or
+`max_examples`. Set `LLM_ENDPOINT_URL` and `LLM_API_KEY` on the server for
+OpenAI-compatible providers. Experiment requests cannot supply credentials or endpoint overrides.
+Capped generations run one at a time without retries. External calls reserve prompt
+bytes plus 32 framing tokens and the full requested output before dispatch. Unknown
+prices block cost-capped calls. Provider tokenization, fees and failed requests can
+differ from estimates. Set a provider-side spending limit for a billing guarantee.
+
+Phase 5 validation now reports classification and calibration on answered pairs only,
+with coverage and abstention counts over all pairs. Historical reports predate this
+change and require a fresh run before comparison.

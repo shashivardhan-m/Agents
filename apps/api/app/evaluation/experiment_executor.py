@@ -129,7 +129,7 @@ def _compute_cost(model: str | None, input_tokens: int, output_tokens: int) -> t
     if not model or model not in MODEL_PRICING_PER_1K:
         return 0.0, bool(model)
     in_rate, out_rate = MODEL_PRICING_PER_1K[model]
-    return round((input_tokens / 1000.0) * in_rate + (output_tokens / 1000.0) * out_rate, 6), False
+    return (input_tokens * in_rate + output_tokens * out_rate) / 1000.0, False
 
 
 def apply_retrieval_strategy(
@@ -204,17 +204,18 @@ def _call_external_provider(
     max_retries = max(0, min(int(config.get("max_retries", 2)), 5))
     temperature = float(config.get("temperature", 0.0))
     max_tokens = int(config.get("max_tokens", 256))
-    endpoint_url = config.get("endpoint_url")
+    endpoint_url = None
 
     api_key = None
     if provider == "openai":
         api_key = os.getenv("OPENAI_API_KEY")
-        endpoint_url = endpoint_url or "https://api.openai.com/v1/chat/completions"
+        endpoint_url = "https://api.openai.com/v1/chat/completions"
     elif provider == "anthropic":
         api_key = os.getenv("ANTHROPIC_API_KEY")
-        endpoint_url = endpoint_url or "https://api.anthropic.com/v1/messages"
+        endpoint_url = "https://api.anthropic.com/v1/messages"
     elif provider == "openai_compatible":
-        api_key = os.getenv("LLM_API_KEY") or config.get("api_key") or "local-test-key"
+        endpoint_url = os.getenv("LLM_ENDPOINT_URL")
+        api_key = os.getenv("LLM_API_KEY") or "local-test-key"
 
     if not api_key or not endpoint_url:
         raise RuntimeError(
@@ -361,6 +362,33 @@ def _apply_guardrail_policy(
     return text, res.action, len(res.findings)
 
 
+def normalize_limits(config: dict[str, Any]) -> dict[str, Any]:
+    cfg = dict(config)
+    keys = ("budget_usd", "max_cost_usd", "max_total_tokens", "max_examples", "max_tokens")
+    for key in cfg:
+        if key not in keys and any(
+            part in key.lower()
+            for part in ("budget", "cost", "token_limit", "max_token", "max_total_token")
+        ):
+            raise ValidationError(f"Unsupported budget setting: {key}")
+    for key in keys:
+        value = cfg.get(key)
+        if value is None:
+            cfg.pop(key, None)
+            continue
+        if type(value) not in (int, float) or value < 0 or value > 1e18 or not math.isfinite(value):
+            raise ValidationError(f"Invalid {key}")
+        if not key.endswith("_usd") and (
+            type(value) is not int or (key != "max_total_tokens" and not value)
+        ):
+            raise ValidationError(f"Invalid {key}")
+    if "budget_usd" in cfg:
+        budget = cfg.pop("budget_usd")
+        if cfg.setdefault("max_cost_usd", budget) != budget:
+            raise ValidationError("Conflicting cost limits")
+    return cfg
+
+
 def execute_active_experiment_inputs(
     items: list[EvalInput],
     *,
@@ -370,8 +398,12 @@ def execute_active_experiment_inputs(
     is_cancelled_cb: Callable[[], bool] | None = None,
 ) -> ActiveExecutionBatchResult:
     """Execute active candidate generation across dataset items without mutating DB items."""
-    cfg = dict(config or {})
+    cfg = normalize_limits(config or {})
+    items = items[: cfg.get("max_examples")]
     provider = str(cfg.get("provider") or "local_variant")
+    external = provider in {"openai", "anthropic", "openai_compatible"}
+    if external:
+        model = model or "gpt-4o-mini"
     strategy = str(cfg.get("candidate_strategy") or "grounded_context")
     retrieval_strategy = str(cfg.get("retrieval_strategy") or "full")
     top_k = cfg.get("retrieval_top_k")
@@ -381,8 +413,12 @@ def execute_active_experiment_inputs(
     guardrail_policy = cfg.get("guardrail_policy")
     strict_vars = bool(cfg.get("strict_prompt_vars", False))
 
-    def _run_one(item: EvalInput) -> GeneratedItemResult:
-        t0 = time.monotonic()
+    capped = max_cost_usd is not None or max_total_tokens is not None
+    if capped:
+        max_concurrency = 1
+        cfg["max_retries"] = 0
+
+    def _prepare(item: EvalInput) -> tuple[list[str], str, str]:
         active_contexts = apply_retrieval_strategy(
             list(item.contexts or []),
             item.input_text,
@@ -396,6 +432,11 @@ def execute_active_experiment_inputs(
             strict=strict_vars,
         )
 
+        return active_contexts, rendered, prompt_sha
+
+    def _run_one(item: EvalInput) -> GeneratedItemResult:
+        t0 = time.monotonic()
+        active_contexts, rendered, prompt_sha = _prepare(item)
         failure_reason: str | None = None
         guardrail_action: str | None = None
         guardrail_findings = 0
@@ -493,6 +534,35 @@ def execute_active_experiment_inputs(
             cancelled = True
             break
         batch = items[start : start + chunk_size]
+        if capped:
+            # Reserve a conservative byte estimate plus message framing and all output.
+            # Provider billing can still differ. Reconcile actual usage before continuing.
+            reserved_tokens = 0
+            reserved_cost = 0.0
+            if external:
+                _, rendered, _ = _prepare(batch[0])
+                incoming = len(rendered.encode("utf-8")) + 32
+                outgoing = cfg.get("max_tokens", 256)
+                reserved_tokens = incoming + outgoing
+                if max_cost_usd is not None:
+                    if model not in MODEL_PRICING_PER_1K:
+                        raise ValidationError("Cost limit requires a priced model")
+                    rin, rout = MODEL_PRICING_PER_1K[model]
+                    reserved_cost = (incoming * rin + outgoing * rout) / 1000
+            if (
+                max_cost_usd is not None
+                and (total_cost >= max_cost_usd or total_cost + reserved_cost > max_cost_usd)
+            ) or (
+                max_total_tokens is not None
+                and (
+                    total_in_tok + total_out_tok >= max_total_tokens
+                    or total_in_tok + total_out_tok + reserved_tokens > max_total_tokens
+                )
+            ):
+                budget_exceeded = True
+                err_code = "BUDGET_EXCEEDED"
+                err_msg = "Insufficient remaining budget for next generation"
+                break
         with ThreadPoolExecutor(max_workers=min(max_concurrency, len(batch) or 1)) as pool:
             batch_results = list(pool.map(_run_one, batch))
 
@@ -525,7 +595,8 @@ def execute_active_experiment_inputs(
                     f"max_total_tokens={int(max_total_tokens)}"
                 )
                 break
-        if budget_exceeded:
+        if budget_exceeded or (external and capped and failed_count):
+            # A failed request may still have incurred charges.
             break
 
     lat_sorted = sorted(latencies)

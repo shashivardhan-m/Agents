@@ -118,7 +118,7 @@ def test_active_execution_generates_distinct_outputs_and_enforces_budget():
     assert res_budget.error_code == "BUDGET_EXCEEDED"
 
 
-def test_active_provider_retry_and_failure_attribution():
+def test_active_provider_retry_and_failure_attribution(monkeypatch):
     attempts = {"count": 0}
 
     class _Handler(BaseHTTPRequestHandler):
@@ -147,6 +147,7 @@ def test_active_provider_retry_and_failure_attribution():
 
     server = HTTPServer(("127.0.0.1", 0), _Handler)
     port = server.server_address[1]
+    monkeypatch.setenv("LLM_ENDPOINT_URL", f"http://127.0.0.1:{port}/v1/chat/completions")
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     try:
@@ -163,7 +164,6 @@ def test_active_provider_retry_and_failure_attribution():
             prompt_template="{{input}}",
             config={
                 "provider": "openai_compatible",
-                "endpoint_url": f"http://127.0.0.1:{port}/v1/chat/completions",
                 "max_retries": 2,
                 "timeout_seconds": 3.0,
             },

@@ -9,6 +9,7 @@ import time
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pyarrow.parquet as pq
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -87,6 +88,25 @@ def _nli_acc(preds: list[str], golds: list[str]) -> dict[str, Any]:
     return {"n": len(golds), "accuracy": round(acc, 4), "macro_f1": round(sum(f1s) / 3, 4)}
 
 
+def question_interval(decisions):
+    """Resample whole questions, preserving the two dependent answers."""
+    groups = {}
+    for row in decisions:
+        counts = groups.setdefault(row["row"], [0, 0])
+        if row["prediction"] is not None:
+            counts[0] += int(row["prediction"] == row["gold"])
+            counts[1] += 1
+    if not groups:
+        return None
+    totals = np.asarray(list(groups.values()))
+    indices = np.random.default_rng(2026).integers(0, len(groups), size=(2000, len(groups)))
+    hits, answered = totals[indices].sum(axis=1).T
+    mask = answered > 0
+    if not mask.any():
+        return None
+    return np.quantile(hits[mask] / answered[mask], [0.025, 0.975]).tolist()
+
+
 def main() -> int:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     lex = LexicalNLIEngine()
@@ -112,9 +132,9 @@ def main() -> int:
         heldout_pairs.append((row["question"], row["right_answer"], row["knowledge"], "faithful"))
         heldout_pairs.append((row["question"], row["hallucinated_answer"], row["knowledge"], "hallucinated"))
 
-    halu_golds = [g for _, _, _, g in heldout_pairs]
     halu_results: dict[str, Any] = {
         "heldout_row_count": len(heldout_idx),
+        "source_row_indices": [int(i) for i in heldout_idx],
         "heldout_pair_count": len(heldout_pairs),
         "disjoint_from_phase4_seed42": True,
         "disjoint_from_dev_cal_300": True,
@@ -132,23 +152,35 @@ def main() -> int:
         t0 = time.perf_counter()
         preds, confs, corrects, lats = [], [], [], []
         abstained = 0
-        for q, a, k, gold in heldout_pairs:
+        scored_golds = []
+        decisions = []
+        for pair_idx, (q, a, k, gold) in enumerate(heldout_pairs):
+            decision = {"row": int(heldout_idx[pair_idx // 2]), "gold": gold, "prediction": None}
+            decisions.append(decision)
             s0 = time.perf_counter()
             out = registry.run(ev_name, EvalInput(input_text=q, output_text=a, context_text=k), ev_cfg)
             lats.append((time.perf_counter() - s0) * 1000.0)
-            pred = "faithful" if out.passed else "hallucinated"
-            preds.append(pred)
-            if out.metrics.get("abstained"):
+            if out.metrics.get("abstained") or out.passed is None:
                 abstained += 1
+                continue
+            scored_golds.append(gold)
+            pred = "faithful" if out.passed else "hallucinated"
+            decision["prediction"] = pred
+            preds.append(pred)
             sc = float(out.score or 0.0)
             confs.append(sc if pred == "faithful" else (1.0 - sc))
             corrects.append(int(pred == gold))
         dur = time.perf_counter() - t0
         lats_sorted = sorted(lats)
         p95 = lats_sorted[min(len(lats_sorted) - 1, int(0.95 * len(lats_sorted)))]
+        (OUT_DIR / f"{approach_name}_decisions.json").write_text(json.dumps(decisions, indent=2) + "\n")
         halu_results["approaches"][approach_name] = {
-            **_binary_metrics(halu_golds, preds),
-            "ece_10bin": _ece_10bin(confs, corrects),
+            "accuracy_95ci_by_question": question_interval(decisions),
+            **(_binary_metrics(scored_golds, preds) if preds else {"n": 0, "accuracy": None, "macro_f1": None}),
+            "metric_scope": "answered_pairs_only",
+            "abstained_count": abstained,
+            "total_count": len(heldout_pairs),
+            "ece_10bin": _ece_10bin(confs, corrects) if confs else None,
             "coverage": round(1.0 - (abstained / len(heldout_pairs)), 4),
             "abstention_rate": round(abstained / len(heldout_pairs), 4),
             "mean_latency_ms": round(sum(lats) / len(lats), 3),
